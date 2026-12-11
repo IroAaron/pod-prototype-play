@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=6bf975576b';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=9b099a03e4';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=6bf975576b';
-import { playRun, botAct } from './bot.js?v=6bf975576b';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=6bf975576b';
-import { PokerGame } from './poker-engine.js?v=6bf975576b';
-import { PokerV2Game } from './poker-v2-engine.js?v=6bf975576b';
-import { PokerPresentation } from './poker-presentation.js?v=6bf975576b';
-import { GptEffects } from './audience-effects.js?v=6bf975576b';
-import { MONEY_TIERS } from './audience-money.js?v=6bf975576b';
-import { poweredValue } from './poker-data.js?v=6bf975576b';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=6bf975576b';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=6bf975576b';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=6bf975576b';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=9b099a03e4';
+import { playRun, botAct } from './bot.js?v=9b099a03e4';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=9b099a03e4';
+import { PokerGame } from './poker-engine.js?v=9b099a03e4';
+import { PokerV2Game } from './poker-v2-engine.js?v=9b099a03e4';
+import { PokerPresentation } from './poker-presentation.js?v=9b099a03e4';
+import { GptEffects } from './audience-effects.js?v=9b099a03e4';
+import { MONEY_TIERS } from './audience-money.js?v=9b099a03e4';
+import { poweredValue } from './poker-data.js?v=9b099a03e4';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=9b099a03e4';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=9b099a03e4';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=9b099a03e4';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -352,7 +352,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=6bf975576b');
+      const { mountAudience } = await import('./audience-app.js?v=9b099a03e4');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -656,7 +656,8 @@ function buildLayout() {
       el('span', { class: 'label' }, 'Комбо'),
       el('div', { class: 'v26-combo-track' },
         el('span', { class: 'v26-combo-prefix', 'aria-hidden': 'true' }),
-        el('strong', { id: 'v24-combo-value', class: 'mono', 'aria-label': 'Множитель дохода' }, '×1'))),
+        el('strong', { id: 'v24-combo-value', class: 'mono', 'aria-label': 'Множитель дохода' }, '×1')),
+      el('small', { class: 'v26-combo-rule muted', hidden: true })),
     el('div', { id: 'v26-side-content' }));
   if (['merge_v26', 'merge_v28'].includes(data.meta.variant)) {
     side.append(el('div', { class: 'panel board-tag-summary', id: 'board-tag-summary', 'aria-label': 'Теги персонажей на поле' }));
@@ -895,7 +896,7 @@ function flyAbsorption(effect) {
   anim.oncancel = () => { img.remove(); slot.absorbing.delete(effect); };
 }
 
-function mainAction() {
+function mainAction({ reserveNext = false } = {}) {
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || v26Settling() || ui.shotMerge || mergeCopiesPending || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) return;
   const g = game;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
@@ -903,7 +904,7 @@ function mainAction() {
   if (g.upgradeChoice) return; // сначала выбор варианта прокачки
   if (g.awaitingQuotaClick) { g.continueAfterQuota(); return; }
   switch (g.state) {
-    case STATE.Building: g.stateBuildingToRunning(); break;
+    case STATE.Building: g.stateBuildingToRunning({ reserveNext }); break;
     case STATE.Running: g.press(); break;
     case STATE.Bumper: g.bumperContinue(); break;
     case STATE.ProgressBoard: g.progressBoardContinue(); break;
@@ -2277,7 +2278,8 @@ function renderScreen() {
           hidden && !data.meta.engine?.showQueue ? el('span', { class: 'qcount' }, `ещё ${hidden}`) : null),
         next ? el('div', { class: 'qname' }, nm(next.id), el('span', { class: 'mono' }, ` $${fmt(next.moneyValue)}`)) : null);
       bottom = el('div', { class: 'row', style: 'justify-content:center' },
-        el('button', { class: `press go${data.meta.engine?.queueLayout ? ' pill' : ''}`, disabled: !g.allowedToRun, onclick: mainAction, title: g.allowedToRun ? 'Пуск шара' : `Сначала ${g.maxBullets - g.minToRunBullets === 1 ? 'обязательный выстрел' : `${g.maxBullets - g.minToRunBullets} обязательных выстрела`}` }, g.allowedToRun ? 'ПУСК' : `${g.emptyShots ? g.bullets : Math.max(0, g.bullets - g.minToRunBullets)} выстр.`));
+        el('button', { class: `press go${data.meta.engine?.queueLayout ? ' pill' : ''}`, disabled: !g.allowedToRun, onclick: mainAction, title: g.allowedToRun ? 'Пуск шара' : `Сначала ${g.maxBullets - g.minToRunBullets === 1 ? 'обязательный выстрел' : `${g.maxBullets - g.minToRunBullets} обязательных выстрела`}` }, g.allowedToRun ? 'ПУСК' : `${g.emptyShots ? g.bullets : Math.max(0, g.bullets - g.minToRunBullets)} выстр.`),
+        g.canReserveNextShot() ? el('button', { class: 'btn small', title: `Оставить «${nm(next.id)}» первым в очереди на следующую обычную крутку`, onclick: () => mainAction({ reserveNext: true }) }, 'Пуск с запасом') : null);
       break;
     }
     case STATE.Running:
@@ -2601,6 +2603,11 @@ function renderV26Combo(combo, pendingCombo) {
   const counter = comboCounter();
   const panel = counter.closest('.v26-combo');
   const prefix = panel.querySelector('.v26-combo-prefix');
+  const rule = panel.querySelector('.v26-combo-rule');
+  const boost = game.lateRounds()?.secondSpinComboFactor;
+  const ruleText = boost > 1 && game.ballsTotal > 1 ? `${comboText(boost)} к бонусам за мерж на второй крутке` : '';
+  if (rule.textContent !== ruleText) rule.textContent = ruleText;
+  rule.hidden = !ruleText;
   const now = performance.now();
   const roll = ui.v26ComboRoll ??= { target: combo, value: combo, from: combo, started: null };
   if (combo !== roll.target) {
@@ -3408,7 +3415,7 @@ function renderHoverCard() {
   if (!it || houseCovered(it)) { if (!box.hidden) { box.hidden = true; ui.hoverSig = ''; } hoverHint(null); return; }
   const inst = it instanceof Item ? it : null;
   const sig = [it.uid ?? it.id, game.pokerCardPayout&&cell?.onRoad?pokerCellIncome(game,cell):'',inst && [inst.moneyValue, inst.mainValue, inst.houseLocked, inst.houseLevel, inst.heat, inst.heatLimit, inst.activateCount, inst.successAdd, inst.tags.length, colorOf(inst)].join(), cell && [cell.activateCount, cell.durations.length, cell.mainValue].join(), JSON.stringify(extra), ui.pinned === it, ui.descOpen, ui.hintKey, ui.pairKey, game.deckPacks.total(), game.deckPacks.items.length, game.handDeck.total(),
-    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : ''].join('|');
+    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : '', game.recipeComboFactor()].join('|');
   if (sig === ui.hoverSig && !box.hidden) return;
   ui.hoverSig = sig;
   box.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean));
@@ -3666,9 +3673,9 @@ function comboLines(id, inst = null) {
   return lines.sort((x, y) => x.rank - y.rank).map((x) => x.line);
 }
 
-const comboBonus = id => Math.max(0, data.items[id]?.comboValue || 0);
+const comboBonus = id => Math.max(0, data.items[id]?.comboValue || 0) * game.recipeComboFactor();
 const comboRecipeTitle = 'Прибавка к множителю комбо';
-const comboRecipeText = (bonus, legacySign) => (data.meta.engine?.compoundCombo ? '+' : legacySign) + fmt(bonus);
+const comboRecipeText = (bonus, legacySign) => (data.meta.engine?.compoundCombo || game.lateRounds() ? '+' : legacySign) + fmt(bonus);
 
 function originalComboLines(id, recipes = false) {
   const owned = ownedFamilies();
