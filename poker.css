@@ -1,0 +1,102 @@
+/* Every override is scoped: switching away restores the original versions. */
+.poker-mode .poker-turn{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1vh,12px);padding:12px}
+.poker-mode .screen:has(.poker-turn){display:block;padding:0;overflow:hidden}
+.poker-mode .poker-round{font:900 clamp(15px,2vw,28px)/1.2 var(--display);color:#ffe38b;text-align:center}
+.poker-mode .poker-stages{display:flex;gap:10px}
+.poker-mode .poker-stage{width:32px;height:32px;display:grid;place-items:center;border:1px solid #66506e;border-radius:50%;color:#94879f;font-weight:900}
+.poker-mode .poker-stage.active{background:#ffe18a;color:#302016;box-shadow:0 0 20px #ffca5366;border-color:#fff1af}
+.poker-mode .poker-stage.done{background:#345645;color:#b9ffd5;border-color:#68d99a}
+.poker-mode .poker-phase{font:700 clamp(12px,1.5vw,21px)/1.4 var(--display);text-align:center;min-height:1.4em;display:grid;place-content:center}
+.poker-mode .poker-running-status{font:800 clamp(11px,1.4vw,21px)/1.45 var(--display);color:#ffe38b;text-align:center;max-width:100%;text-wrap:balance}
+.poker-mode .poker-running-dots{display:inline-flex;white-space:nowrap}.poker-mode .poker-running-dots i{font-style:normal;animation:poker-dot-wave 1.5s ease-in-out infinite both;animation-delay:calc(var(--dot) * .17s)}
+@keyframes poker-dot-wave{0%,65%,100%{opacity:0}30%{opacity:1}}
+.poker-mode .poker-count{font:600 13px/1.3 var(--mono);color:#c5bbdb;text-align:center}
+.poker-mode .poker-temp-pool{margin-top:12px;padding-top:10px;border-top:1px solid #796047}.poker-mode .poker-temp-pool .label{color:#ffdf85;margin-bottom:6px}
+.poker-mode .poker-turn .press{width:auto;aspect-ratio:auto;min-width:min(90%,200px);min-height:56px;border-radius:16px;padding:14px 24px;font-size:clamp(16px,2vw,26px)}
+.poker-mode .poker-ammo{display:flex;gap:12px;padding:6px}.poker-mode .poker-ammo .bullet{width:13px;height:26px}
+.poker-mode .board .cell.poker-bonus-target>.tile{box-shadow:inset 0 0 0 2px #fff0a4,0 0 18px #ffda6b88}
+.poker-mode .board.shooting .cell.road.has:hover{cursor:none}.poker-mode .board.shooting .cell.road.has:hover .tile{box-shadow:inset 0 0 0 2px #ff6778,0 0 24px #ff345b88}
+.poker-mode .ball-ghost{pointer-events:none}
+.poker-mode .cell.slot.bonus .bonus-ico{font-size:clamp(18px,2.1vw,34px)}
+.poker-mode .cell.slot.bonus .bonus-name{font-size:clamp(7px,.7vw,10px)}
+.poker-mode .cell.slot.poker-goal .tile{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:1px;padding:3px 2px;overflow:hidden;background:radial-gradient(ellipse,#3a2b502e,transparent 75%);box-shadow:none}
+.poker-goal-art{display:block;min-height:0;width:100%;height:100%}.poker-goal-art svg{display:block;width:100%;height:100%;overflow:visible}
+.poker-mode .cell.slot.poker-goal .poker-goal-art{width:90%;filter:grayscale(.4) brightness(.8);opacity:.65;transition:filter .25s,opacity .25s}
+.poker-mode .cell.slot.poker-goal .bonus-name{position:static;background:none;font:800 clamp(8px,.7vw,12px)/1.1 var(--body);color:#b6a8c5;text-shadow:0 1px 2px #000;max-width:100%}
+.poker-mode .cell.slot.poker-goal-active .tile{background:radial-gradient(ellipse,#91f0af1a,transparent 75%)}
+.poker-mode .cell.slot.poker-goal-active .poker-goal-art{opacity:1;filter:drop-shadow(0 0 5px #8cffb0a0);animation:poker-prop-glow 2.4s ease-in-out infinite alternate}
+.poker-mode .cell.slot.poker-goal-active .bonus-name{color:#c4ffd7}
+.poker-mode .cell.slot.poker-goal-active.bonus-neg .tile{background:radial-gradient(ellipse,#fa577a24,transparent 75%)}
+.poker-mode .cell.slot.poker-goal-active.bonus-neg .poker-goal-art{filter:drop-shadow(0 0 5px #ff446fa0)}
+.poker-mode .cell.slot.poker-goal-active.bonus-neg .bonus-name{color:#ffc2cf}
+.poker-mode .cell.slot.poker-goal-cleared .poker-goal-art{filter:grayscale(1) brightness(.45);opacity:.28}
+@keyframes poker-prop-glow{to{opacity:.82;transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.poker-mode .cell.slot.poker-goal-active .poker-goal-art{animation:none}}
+.poker-goal-tip{display:grid;gap:12px;line-height:1.5}.poker-goal-reward{font-weight:850;color:#9bffbf}.poker-goal-reward.neg{color:#ff9eab}.poker-goal-rule{color:#f4e9ff}.poker-goal-state{border-radius:8px;background:#30263d;padding:8px 12px;font-weight:800}
+.hc-portrait.bonus-portrait.poker-goal-portrait{padding:5px}
+.poker-mode .poker-preview-pack .pack-faces{position:relative;z-index:2}.poker-mode .poker-preview-pack .hover-ov{pointer-events:none}
+.poker-mode .poker-pack-face{display:inline-flex;position:relative;cursor:help;align-items:center;justify-content:center;border-radius:5px;min-width:0}
+.poker-mode .poker-pack-face:hover,.poker-mode .poker-pack-face:focus-visible{outline:2px solid #ffe18a;filter:brightness(1.15)}
+.poker-mode .poker-preview-pack.locked{opacity:.65}
+.poker-mode .poker-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:420px}
+.poker-mode .poker-actions .press{width:100%;min-width:0;padding:12px 8px;font-size:clamp(10px,1.2vw,20px)}
+.poker-mode .poker-actions{align-items:center;grid-template-columns:minmax(70px,1fr) minmax(0,1.4fr)}
+.poker-mode .poker-gun-dock{position:relative;height:clamp(56px,9vh,88px);min-width:0;border:1px solid #a58351;border-radius:14px;background:radial-gradient(ellipse,#80603c55,#191320 80%);color:#d2bd92;cursor:pointer;box-shadow:inset 0 0 16px #ffc76513;overflow:hidden}
+.poker-mode .poker-gun-dock:not(:disabled):hover,.poker-mode .poker-gun-dock:focus-visible{border-color:#fff1a9;box-shadow:0 0 18px #ffd96b55;outline:none}
+.poker-mode .poker-gun-dock:disabled{cursor:default;opacity:.65}
+.poker-mode .poker-gun-status{font:700 11px var(--display)}
+.poker-mode .poker-gun-dock:has(.aud-gun.ready) .poker-gun-status{visibility:hidden}
+.poker-mode .poker-gun-dock .aud-gun{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 3px #000b);z-index:0}
+.poker-mode .poker-gun-dock .aud-gun-rotator{inset:-10% -3%}
+.poker-mode .poker-queue{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:clamp(4px,.7vw,9px);width:100%;min-height:0}
+.poker-mode .poker-queue .aud-queue-card{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;width:clamp(54px,6.7vw,92px);height:clamp(76px,11.5vh,120px);padding:4px;border-radius:9px;background:#171221;border:1px solid #51405f;opacity:.48;filter:saturate(.65);transition:opacity .2s,filter .2s,transform .2s;cursor:help}
+.poker-mode .poker-queue .aud-queue-card.selected{border:2px solid #ffdf85;background:#3b2b1e;box-shadow:0 0 16px #ffc94a35;opacity:1;filter:none;transform:translateY(-3px)}
+.poker-mode .poker-queue .aud-queue-card>img{width:95%;height:clamp(40px,7.5vh,75px);object-fit:contain;image-rendering:pixelated}
+.poker-mode .poker-queue .aud-queue-card>b{font:800 11px var(--mono);color:#ffdf85}
+.poker-mode .poker-queue .aud-queue-card>span{font:700 clamp(8px,.7vw,11px)/1.1 var(--display);text-align:center;max-width:100%;overflow-wrap:anywhere}
+.poker-mode .poker-queue .aud-queue-card:focus-visible{outline:2px solid #fff2b1;outline-offset:2px}
+.poker-v2-mode .poker-queue .aud-queue-card.selected{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,#171221);box-shadow:0 0 16px color-mix(in srgb,var(--c) 30%,transparent)}
+.poker-v2-mode .poker-queue .aud-queue-card:focus-visible{outline-color:var(--c)}
+.poker-v2-mode .board.shooting .cell.road.has:hover .tile{outline:2px solid var(--c);outline-offset:0;box-shadow:inset 0 0 0 2px var(--c),0 0 24px color-mix(in srgb,var(--c) 55%,transparent)}
+.poker-v2-mode .cell.road.has.pinned .tile,.poker-v2-mode .cell.road.has:focus-visible{outline-color:var(--c)}
+.poker-mode .poker-queue .poker-queue-departing{opacity:0}
+.poker-mode .poker-arriving .tile,.poker-mode .poker-victim-hidden .tile{visibility:hidden}
+.poker-mode .poker-victim{position:fixed!important;border:2px solid #ff6077;border-radius:10px;background:#412334;overflow:hidden;z-index:100}
+.poker-mode .poker-victim .spr{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.poker-mode .poker-victim .money{position:absolute;bottom:2px;left:3px}
+.poker-mode .poker-flying-card{position:fixed!important;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 9px #ffcf7366)}
+.poker-mode:has(.aud-gun.active:not([hidden])) .hovercard{bottom:152px;max-height:calc(100dvh - 190px)}
+.poker-mode .aud-gun{position:fixed;right:20px;bottom:8px;width:190px;height:130px;z-index:70;pointer-events:none;filter:drop-shadow(0 7px 6px #000a)}
+.poker-mode .aud-gun[hidden]{display:none}.poker-mode .aud-gun.unavailable{display:none}.poker-mode .aud-gun-rotator{position:absolute;inset:0}.poker-mode .aud-gun canvas{display:block;width:100%;height:100%;object-fit:contain}
+.poker-mode .aud-gun.firing canvas{animation:poker-recoil .24s ease-out}.poker-mode .aud-muzzle-flash{display:none;position:absolute;width:35px;height:35px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(white,#fff095 35%,#ffa02970 65%,transparent);filter:drop-shadow(0 0 12px #ffd24b)}
+.poker-mode .aud-gun.firing .aud-muzzle-flash{display:block;animation:poker-muzzle .13s ease-out forwards}
+.poker-mode .aud-laser{position:fixed;inset:0;width:100%;height:100%;z-index:68;pointer-events:none;overflow:visible;display:none}.poker-mode .aud-laser.active{display:block}.poker-mode .aud-laser line{stroke:#ff354e;stroke-width:2;filter:drop-shadow(0 0 3px #ff162e) drop-shadow(0 0 7px #ff2947)}
+.poker-mode .aud-sight{position:fixed;width:36px;height:36px;border:2px solid #ff5b65;border-radius:50%;box-shadow:0 0 0 1px #fff6,inset 0 0 10px #ff122655,0 0 16px #ff123ac0;transform:translate(-50%,-50%);z-index:140;pointer-events:none;display:none}.poker-mode .aud-sight.active{display:block}.poker-mode .aud-sight:before,.poker-mode .aud-sight:after{content:'';position:absolute;background:#ffb1a4;box-shadow:0 0 6px red}.poker-mode .aud-sight:before{left:15px;top:-7px;width:2px;height:46px}.poker-mode .aud-sight:after{top:15px;left:-7px;height:2px;width:46px}.poker-mode .aud-sight i{position:absolute;inset:5px;border:1px solid #ffd5c2;border-radius:50%;background:#ff05241a}.poker-mode .aud-sight b{position:absolute;left:14px;top:14px;width:4px;height:4px;background:white;border-radius:50%;box-shadow:0 0 7px #ff1730}
+.poker-mode .gpt-effects{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}.poker-mode .gpt-effects>*{position:absolute;pointer-events:none}
+.poker-mode .gpt-money,.poker-mode .gpt-combo,.poker-mode .gpt-quota-toast{font:900 clamp(19px,2.1vw,32px)/1.05 var(--display);color:#ffe685;white-space:nowrap;-webkit-text-stroke:1px #171321;paint-order:stroke fill;text-shadow:2px 3px 0 #171321,0 0 18px var(--money-glow,#ffd95a85),0 6px 18px #000a}.poker-mode .gpt-money.negative{color:#ff7f91!important}.poker-mode .gpt-blood{width:7px;height:7px;border-radius:50% 50% 25% 25%;background:#e52c46;box-shadow:0 0 5px #ff375960}.poker-mode .gpt-confetti{width:7px;height:12px;border-radius:2px}
+@keyframes poker-recoil{30%{transform:translate(10px,9px) rotate(7deg)}100%{transform:none}}@keyframes poker-muzzle{to{opacity:0;scale:1.6}}
+@media(min-width:1081px){.poker-mode .layout{grid-template-columns:minmax(170px,240px) minmax(0,1fr) minmax(160px,240px)}.poker-mode .board-wrap{width:min(100%,calc(100dvh - var(--poker-toolbar-height,150px) - 30px));min-width:0}.poker-mode .side,.poker-mode .right{max-height:calc(100dvh - var(--poker-toolbar-height,150px) - 30px);overflow:auto}}
+@media(max-width:600px){
+  .poker-mode .poker-turn{padding:3px;gap:3px}
+  .poker-mode .poker-round{font-size:11px;line-height:1.1}
+  .poker-mode .poker-stages{gap:5px}.poker-mode .poker-stage{width:17px;height:17px;font-size:10px}
+  .poker-mode .poker-phase{font-size:9px;line-height:1.1;min-height:10px}
+  .poker-mode .poker-queue{gap:4px}.poker-mode .poker-queue .aud-queue-card{width:calc((100% - 8px)/3);max-width:64px;height:48px;min-width:0;padding:2px;gap:0}
+  .poker-mode .poker-queue .aud-queue-card>img{height:28px}.poker-mode .poker-queue .aud-queue-card>b{font-size:8px}.poker-mode .poker-queue .aud-queue-card>span{font-size:6px}
+  .poker-mode .poker-actions{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  .poker-mode .poker-turn .press{min-width:0;min-height:32px;max-width:100%;padding:4px 6px;font-size:10px;border-radius:9px}
+  .poker-mode .poker-gun-dock{height:32px;border-radius:9px}.poker-mode .poker-gun-status{font-size:8px}
+}
+.poker-mode .cell .swapbadge{left:auto;right:2px;max-width:calc(100% - 4px);box-sizing:border-box;font-weight:900;font-size:calc(11px * var(--ui-b));box-shadow:0 1px 4px #0008}
+@media(prefers-reduced-motion:reduce){.poker-mode .aud-gun.firing canvas,.poker-mode .poker-running-dots i,.poker-mode .cell.hint .tile{animation:none}}
+.poker-mode .poker-autohouses{width:100%;margin:8px 0 12px;padding:9px;font-size:12px;white-space:normal}
+.poker-mode .poker-tier{color:#ffd65f;font:800 10px/1.4 var(--display);letter-spacing:.06em}
+.poker-mode .poker-build-hint{display:flex;flex-direction:column;gap:4px;padding:8px;margin-top:8px;border-radius:8px;background:#53d0a212;border:1px solid #62e8bb40;color:#b1edda;font-size:11px;line-height:1.35}
+.poker-mode .poker-build-hint small{color:#b7abc7}.poker-mode .poker-build-hint small.up{color:#76eac2}
+.poker-mode .poker-recipe-path{display:flex;align-items:center;gap:4px}.poker-mode .poker-recipe-path img{width:30px;height:34px;object-fit:contain;image-rendering:pixelated}
+.poker-mode .cell.poker-bonus-blocked .tile{opacity:.45;filter:grayscale(1)}
+.poker-mode .poker-pack-fit{font-size:11px;font-weight:800;color:#8ae8bf;line-height:1.3}
+.poker-mode .poker-relic-icon{display:inline-flex;align-items:center;justify-content:center;font-size:28px;line-height:1.15;filter:drop-shadow(0 3px 5px #0006)}
+.poker-mode .card-art>.poker-relic-icon{font-size:58px;padding:14px}
+.poker-mode .hc-portrait>.poker-relic-icon{font-size:38px}
+.poker-mode .artefact:has(.poker-relic-icon){display:flex;align-items:center;gap:8px;text-align:left}

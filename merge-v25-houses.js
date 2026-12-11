@@ -1,0 +1,211 @@
+const icon = id => '@' + id + '@';
+const face = id => '%' + id + '%';
+const track = 'Road';
+const neighbors = 'Near';
+const district = 'SameSide';
+const otherSide = 'OppositeSide';
+const trigger = (event, label, fields = {}) => [event, label, fields];
+const start = trigger('BallStart', 'Запуск шара');
+const lap = trigger('LoopCompleted', 'Завершение круга');
+const stop = trigger('BallStop', 'Остановка шара');
+const finish = trigger('RunnersStopped', 'Конец крутки');
+const near = (event, text) => trigger(event, text, { ActivatorTargetType: 'Road', ActivatorPlace: 'Near' });
+const tagEvent = (event, text, tag, place) => trigger(event, text + ' ' + icon(tag) + (place === district ? ' на стороне домика' : ''), {
+  ActivatorTargetType: 'Card', ActivatorTag: tag, ActivatorPlace: place,
+});
+const specific = (event, text, id) => trigger(event, text + ' ' + face(id), {
+  ActivatorTargetType: 'Card', UseActivatorIds: [id],
+});
+const condition = (tag, place = 'Road') => ({ ConditionTag: tag, ConditionPlace: place });
+const value = (n, text, fields) => ['MechAddValue', n, text, fields];
+const cash = (n, text = '+${Value} игроку', fields = {}) => value(n, text, {
+  TargetType: 'PlayerScore', TargetValueType: 'MainValue', ...fields,
+});
+const income = (n, text, fields = {}) => value(n, '+${Value} к доходу ' + text, {
+  TargetType: 'Card', TargetValueType: 'MoneyValue', TargetCount: 1, ...fields,
+});
+const temporary = (n, text, fields = {}) => income(n, text, { DurationType: 'Spin', Duration: 1, ...fields });
+const count = (tag, place = 'Road', color = '') => ({
+  BonusCountingType: 'CellCount', BonusTargetType: 'Road', BonusTargetPlace: place,
+  BonusTargetTag: tag, BonusTargetColor: color, BonusUsageType: 'addition', BonusValueUsageType: 'multiplication',
+});
+const colors = place => ({ ...count('', place), BonusCountingType: 'ColorCount' });
+const repeat = (n, text, fields = {}) => ['MechActivate', n, 'активирует до {Value} ' + text, {
+  TargetType: 'Road', TargetCount: n, ActivationCount: 1, ...fields,
+}];
+const paint = (n, color, text, fields = {}) => ['MechChangeColor', n, text, {
+  TargetType: 'Road', TargetCount: n, NewColor: color, ...fields,
+}];
+const grantTag = (tag, text, fields) => ['MechAddTag', 1, text, {
+  TargetType: 'Card', TargetCount: 1, TagMech: 'дать', NewTags: [tag], TagsCount: 1, ...fields,
+}];
+const everyone = 999;
+const registration = 'ItemPlaced';
+const removal = 'ItemRemoved';
+const rapper = 'c_v22_rapper';
+const gamblers = face('c_chel_replace_into_bum_for_3_loops_1') + ' ' + face('c_v22_croupier');
+
+export const nativeV25Houses = [
+  ['salvage', 'Авторазборка', trigger(removal, 'Выстрел на стороне домика', { ActivatorTargetType: 'Road', ActivatorPlace: district }), cash(65),
+    'Common', { sprite: 'argo', upgrade: 25 }],
+  ['repair', 'Гараж Таксиста', tagEvent('BallPass', 'Шар наехал на', 'Driver'),
+    temporary(14, 'всем синим челам на стороне домика. Раз за крутку', { TargetColor: 'Blue', TargetPlace: district, TargetCount: everyone, Once: true }),
+    'Rare', { sprite: 'argo', upgrade: 6, extra: [[start, paint(4, 'Blue', 'красит до 4 случайных клеток на стороне домика в синий цвет', { TargetPlace: district })]] }],
+  ['night_shift', 'Ночная смена', tagEvent('BallPass', 'Шар наехал на', 'Driver'),
+    income(12, 'двум случайным ' + icon('Driver') + ' навсегда. Раз за крутку', { TargetTag: 'Driver', TargetCount: 2, Once: true }),
+    'Uncommon', { sprite: 'news', upgrade: 7 }],
+  ['body_shop', 'Сварочная мастерская', stop,
+    repeat(3, 'случайных ' + icon('Driver'), { TargetTag: 'Driver' }),
+    'Uncommon', { sprite: 'argo', upgrade: 1 }],
+  ['test_track', 'Испытательный полигон', start,
+    value(8, 'шар проедет ещё {Value} клеток за каждого ' + icon('Driver') + ' на поле', {
+      TargetType: 'RunRemained', TargetCount: 1, ...count('Driver'),
+    }), 'Rare', { sprite: 'plane', upgrade: 4 }],
+  ['pit_stop', 'Пит-стоп', near('BallPass', 'Шар проехал рядом'),
+    income(9, 'соседу навсегда. Раз за крутку', { TargetPlace: neighbors, Once: true }), 'Common', { sprite: 'argo', upgrade: 5 }],
+  ['dispatch', 'Радиодиспетчерская', lap,
+    temporary(7, 'соседу за каждый цвет напротив домика', { TargetPlace: neighbors, ...colors(otherSide) }),
+    'Common', { sprite: 'radio', upgrade: 5 }],
+  ['rush_hour', 'Час пик', lap,
+    cash(45, '+${Value} за каждого ' + icon('Driver') + ' на поле', count('Driver')),
+    'Uncommon', { sprite: 'plane', upgrade: 8 }],
+  ['protection', 'Частный сыск', tagEvent(removal, 'Выстрел по', 'Criminal'),
+    cash(30, '+${Value} за каждого ' + icon('Lawyer') + ' на поле', count('Lawyer')),
+    'Uncommon', { sprite: 'police', upgrade: 20 }],
+  ['courtroom', 'Зал суда', tagEvent('BallPass', 'Шар наехал на', 'Lawyer'),
+    repeat(2, 'случайных ' + icon('Criminal') + '. Раз за крутку', { TargetTag: 'Criminal', Once: true }),
+    'Rare', { sprite: 'police', upgrade: 2, extra: [[tagEvent(registration, 'Появился', 'Criminal'),
+      cash(75, '+$75 игроку', { Value: 75 })]] }],
+  ['witness', 'Защита свидетелей', tagEvent(removal, 'Выстрел по', 'Lawyer'),
+    temporary(14, 'всем ' + icon('Criminal'), { TargetTag: 'Criminal', TargetCount: everyone }),
+    'Uncommon', { sprite: 'police', upgrade: 9 }],
+  ['pawn', 'Ломбард', trigger(removal, 'Выстрел на стороне домика', { ActivatorTargetType: 'Road', ActivatorPlace: district }),
+    value(1, '+{Value} бил. один раз за раунд', { TargetType: 'Ticket', OncePerRound: true }),
+    'Uncommon', { sprite: 'bank', upgrade: 1 }],
+  ['cover_charge', 'Подпольный клуб', tagEvent('BallPass', 'Шар наехал на', 'Criminal', district),
+    cash(24), 'Common', { sprite: 'bar', upgrade: 12 }],
+  ['roulette', 'Стол Крупье', stop,
+    cash(420, '50% шанс получить ${Value}', { Chance: 0.5 }),
+    'Rare', { sprite: 'bank', upgrade: 160, extra: [[trigger('BallPass', 'Шар наехал на ' + gamblers, { ActivatorTargetType: 'Card', ActivatorTag: 'Gambler' }),
+      temporary(14, 'всем ' + gamblers + '. Раз за крутку', { Value: 14, TargetTag: 'Gambler', TargetCount: everyone, Once: true })]] }],
+  ['bulletin', 'Розыскная доска', start,
+    cash(16, '+${Value} за каждого ' + icon('Criminal') + ' напротив домика', count('Criminal', otherSide)),
+    'Common', { sprite: 'news', upgrade: 12 }],
+  ['sheriff', 'Бюро шерифа', tagEvent('BallPass', 'Шар наехал на', 'Lawyer'),
+    temporary(6, 'случайному ' + icon('Lawyer'), { TargetTag: 'Lawyer' }),
+    'Uncommon', { sprite: 'police', upgrade: 3 }],
+  ['diner', 'Круглосуточный дайнер', start,
+    temporary(24, 'случайному челу на стороне домика', { TargetPlace: district }),
+    'Common', { sprite: 'burger', upgrade: 10 }],
+  ['banquet', 'Банкетный зал', tagEvent('BallPass', 'Шар наехал на', 'Food'),
+    repeat(2, 'клеток на стороне домика. Раз за крутку', { TargetPlace: district, Once: true }),
+    'Uncommon', { sprite: 'burger', upgrade: 1 }],
+  ['sports_bar', 'Спортбар', tagEvent('BallPass', 'Шар наехал на', 'Sport', district),
+    cash(48), 'Uncommon', { sprite: 'bar', upgrade: 22 }],
+  ['clubhouse', 'Спортклуб', lap,
+    temporary(6, 'всем ' + icon('Sport'), { TargetTag: 'Sport', TargetCount: everyone }),
+    'Rare', { sprite: 'ant', upgrade: 4 }],
+  ['photo_finish', 'Фотофиниш', stop,
+    cash(34, '+${Value} за каждый цвет на стороне домика', colors(district)),
+    'Uncommon', { sprite: 'news', upgrade: 15 }],
+  ['halftime', 'Трибуна', stop,
+    repeat(2, 'случайных ' + icon('Sport'), { TargetTag: 'Sport' }),
+    'Common', { sprite: 'ant', upgrade: 1 }],
+  ['locker', 'Раздевалка', start,
+    income(21, 'двум случайным ' + icon('Sport') + ' навсегда. Раз за раунд', { TargetTag: 'Sport', TargetCount: 2, OncePerRound: true }),
+    'Uncommon', { sprite: 'ant', upgrade: 11 }],
+  ['sponsor', 'Спонсорская ложа', finish,
+    cash(28, '+${Value} за каждого ' + icon('Sport') + ', если есть ' + icon('Rich'), {
+      ...count('Sport'), ...condition('Rich'),
+    }), 'Uncommon', { sprite: 'bank', upgrade: 17 }],
+  ['radio', 'Пиратское радио', lap,
+    repeat(1, 'клеток случайного цвета', { TargetColor: 'Random' }),
+    'Common', { sprite: 'radio', upgrade: 1 }],
+  ['paint_lab', 'Лаборатория цвета', lap,
+    temporary(6, 'всем красным челам на стороне домика за каждый цвет на поле', {
+      TargetColor: 'Red', TargetPlace: district, TargetCount: everyone, ...colors('Road'),
+    }), 'Rare', { sprite: 'bomb', upgrade: 3, extra: [[start,
+      paint(3, 'Red', 'красит до 3 случайных клеток на стороне домика в красный цвет', { TargetPlace: district })]] }],
+  ['record', 'Студия Рэпера', start,
+    temporary(22, 'всем ' + icon('Music'), { TargetTag: 'Music', TargetCount: everyone }),
+    'Rare', { sprite: 'radio', upgrade: 12, extra: [[specific(registration, 'Появился', rapper),
+      income(30, face(rapper) + ' навсегда', { Value: 30, UseTargetIds: [rapper] })]] }],
+  ['stage', 'Живой концерт', tagEvent('BallPass', 'Шар наехал на', 'Music'),
+    repeat(4, 'случайных ' + icon('Show business') + '. Раз за крутку', { TargetTag: 'Show business', Once: true }),
+    'Rare', { sprite: 'bar', upgrade: 2 }],
+  ['publishing', 'Музыкальное издательство', tagEvent('BallPass', 'Шар наехал на', 'Music'),
+    income(15, 'двум случайным ' + icon('Art') + ' навсегда. Раз за крутку', { TargetTag: 'Art', TargetCount: 2, Once: true }),
+    'Uncommon', { sprite: 'news', upgrade: 11 }],
+  ['art_house', 'Артхаус', lap,
+    cash(28, '+${Value} за каждый цвет на стороне домика, если на поле есть ' + icon('Art'), {
+      ...colors(district), ...condition('Art'),
+    }), 'Uncommon', { sprite: 'news', upgrade: 15 }],
+  ['bank', 'Биржа', start,
+    income(34, 'двум самым бедным ' + icon('Rich') + ' навсегда', { TargetTag: 'Rich', TargetGetter: 'Poorest', TargetCount: 2 }),
+    'Rare', { sprite: 'bank', upgrade: 14 }],
+  ['clock', 'Часовая башня', lap,
+    temporary(3, 'всем челам на стороне башни', { TargetPlace: district, TargetCount: everyone }),
+    'Uncommon', { sprite: 'radio', upgrade: 2 }],
+  ['employment', 'Бюро занятости', start,
+    income(10, 'самому бедному челу навсегда', { TargetGetter: 'Poorest' }),
+    'Common', { sprite: 'news', upgrade: 6 }],
+  ['bus_depot', 'Автостанция', start,
+    value(6, 'шар проедет ещё {Value} клеток', { TargetType: 'RunRemained', TargetCount: 1 }),
+    'Common', { sprite: 'plane', upgrade: 3 }],
+  ['ticket_booth', 'Билетная касса', stop,
+    value(1, '+{Value} бил. раз за раунд', { TargetType: 'Ticket', OncePerRound: true }),
+    'Common', { sprite: 'bank', upgrade: 1 }],
+  ['laundromat', 'Прачечная', start,
+    temporary(16, 'двум самым бедным челам', { TargetCount: 2, TargetGetter: 'Poorest' }),
+    'Common', { sprite: 'burger', upgrade: 8 }],
+  ['coffee_stand', 'Кофейня', lap,
+    temporary(12, 'двум случайным челам', { TargetCount: 2 }),
+    'Common', { sprite: 'burger', upgrade: 7 }],
+  ['post_office', 'Почта', stop,
+    repeat(2, 'клеток напротив домика', { TargetPlace: otherSide }),
+    'Common', { sprite: 'plane', upgrade: 1 }],
+  ['pharmacy', 'Дежурная аптека', near('BallPass', 'Шар проехал рядом'),
+    income(7, 'соседу навсегда', { TargetPlace: neighbors }),
+    'Common', { sprite: 'news', upgrade: 4 }],
+  ['pool_hall', 'Бильярдная', lap,
+    repeat(2, 'клеток на стороне домика', { TargetPlace: district }),
+    'Uncommon', { sprite: 'bar', upgrade: 1 }],
+  ['video_rental', 'Видеопрокат', start,
+    temporary(7, 'самому бедному челу за каждый цвет на поле', { TargetGetter: 'Poorest', ...colors('Road') }),
+    'Common', { sprite: 'radio', upgrade: 4 }],
+  ['news_kiosk', 'Газетный киоск', lap,
+    cash(8, '+${Value} за каждую синюю клетку', count('', track, 'Blue')),
+    'Common', { sprite: 'news', upgrade: 4 }],
+  ['night_market', 'Ночной рынок', start,
+    temporary(8, 'всем красным челам', { TargetColor: 'Red', TargetCount: everyone }),
+    'Uncommon', { sprite: 'bar', upgrade: 4 }],
+  ['water_tower', 'Водонапорная башня', lap,
+    temporary(9, 'двум случайным челам на противоположной стороне', { TargetPlace: otherSide, TargetCount: 2 }),
+    'Common', { sprite: 'ant', upgrade: 5 }],
+  ['parking_lot', 'Парковка', start,
+    income(8, 'случайному челу напротив домика навсегда', { TargetPlace: otherSide }),
+    'Common', { sprite: 'argo', upgrade: 6 }],
+  ['tailor', 'Ателье', lap,
+    temporary(16, 'всем жёлтым челам на стороне домика', { TargetColor: 'Yellow', TargetPlace: district, TargetCount: everyone }),
+    'Uncommon', { sprite: 'news', upgrade: 8 }],
+  ['taxi_dispatch', 'Стоянка такси', tagEvent('BallPass', 'Шар наехал на', 'Driver'),
+    value(12, 'шар проедет ещё {Value} клеток. Раз за крутку', { TargetType: 'RunRemained', TargetCount: 1, Once: true }),
+    'Uncommon', { sprite: 'argo', upgrade: 4 }],
+  ['concert_hall', 'Концертный зал', start,
+    repeat(3, 'случайных ' + icon('Music'), { TargetTag: 'Music' }),
+    'Uncommon', { sprite: 'bar', upgrade: 1 }],
+  ['color_shop', 'Лавка красок', start,
+    repeat(3, 'жёлтых клеток', { TargetColor: 'Yellow' }),
+    'Uncommon', { sprite: 'bomb', upgrade: 1 }],
+  ['road_school', 'Автошкола', lap,
+    temporary(10, 'всем ' + icon('Driver'), { TargetTag: 'Driver', TargetCount: everyone }),
+    'Rare', { sprite: 'argo', upgrade: 6, extra: [[start, grantTag('Driver', 'случайный ' + icon('Man') + ' на стороне домика получает ' + icon('Driver'), {
+      TargetPlace: district, TargetTag: 'Man',
+    })]] }],
+  ['radio_tower', 'Телебашня', lap,
+    repeat(3, 'синих клеток', { TargetColor: 'Blue' }),
+    'Rare', { sprite: 'radio', upgrade: 1, extra: [[start, paint(3, 'Blue', 'красит до 3 клеток на стороне домика в синий', { TargetPlace: district })]] }],
+  ['stadium', 'Городской стадион', lap,
+    temporary(6, 'всем ' + icon('Sport') + ' за каждый цвет на поле', { TargetTag: 'Sport', TargetCount: everyone, ...colors(track) }),
+    'Rare', { sprite: 'ant', upgrade: 4 }],
+];
