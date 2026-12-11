@@ -1,6 +1,6 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=9b099a03e4';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=9b099a03e4';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=9b099a03e4';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=31222e6f53';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=31222e6f53';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=31222e6f53';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1712,8 +1712,7 @@ export class Game {
     this.v24 = data.meta.engine?.mergeV24 ? newV24State() : null;
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
     this.v26 = data.meta.engine?.houseExperience
-      ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null,
-        quotaFailed: false, reservedShot: null }
+      ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
     this.spinSerial = 0;
     this.reactionLine = null;
@@ -1931,17 +1930,10 @@ export class Game {
     if (this.v24) this.roulette.fx({ t: 'v24Combo', coord, value, total: this.comboMultiplier, recipe, spin: this.spinSerial, round: this.roundNumber });
     return true;
   }
-  lateRounds() {
-    const config = this.data.meta.engine?.lateRounds;
-    return config && this.roundNumber + 1 >= config.fromRound ? config : null;
-  }
-  recipeComboFactor() {
-    return this.ballUsed === 1 ? this.lateRounds()?.secondSpinComboFactor ?? 1 : 1;
-  }
   recordCombo(item) {
     if ((this.v24 || (this.originalComboRules && this.currentStage === 2)) && item.type === 'Card') {
       const value = this.v24 ? item.settings.comboValue : Math.round(item.settings.comboValue * 10) / 10;
-      this.addCombo(value * this.recipeComboFactor(), item.parent?.coord, true);
+      this.addCombo(value, item.parent?.coord, true);
     }
   }
   mergeStop(cell) {
@@ -2462,12 +2454,7 @@ export class Game {
       const src = this.tempDeckPacks || this.deckPacks;
       this.queueSrc = src;
       const drawn = [];
-      const reserved = src === this.deckPacks ? this.v26?.reservedShot : null;
-      const keep = reserved && src.items.includes(reserved);
-      if (keep) src.erase(reserved, 1);
-      else if (reserved) this.v26.reservedShot = null;
-      const draws = this.maxBullets - (keep ? 1 : 0);
-      for (let k = 0; k < draws && src.total() > 0; k++) {
+      for (let k = 0; k < this.maxBullets && src.total() > 0; k++) {
         const pool = this.data.meta?.engine?.mergeV21 && src === this.tempDeckPacks
           ? src.items.flatMap(it => Array(src.count.get(it) || 0).fill(it)) : src.items;
         const fresh = src === this.deckPacks && k < (this.data.meta.engine?.mergeFreshDraws || 0)
@@ -2482,10 +2469,6 @@ export class Game {
         src.erase(it, 1);
         this.nextItems.push(d);
         drawn.push(d);
-      }
-      if (keep) {
-        this.nextItems.push(reserved);
-        drawn.push(reserved);
       }
       drawn.forEach((d, k) => this.roulette.fx({ t: 'draw', key: d.settings.key || d.settings.id, slot: drawn.length - 1 - k }));
       this.nextItemsUpdated = true;
@@ -2545,7 +2528,6 @@ export class Game {
     if (this.landlord) return;
     let src;
     if (this.nextItem === null && !firstTime) return;
-    const reserved = this.nextItem && this.nextItem === this.v26?.reservedShot;
     if (firstTime) {
       src = new Pack(this, this.data.packs[this.sprint.packsDeckStart]);
       src.refill();
@@ -2559,8 +2541,8 @@ export class Game {
         if (pick) src.erase(pick, 1);
         else { this.refillField(); return; }
       } else {
-        pick = reserved ? this.nextItems.pop() : this.nextItem;
-        if (!reserved) this.updateNextItem();
+        pick = this.nextItem;
+        this.updateNextItem();
       }
       if (!pick) return;
       const it = pick.duplicate();
@@ -2799,12 +2781,7 @@ export class Game {
   }
 
   // --- переходы
-  canReserveNextShot() {
-    return !!this.v26 && !!this.lateRounds() && this.state === STATE.Building && this.allowedToRun
-      && !this.tempDeckPacks && this.bullets > 0 && !!this.nextItem;
-  }
-
-  stateBuildingToRunning({ reserveNext = false } = {}) {
+  stateBuildingToRunning() {
     if (this.state !== STATE.Building || !this.allowedToRun) return false;
     this.spinSerial++;
     if (this.v26) {
@@ -2814,14 +2791,6 @@ export class Game {
     const r = this.roulette;
     r.log('Начало крутки', 'phase');
     this.emptyShots = false;
-    if (reserveNext && this.canReserveNextShot()) {
-      const item = this.nextItem;
-      this.deckPacks.append(item, 1, false);
-      this.v26.reservedShot = item;
-      this.nextItem = null;
-    } else if (this.nextItem && this.nextItem === this.v26?.reservedShot) {
-      this.v26.reservedShot = null;
-    }
     this.returnQueue(true);
     if (this.v24) this.v24.extraAmmo = 0;
     this.updateNextItem();
@@ -3160,10 +3129,7 @@ export class Game {
   }
   shootField(cell) {
     const shotAtCharacter = this.v25 && this.roundRules().includes('WildWest') && this.v25RoadCharacter(cell);
-    const reserved = this.nextItem === this.v26?.reservedShot ? this.nextItem : null;
-    if (reserved) this.v26.reservedShot = null;
     const fired = this.shootFieldAction(cell);
-    if (!fired && reserved) this.v26.reservedShot = reserved;
     if (fired && shotAtCharacter) this.v25MarkCriminals();
     return fired;
   }

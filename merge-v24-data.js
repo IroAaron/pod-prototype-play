@@ -1,7 +1,7 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=9b099a03e4';
-import { nativeV25Houses } from './merge-v25-houses.js?v=9b099a03e4';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=9b099a03e4';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=9b099a03e4';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=31222e6f53';
+import { nativeV25Houses } from './merge-v25-houses.js?v=31222e6f53';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=31222e6f53';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=31222e6f53';
 
 const v26Quotas = [
   170, 455, 735, 3300,
@@ -45,7 +45,6 @@ const compoundArtifactText = {
 
 export function mergeV24Bundle(data) {
   const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo } = data.meta.engine;
-  if (data.meta.variant === 'merge_v26') data.meta.engine.lateRounds = { fromRound: 9, secondSpinComboFactor: 1.5 };
   if (fixedBoard) configureV25Rounds(data);
   const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : houseExperience ? v26Quotas : v25Quotas)] : [
     160, 390, 600, 1160, 1790, 2300,

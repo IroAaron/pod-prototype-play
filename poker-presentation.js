@@ -1,5 +1,5 @@
-import { AudienceGun } from './audience-gun.js?v=9b099a03e4';
-import { GptEffects } from './audience-effects.js?v=9b099a03e4';
+import { AudienceGun } from './audience-gun.js?v=31222e6f53';
+import { GptEffects } from './audience-effects.js?v=31222e6f53';
 
 // Reuses the audience pistol, red hit/fall, particles and incremental money popups.
 export class PokerPresentation {
