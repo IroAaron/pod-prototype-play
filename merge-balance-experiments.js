@@ -70,7 +70,7 @@ const compoundHouses = {
   cover_charge: [1, null, addition + ', раз за крутку', { Once: true }],
   news_kiosk: [1, lap, addition + ', раз за крутку', { Once: true }],
   photo_finish: [2, stop],
-  sponsor: [1, finish, addition + ' за каждого @Sport@', countTag('Sport')],
+  sponsor: [1, finish, addition + ' за каждого персонажа с тегом @Sport@ на поле', countTag('Sport')],
   repair: [4, entrance('c_v22_welder')],
   courtroom: [2, ballStart, addition + ' за каждого %c_chel_money_for_chel_become_prisoner_1%', countTag('Judge')],
   roulette: [5, entrance('c_v22_croupier')],
@@ -78,7 +78,7 @@ const compoundHouses = {
   record: [7, entrance('c_v22_breakdancer')],
   road_school: [3, entrance('c_chel_plus_loop_1')],
   radio_tower: [4, entrance('c_chel_money_for_tag_near_1')],
-  art_house: [1, lap, addition + ' за каждого @Art@, раз за крутку', { ...countTag('Art'), Once: true }],
+  art_house: [1, lap, addition + ' за каждого персонажа с тегом @Art@ на поле. Раз за крутку', { ...countTag('Art'), Once: true }],
 };
 
 const scaleMoney = value => Math.sign(value) * Math.max(1, Math.round(Math.abs(value) * .24));

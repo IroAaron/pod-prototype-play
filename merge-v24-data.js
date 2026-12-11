@@ -1,7 +1,7 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=31222e6f53';
-import { nativeV25Houses } from './merge-v25-houses.js?v=31222e6f53';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=31222e6f53';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=31222e6f53';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=e06850d974';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=e06850d974';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=e06850d974';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=e06850d974';
 
 const v26Quotas = [
   170, 455, 735, 3300,
@@ -118,10 +118,11 @@ export function mergeV24Bundle(data) {
     const recipients = grantTo.length ? icons(grantTo.map(talentPortrait).join(' ')) + ' [br]' : '';
     const label = secondary ? effect.replaceAll('{Value}', String(value)) : effect;
     const description = recipients + icons(yellowTrigger(trigger) + ' ' + label.replace(/\.$/, '') + '.' + (once ? ' Раз за крутку.' : ''))
-      + (fields.DurationType === 'Spin' ? '[br][color=#FFA552]Сбрасывается в конце крутки[/color]' : '');
+      + (fields.DurationType === 'Spin' ? '[br][color=#FFA552]До конца крутки[/color]' : '');
     return { mechanic, grantTo, description };
   };
-  const catalog = compoundCombo ? nativeV25Houses.map(compoundHouse) : fixedBoard ? nativeV25Houses : nativeV24Houses;
+  const fixedHouses = houseExperience ? activeV25Houses(data.meta.variant === 'merge_v26') : nativeV25Houses;
+  const catalog = compoundCombo ? fixedHouses.map(compoundHouse) : fixedBoard ? fixedHouses : nativeV24Houses;
   for (const [i, [key, name, trigger, effect, rarity, options]] of catalog.entries()) {
     const id = (fixedBoard ? 'h_v25_' : 'h_v24_') + key;
     const [event, , activator] = trigger;
