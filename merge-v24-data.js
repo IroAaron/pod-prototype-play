@@ -1,9 +1,16 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=09d3556e55';
-import { nativeV25Houses } from './merge-v25-houses.js?v=09d3556e55';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=09d3556e55';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=09d3556e55';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=6bf975576b';
+import { nativeV25Houses } from './merge-v25-houses.js?v=6bf975576b';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=6bf975576b';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=6bf975576b';
 
 const v26Quotas = [
+  170, 455, 735, 3300,
+  5600, 6400, 7200, 8800,
+  11500, 13200, 16100, 22000,
+  29000, 36500, 49000, 69000,
+];
+
+const v27Quotas = [
   170, 455, 735, 1725,
   2075, 2750, 3900, 7100,
   8500, 10100, 12700, 18500,
@@ -39,7 +46,7 @@ const compoundArtifactText = {
 export function mergeV24Bundle(data) {
   const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo } = data.meta.engine;
   if (fixedBoard) configureV25Rounds(data);
-  const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : houseExperience ? v26Quotas : v25Quotas)] : [
+  const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : houseExperience ? v26Quotas : v25Quotas)] : [
     160, 390, 600, 1160, 1790, 2300,
     3350, 4510, 5500, 7600, 10300, 13200,
     16500, 22700, 26900, 34500, 48500, 71500,
@@ -94,12 +101,15 @@ export function mergeV24Bundle(data) {
   }).join('');
   const compile = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) =>
     [key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase(), value]));
+  const limitStartDistance = ['merge_v26', 'merge_v28'].includes(data.meta.variant);
   const buildMechanic = ([[event, trigger, activator], [sheet, value, effect, fields]], row, secondary = false) => {
+    const once = limitStartDistance && event === 'BallStart' && fields.TargetType === 'RunRemained';
     const grantTo = fields.GrantTo ?? [];
     const mechanic = {
       kind: kindBySheet[sheet], sheet, row, chance: 1, activation_count: 0, target_count: 0,
       value_multiplier: 1, use_target_ids: [], use_activator_ids: [], grant_to: [],
       ...compile({ ActivatorType: event, ...activator, ...fields }),
+      ...(once ? { once: true } : {}),
     };
     if (secondary) mechanic.v25Fixed = true;
     if (grantTo.length && sheet === 'MechAddValue' && (fields.TargetType !== 'PlayerScore' || fields.TargetValueType !== 'MoneyValue')) {
@@ -107,7 +117,7 @@ export function mergeV24Bundle(data) {
     }
     const recipients = grantTo.length ? icons(grantTo.map(talentPortrait).join(' ')) + ' [br]' : '';
     const label = secondary ? effect.replaceAll('{Value}', String(value)) : effect;
-    const description = recipients + icons(yellowTrigger(trigger) + ' ' + label.replace(/\.$/, '') + '.')
+    const description = recipients + icons(yellowTrigger(trigger) + ' ' + label.replace(/\.$/, '') + '.' + (once ? ' Раз за крутку.' : ''))
       + (fields.DurationType === 'Spin' ? '[br][color=#FFA552]Сбрасывается в конце крутки[/color]' : '');
     return { mechanic, grantTo, description };
   };

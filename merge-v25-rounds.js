@@ -16,6 +16,7 @@ export const v25Quotas = [
 ];
 
 const finaleQuotaMultiplier = { Marathon: 1.42, Monochrome: 0.98, WildWest: 0.92 };
+const v26FirstSpecialQuotaMultiplier = { Marathon: 1.36, WildWest: 0.92 };
 const v28LateQuotaMultiplier = { Marathon: 1.12, Monochrome: 1, WildWest: 1 };
 
 const track = 'Road';
@@ -116,6 +117,9 @@ export function configureV25Rounds(data) {
     data.text.names[variant.id] = data.text.names[id];
     return variant.id;
   };
+  if (data.meta.variant === 'merge_v26') {
+    sprint.roundSettings[3] = sprint.roundSettings[3].map(id => withQuota(id, 'r4', v26FirstSpecialQuotaMultiplier));
+  }
   if (compoundCombo) {
     sprint.roundSettings[11] = sprint.roundSettings[11].map(id => withQuota(id, 'r12', v28LateQuotaMultiplier));
   }

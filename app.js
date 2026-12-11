@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=09d3556e55';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=6bf975576b';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=09d3556e55';
-import { playRun, botAct } from './bot.js?v=09d3556e55';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=09d3556e55';
-import { PokerGame } from './poker-engine.js?v=09d3556e55';
-import { PokerV2Game } from './poker-v2-engine.js?v=09d3556e55';
-import { PokerPresentation } from './poker-presentation.js?v=09d3556e55';
-import { GptEffects } from './audience-effects.js?v=09d3556e55';
-import { MONEY_TIERS } from './audience-money.js?v=09d3556e55';
-import { poweredValue } from './poker-data.js?v=09d3556e55';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=09d3556e55';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=09d3556e55';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=09d3556e55';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=6bf975576b';
+import { playRun, botAct } from './bot.js?v=6bf975576b';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=6bf975576b';
+import { PokerGame } from './poker-engine.js?v=6bf975576b';
+import { PokerV2Game } from './poker-v2-engine.js?v=6bf975576b';
+import { PokerPresentation } from './poker-presentation.js?v=6bf975576b';
+import { GptEffects } from './audience-effects.js?v=6bf975576b';
+import { MONEY_TIERS } from './audience-money.js?v=6bf975576b';
+import { poweredValue } from './poker-data.js?v=6bf975576b';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=6bf975576b';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=6bf975576b';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=6bf975576b';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -352,7 +352,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=09d3556e55');
+      const { mountAudience } = await import('./audience-app.js?v=6bf975576b');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1439,7 +1439,7 @@ function renderCells() {
       if (mark && swap == null) kids.push(el('span', { class: `wantedbadge ${mark}`, title: mark === 'doom' ? 'Розыск: погибнет на остановке шара' : mark === 'maybe' ? 'Розыск: на остановке шара погибнет один из отмеченных (или метку получит сосед)' : 'Розыск: отмечен или получит метку на запуске шара, но убийцы рядом нет' }, mark === 'doom' ? '☠' : mark === 'maybe' ? '☠?' : '🎯'));
       if (swap != null) kids.push(el('span', { class: `swapbadge ${swap > 0 ? 'up' : swap < 0 ? 'down' : 'same'}`, title: forecast ? `После выстрела: $${fmt(forecast.fromMoney)} → $${fmt(forecast.toMoney)} за активацию клетки` : 'Выстрел сюда: на столько $ эта клетка будет приносить больше или меньше (с учётом превращения встанущего или прокачки); фиолетовые числа — соседи, которые превратятся от этого выстрела' }, `${game.shootUpgradeTarget?.(cell) ? '▲' : ''}${sign(swap)}`));
       if (gain) kids.push(el('span', { class: 'hintbadge', title: gain.upgrade ? `Выстрел тем же персонажем прокачает: ${nm(gain.from)} → ${nm(gain.to)}` : `Превратится при комбинации: ${nm(gain.from)} → ${nm(gain.to)} (${nm(gain.with)} рядом)` }, `${gain.upgrade ? '▲' : ''}${sign(gain.gain)}`));
-      if (multiplier) kids.push(el('span', { class: 'combo-mult-badge', title: comboRecipeTitle() }, comboRecipeText(multiplier, '×')));
+      if (multiplier) kids.push(el('span', { class: 'combo-mult-badge', title: comboRecipeTitle }, comboRecipeText(multiplier, '×')));
       d.el.setAttribute('aria-label', `${nm(it.id)}${cell.onRoad ? `, $${Math.trunc(it.moneyValue - airborne)}` : ''}`);
     } else if (bonus) {
       kids.push(goal?el('span',{class:'bonus-ico poker-goal-art',html:pokerBonusIcon(bonus.art||cell.bonus)}):el('span', { class: 'bonus-ico' }, bonus.icon), el('span', { class: 'bonus-name' }, bonus.name));
@@ -3667,9 +3667,8 @@ function comboLines(id, inst = null) {
 }
 
 const comboBonus = id => Math.max(0, data.items[id]?.comboValue || 0);
-const comboRecipeTitle = () => data.meta.engine?.compoundCombo ? 'Умножает текущее комбо' : 'Прибавка к множителю комбо';
-const comboRecipeText = (bonus, legacySign) => data.meta.engine?.compoundCombo
-  ? comboText(1 + bonus) : legacySign + fmt(bonus);
+const comboRecipeTitle = 'Прибавка к множителю комбо';
+const comboRecipeText = (bonus, legacySign) => (data.meta.engine?.compoundCombo ? '+' : legacySign) + fmt(bonus);
 
 function originalComboLines(id, recipes = false) {
   const owned = ownedFamilies();
@@ -3693,7 +3692,7 @@ function originalComboLines(id, recipes = false) {
       };
       const bonus = game.v25 ? comboBonus(result) : 0;
       const arrow = bonus ? el('span', { class: 'recipe-combo-arrow' }, el('b', {}, '→'),
-        el('small', { class: 'recipe-combo-bonus', title: comboRecipeTitle() }, comboRecipeText(bonus, 'x'))) : el('b', {}, '→');
+        el('small', { class: 'recipe-combo-bonus', title: comboRecipeTitle }, comboRecipeText(bonus, 'x'))) : el('b', {}, '→');
       return [el('div', { class: 'combo named v21-combo' },
         el('div', { class: 'combo-row' }, face(partner, 'partner'), count > 1 ? el('small', {}, '×' + count) : null,
           el('b', {}, '+'), face(source, 'source'), arrow, face(result, 'result')))];

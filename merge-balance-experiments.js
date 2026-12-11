@@ -106,6 +106,6 @@ export function compoundCharacterIncome(data) {
   for (const item of Object.values(data.items)) {
     if (item.type !== 'Card' || !(item.moneyValue > 0)) continue;
     item.moneyValue = Math.max(1, Math.round(3 * Math.sqrt(item.moneyValue / 6)));
-    if (item.comboValue > 0) item.comboValue = item.comboValue <= .2 ? 1 : item.comboValue <= 1.2 ? 2 : 3;
+    if (item.comboValue > 0) item.comboValue = item.comboValue <= .2 ? 2 : item.comboValue <= 1.2 ? 3 : 4;
   }
 }

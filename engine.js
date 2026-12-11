@@ -1,6 +1,6 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=09d3556e55';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=09d3556e55';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=09d3556e55';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=6bf975576b';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=6bf975576b';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=6bf975576b';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1932,8 +1932,7 @@ export class Game {
   }
   recordCombo(item) {
     if ((this.v24 || (this.originalComboRules && this.currentStage === 2)) && item.type === 'Card') {
-      let value = this.v24 ? item.settings.comboValue : Math.round(item.settings.comboValue * 10) / 10;
-      if (this.data.meta.engine?.compoundCombo) value *= this.comboMultiplier;
+      const value = this.v24 ? item.settings.comboValue : Math.round(item.settings.comboValue * 10) / 10;
       this.addCombo(value, item.parent?.coord, true);
     }
   }

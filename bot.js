@@ -1,11 +1,11 @@
-import { v24HouseValue } from './merge-v24-engine.js?v=09d3556e55';
+import { v24HouseValue } from './merge-v24-engine.js?v=6bf975576b';
 // Простой бот для массовой симуляции забегов. Играет «разумно-жадно», чтобы сравнивать варианты данных между собой,
 // а не чтобы играть идеально: стреляет в самых слабых персонажей, ставит домики к самым дорогим,
 // жмёт кнопку, когда шар по расчёту встанет на лучшего персонажа, в магазине берёт персонажей с большим $.
-import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=09d3556e55';
-import { PokerGame } from './poker-engine.js?v=09d3556e55';
-import { PokerV2Game } from './poker-v2-engine.js?v=09d3556e55';
-import { pokerV2BotAct } from './poker-v2-bot.js?v=09d3556e55';
+import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=6bf975576b';
+import { PokerGame } from './poker-engine.js?v=6bf975576b';
+import { PokerV2Game } from './poker-v2-engine.js?v=6bf975576b';
+import { pokerV2BotAct } from './poker-v2-bot.js?v=6bf975576b';
 
 const START_ID = 'c_start_chel_1';
 
@@ -120,10 +120,8 @@ export function botAct(game) {
           const pv = comboPreview(game, c, next);
           const lost = pv.some((x) => x.shot) ? 0 : chelValue(c.mainItem, game); // Мерж v13: цель не гибнет, а превращается
           const gain = pv.reduce((a, x) => a + x.gain, 0);
-          const bonuses = game.v25 ? pv.filter(x => !x.upgrade).map(x => game.data.items[x.to].comboValue || 0) : [];
-          const merge = game.data.meta.engine?.compoundCombo
-            ? Math.round((bonuses.reduce((factor, bonus) => factor * (1 + bonus), 1) - 1) * 100)
-            : bonuses.reduce((sum, bonus) => sum + Math.round(bonus * 100), 0);
+          const merge = game.v25 ? pv.filter(x => !x.upgrade)
+            .reduce((sum, x) => sum + Math.round((game.data.items[x.to].comboValue || 0) * 100), 0) : 0;
           const setup = merge ? 0 : v25MergeSetup(game, c, next, following, queuedRecipes);
           const kill = hunt && c.mainItem.hasTag(en.tag) && !pv.some((x) => x.shot) ? 40 : 0;
           const pos = (game.data.meta?.engine?.locations || game.data.meta?.engine?.landlord) && !game.botNoPlace ? placeGain(game, c, next) : 0; // Локации, Арендодатель: способности от места

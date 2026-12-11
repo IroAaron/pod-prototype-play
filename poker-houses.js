@@ -1,4 +1,4 @@
-import { mechLinks } from './engine.js?v=09d3556e55';
+import { mechLinks } from './engine.js?v=6bf975576b';
 
 // Maximum-weight rectangular assignment (Hungarian algorithm). Dummy columns
 // let excess or harmful houses stay in hand. This does not consume game RNG.
