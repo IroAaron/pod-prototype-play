@@ -1,6 +1,6 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=60393e00f3';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=60393e00f3';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=60393e00f3';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=2e9957b6dc';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=2e9957b6dc';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=2e9957b6dc';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -332,10 +332,11 @@ export class Item extends RObject {
     (this.roulette || this.game.roulette).pushEvent({ type: 'ItemOverheated', item: this });
     this.game.react('remove_by_overheat');
   }
-  queueActivate(fromItem, fromMech) {
+  queueActivate(fromItem, fromMech, source = fromItem) {
     if (!this.beingActivated) {
       this.beingActivated = true;
       this.activateCount += 1;
+      this.game.recordSpinContribution(source, 'activations', 1);
       this.setHeat(this.heat + 1, false);
       const r = this.roulette;
       r.fx({ t: 'activate', item: this, from: fromItem });
@@ -478,11 +479,14 @@ export class Cell extends RObject {
     this.roulette.changed.add(this.coord);
   }
   // via — для интерфейса: 'pair' — сработала пара соседей одного цвета (не механика)
-  activate(fromItem = null, via = null) {
+  activate(fromItem = null, via = null, activationSource = fromItem) {
     const r = this.roulette;
     const mod = trunc(this.mainValue);
     let gained = 0;
     const source = (fromItem?.settings?.directHouse || fromItem?.settings?.v24House) ? fromItem : this.mainItem;
+    if (activationSource && this.mainItem && this.canActivate() && via !== 'pair') {
+      r.game.recordSpinContribution(activationSource, 'activations', 1);
+    }
     if (mod && (!this.mainItem || !r.game.pokerCardPayout)) gained += r.awardMoney(mod, source);
     if (this.mainItem) {
       // правило раунда Spotlight (Мерж v4, «Киносъёмка»): клетка под прожектором платит ×3
@@ -724,6 +728,7 @@ export class Roulette {
     if (spin) spin.spinMoney = trunc(before + base);
     else this.addScore(factor === 1 ? base : Math.round(base * factor));
     const earned = (spin ? spin.spinMoney : this.moneyScore) - before;
+    game.recordSpinContribution(source, 'money', earned);
     if (game.v24 && earned && coord != null) {
       this.fx(spin ? { t: 'v26SpinMoney', coord, value: earned } : { t: 'v24Payout', coord, base, factor, value: earned });
     }
@@ -1089,15 +1094,15 @@ export function runMechanic(m, item, event = null, house = null) {
 }
 const mechanicsByKind = {
   AddValue: mechAddValue, Activate: mechActivate, SetColored: mechSetColored, AddItem: mechAddItem, AddTag: mechAddTag,
-  V25Combo: (_, item) => {
+  V25Combo: (_, item, house) => {
     const game = item.game;
-    game.addCombo(game.data.meta.engine?.compoundCombo ? 1 : .1, item.getCoord());
+    game.addCombo(game.data.meta.engine?.compoundCombo ? 1 : .1, item.getCoord(), false, house ?? item);
   },
-  ComboGain: (m, item) => {
+  ComboGain: (m, item, house) => {
     if (!item.roulette || item.mainValue <= 0) return false;
     const bonus = m.bonus_counting_type ? activateBonus(m, item, item.mainValue, new Map()) : item.mainValue;
     if (bonus <= 0) return false;
-    return item.game.addCombo(bonus, item.getCoord());
+    return item.game.addCombo(bonus, item.getCoord(), false, house ?? item);
   },
 };
 
@@ -1266,7 +1271,10 @@ function mechAddValue(m, item, house = null) {
         }
         else { const b = t.mainValue; t.mainValue = trunc(modify(t.mainValue, mod, usage, log)); d = t.mainValue - b; }
         item.successAdd += d;
-        if (m.target_value_type === 'MoneyValue') g.onMechStat?.(item, m.duration_type ? 'moneyTemp' : 'money', d, m);
+        if (m.target_value_type === 'MoneyValue') {
+          g.recordSpinContribution(house ?? item, 'income', d);
+          g.onMechStat?.(item, m.duration_type ? 'moneyTemp' : 'money', d, m);
+        }
         r.fx({ t: 'buff', from: item, coord: c, value: d, money: m.target_value_type === 'MoneyValue' });
         r.log(`«${g.name(item.id)}» → «${g.name(t.id)}» ${d >= 0 ? '+' : ''}${d} ${m.target_value_type === 'MoneyValue' ? '$' : 'Value'}${m.duration_type ? ` на ${m.duration} ${m.duration_type}` : ''}`, 'buff');
         addDuration(cell, d, m.target_value_type === 'MoneyValue', true);
@@ -1363,8 +1371,8 @@ function mechActivate(m, item, house = null) {
           if (cell.mainItem && cell.mainItem.canActivate()) {
             item.successActivations += 1;
             g.onMechStat?.(item, 'act', 1, m);
-            cell.mainItem.queueActivate(item, m);
-            for (const sub of cell.items) if (sub !== cell.mainItem && sub.canActivate()) sub.queueActivate(item, m);
+            cell.mainItem.queueActivate(item, m, house ?? item);
+            for (const sub of cell.items) if (sub !== cell.mainItem && sub.canActivate()) sub.queueActivate(item, m, house ?? item);
           }
         }
       }
@@ -1375,7 +1383,10 @@ function mechActivate(m, item, house = null) {
       r.log(cs.length ? `«${g.name(item.id)}» активирует клетки (${cs.length})` : `«${g.name(item.id)}»: нет клеток для активации`, 'act');
       for (const c of cs) {
         const cell = r.cells.get(c);
-        for (let j = 0; j < m.activation_count; j++) { if (cell.canActivate()) { item.successActivations += 1; g.onMechStat?.(item, 'act', 1, m); } cell.activate(item); }
+        for (let j = 0; j < m.activation_count; j++) {
+          if (cell.canActivate()) { item.successActivations += 1; g.onMechStat?.(item, 'act', 1, m); }
+          cell.activate(item, null, house ?? item);
+        }
       }
       break;
     }
@@ -1716,6 +1727,8 @@ export class Game {
       : null;
     this.allowManualBallStop = data.meta.variant !== 'merge_v26';
     this.spinSerial = 0;
+    this.spinContributions = new Map();
+    this.lastSpinContributions = new Map();
     this.reactionLine = null;
     this.tickets = 0;
     this.roulette = new Roulette(this);
@@ -1918,7 +1931,16 @@ export class Game {
       return house ? [{ mechanic: entry.mechanic, house }] : [];
     });
   }
-  addCombo(value, coord, recipe = false) {
+  recordSpinContribution(item, field, value) {
+    if (!value || !(item?.parent instanceof Cell) || (this.state !== STATE.Building && this.state !== STATE.Running)) return;
+    let contribution = this.spinContributions.get(item.uid);
+    if (!contribution) {
+      contribution = { money: 0, income: 0, activations: 0, combo: 0 };
+      this.spinContributions.set(item.uid, contribution);
+    }
+    contribution[field] += value;
+  }
+  addCombo(value, coord, recipe = false, source = null) {
     const integer = this.data.meta.engine?.compoundCombo;
     if (integer) value = Math.round(value);
     if (!(value > 0)) return false;
@@ -1927,7 +1949,9 @@ export class Game {
       value = Math.min(value, ceiling - this.comboMultiplier);
       if (value <= 0) return false;
     }
-    this.comboMultiplier = integer ? this.comboMultiplier + value : Math.round((this.comboMultiplier + value) * 100) / 100;
+    const before = this.comboMultiplier;
+    this.comboMultiplier = integer ? before + value : Math.round((before + value) * 100) / 100;
+    if (source && !recipe) this.recordSpinContribution(source, 'combo', this.comboMultiplier - before);
     if (this.v24) this.roulette.fx({ t: 'v24Combo', coord, value, total: this.comboMultiplier, recipe, spin: this.spinSerial, round: this.roundNumber });
     return true;
   }
@@ -2006,6 +2030,7 @@ export class Game {
       const amount = Math.round((a.pct ? (a.pctOf === 'target' ? target : it).moneyValue * a.pct : a.amount) * factor);
       if (amount <= 0) return;
       target.moneyValue += amount;
+      this.recordSpinContribution(it, 'income', amount);
       link(target);
       r.fx({ t: 'buff', coord: target.parent.coord, value: amount, money: true, from: it });
       r.log(`«${this.name(it.id)}»: навсегда +$${amount} для «${this.name(target.id)}»`, 'buff');
@@ -2020,6 +2045,7 @@ export class Game {
       for (const target of pool) {
         const amount = Math.min(target.moneyValue, a.pct ? Math.max(1, Math.round(target.moneyValue * a.pct)) : a.amount);
         target.moneyValue -= amount; it.moneyValue += amount; total += amount;
+        this.recordSpinContribution(it, 'income', amount);
         link(target); link(it);
         r.fx({t:'buff',coord:target.parent.coord,value:-amount,money:true,from:it});
         r.fx({t:'buff',coord:it.parent.coord,value:amount,money:true,from:it});
@@ -2046,7 +2072,13 @@ export class Game {
     if (a.effect === 'raise') for (const c of targets) {
       // подтягивает цель до доли своих денег
       const amount = Math.round(it.moneyValue * a.share) - c.mainItem.moneyValue;
-      if (amount > 0) { c.mainItem.moneyValue += amount; link(c.mainItem); r.fx({ t: 'buff', coord: c.coord, value: amount, money: true, from: it }); r.log(`«${this.name(it.id)}»: навсегда +$${amount} для «${this.name(c.mainItem.id)}»`, 'buff'); }
+      if (amount > 0) {
+        c.mainItem.moneyValue += amount;
+        this.recordSpinContribution(it, 'income', amount);
+        link(c.mainItem);
+        r.fx({ t: 'buff', coord: c.coord, value: amount, money: true, from: it });
+        r.log(`«${this.name(it.id)}»: навсегда +$${amount} для «${this.name(c.mainItem.id)}»`, 'buff');
+      }
     }
     if (a.effect === 'recolor') for (const c of targets) if (it.parent.tagColored && c.tagColored?.id !== it.parent.tagColored.id) { c.setTagColored(it.parent.tagColored); link(c.mainItem); r.log(`«${this.name(it.id)}» перекрашивает «${this.name(c.mainItem.id)}»`, 'buff'); }
     if (a.effect === 'activate') for (const c of targets) if (c.canActivate()) for (let i = 0; i < (a.repeats || 1); i++) { link(c.mainItem); c.activate(it, 'talent'); }
@@ -2227,6 +2259,8 @@ export class Game {
       }
       this.v26.spinMoney = 0;
     }
+    this.lastSpinContributions = this.spinContributions;
+    this.spinContributions = new Map();
     this.quotaExceeded = false;
     const roundStat = this.curRoundStat();
     // раунд-враг (Мерж v15): квота закрыта, а врагов убито меньше нужного — штраф (один раз за раунд); если счёт после

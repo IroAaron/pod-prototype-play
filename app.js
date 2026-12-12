@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=60393e00f3';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=2e9957b6dc';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=60393e00f3';
-import { playRun, botAct } from './bot.js?v=60393e00f3';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=60393e00f3';
-import { PokerGame } from './poker-engine.js?v=60393e00f3';
-import { PokerV2Game } from './poker-v2-engine.js?v=60393e00f3';
-import { PokerPresentation } from './poker-presentation.js?v=60393e00f3';
-import { GptEffects } from './audience-effects.js?v=60393e00f3';
-import { MONEY_TIERS } from './audience-money.js?v=60393e00f3';
-import { poweredValue } from './poker-data.js?v=60393e00f3';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=60393e00f3';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=60393e00f3';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=60393e00f3';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=2e9957b6dc';
+import { playRun, botAct } from './bot.js?v=2e9957b6dc';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2e9957b6dc';
+import { PokerGame } from './poker-engine.js?v=2e9957b6dc';
+import { PokerV2Game } from './poker-v2-engine.js?v=2e9957b6dc';
+import { PokerPresentation } from './poker-presentation.js?v=2e9957b6dc';
+import { GptEffects } from './audience-effects.js?v=2e9957b6dc';
+import { MONEY_TIERS } from './audience-money.js?v=2e9957b6dc';
+import { poweredValue } from './poker-data.js?v=2e9957b6dc';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2e9957b6dc';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2e9957b6dc';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=2e9957b6dc';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -352,7 +352,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=60393e00f3');
+      const { mountAudience } = await import('./audience-app.js?v=2e9957b6dc');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3380,7 +3380,8 @@ function combos(id) {
 function renderHoverCard() {
   const box = document.getElementById('hovercard');
   if (!box) return;
-  if (ui.shotMerge) { box.hidden = true; return; }
+  const spinBox = document.getElementById('hoverSpinCard');
+  if (ui.shotMerge) { box.hidden = spinBox.hidden = true; hoverHint(null); return; }
   if (ui.hoverEl && !ui.hoverEl.isConnected) clearHover();
   // закреплённая подсказка не сменяется при наведении на другие предметы
   let cell = ui.hoverCell;
@@ -3389,6 +3390,7 @@ function renderHoverCard() {
   // Мерж v18: бонусная клетка (без персонажа) — что она делает
   const bonus = !ui.pinned && cell?.bonus && !cell.mainItem ? bonusDef(cell) : null;
   if (bonus) {
+    spinBox.hidden = true;
     const bsig = `bonus|${cell.bonus}|${cell.bonusTag}|${cell.coord}|${game.pokerAuras?[...game.pokerAuras()].join(','):''}|${game.bonusStatus?bonusText(cell):''}`;
     if (bsig !== ui.hoverSig || box.hidden) {
       ui.hoverSig = bsig;
@@ -3407,15 +3409,35 @@ function renderHoverCard() {
   // правило queueTooltip (Мерж v13, v14): ни на кого не навелись — подсказка того, кем будем стрелять (первый в очереди)
   else if (!it && data.meta.engine?.queueTooltip && game.state === STATE.Building && game.nextItem && game.bullets > 0) { it = game.nextItem; cell = null; extra = { queue: 1 }; }
   box.classList.toggle('pinned', !!ui.pinned && it === ui.pinned);
-  if (!it || houseCovered(it)) { if (!box.hidden) { box.hidden = true; ui.hoverSig = ''; } hoverHint(null); return; }
+  if (!it || houseCovered(it)) {
+    if (!box.hidden) { box.hidden = spinBox.hidden = true; ui.hoverSig = ''; }
+    hoverHint(null);
+    return;
+  }
   const inst = it instanceof Item ? it : null;
+  const contribution = cell && inst && cell.mainItem === inst && game.lastSpinContributions.get(inst.uid);
   const sig = [it.uid ?? it.id, game.pokerCardPayout&&cell?.onRoad?pokerCellIncome(game,cell):'',inst && [inst.moneyValue, inst.mainValue, inst.houseLocked, inst.houseLevel, inst.heat, inst.heatLimit, inst.activateCount, inst.successAdd, inst.tags.length, colorOf(inst)].join(), cell && [cell.activateCount, cell.durations.length, cell.mainValue].join(), JSON.stringify(extra), ui.pinned === it, ui.descOpen, ui.hintKey, ui.pairKey, game.deckPacks.total(), game.deckPacks.items.length, game.handDeck.total(),
-    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : ''].join('|');
+    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : '', contribution && Object.values(contribution).join()].join('|');
   if (sig === ui.hoverSig && !box.hidden) return;
   ui.hoverSig = sig;
   box.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean));
   box.hidden = false;
+  renderHoverSpinCard(spinBox, contribution);
   hoverHint(box, ui.pinned === it);
+}
+
+function renderHoverSpinCard(box, contribution) {
+  const { money, income, activations, combo } = contribution || {};
+  box.hidden = !(money || income || activations || combo);
+  if (box.hidden) return;
+  const value = (label, amount) => el('span', { class: 'stat' }, label, el('b', {}, amount));
+  const moneyText = amount => `${amount > 0 ? '+' : ''}${spinMoneyText(amount)}`;
+  box.replaceChildren(el('div', { class: 'label' }, 'За прошлую крутку'),
+    el('div', { class: 'hc-stats hover-spin-values' },
+      money ? value(game.v26 ? 'Деньги до комбо' : 'Деньги', moneyText(money)) : null,
+      income ? value('К доходу', moneyText(income)) : null,
+      activations ? value('Активации', big(activations)) : null,
+      combo ? value('Комбо', `+${fmt(combo).replace('.', ',')}`) : null));
 }
 // над подсказкой справа: значок мыши с выделенной правой кнопкой и «→ Закрепить» (у закреплённой — «→ Открепить»)
 const MOUSE_SVG = '<svg viewBox="0 0 16 22" width="14" height="19" aria-hidden="true"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8v7.7M1.8 9.5h12.4" stroke="currentColor" stroke-width="1.4"/><path d="M8.7 1.9a6.3 6.3 0 0 1 5.5 6.3v.6H8.7z" fill="var(--bulb)"/></svg>';
