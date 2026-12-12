@@ -1,7 +1,7 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=5d0d4b902f';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=5d0d4b902f';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=5d0d4b902f';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=5d0d4b902f';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=72e4000174';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=72e4000174';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=72e4000174';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=72e4000174';
 
 const v26Quotas = [
   170, 455, 735, 3300,
@@ -153,6 +153,7 @@ export function mergeV24Bundle(data) {
     data.text.descs[id + '_desc'] = [description, ...extra.map(entry => entry.description)].join('[br]');
   }
   for (const [key, name, text, icon] of artifacts) {
+    if (data.meta.variant === 'merge_v26' && key === 'distance') continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;

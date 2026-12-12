@@ -1,6 +1,6 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=5d0d4b902f';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=5d0d4b902f';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=5d0d4b902f';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=72e4000174';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=72e4000174';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=72e4000174';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1714,6 +1714,7 @@ export class Game {
     this.v26 = data.meta.engine?.houseExperience
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
+    this.allowManualBallStop = data.meta.variant !== 'merge_v26';
     this.spinSerial = 0;
     this.reactionLine = null;
     this.tickets = 0;
@@ -2838,9 +2839,11 @@ export class Game {
     const i = ((Math.round(p) % N) + N) % N;
     return { cell: r.cells.get(road[i]), len };
   }
-  canStartInertia() { return this.state === STATE.Running && this.roulette.runners.some((r) => r.isRunning() && !r.inertia); }
+  canStartInertia() {
+    return this.allowManualBallStop && this.state === STATE.Running && this.roulette.runners.some(r => r.isRunning() && !r.inertia);
+  }
   press() {
-    if (this.state !== STATE.Running) return false;
+    if (!this.allowManualBallStop || this.state !== STATE.Running) return false;
     const started = [];
     for (const run of this.roulette.runners) if (run.isRunning() && !run.inertia) { run.startInertia(true, this.ballRng); started.push(run); }
     if (started.length) this.roulette.log('Шар замедлен нажатием', 'phase');
