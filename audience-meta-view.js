@@ -1,4 +1,4 @@
-import { DIFFICULTIES, RATING_TARGET, canPlay, claimPack, unlockCatalog } from './audience-meta.js?v=ae5428d6bd';
+import { DIFFICULTIES, RATING_TARGET, canPlay, claimPack, unlockCatalog } from './audience-meta.js?v=fc243d2874';
 
 export class AudienceMetaView {
   constructor({ el, content, meta, save, art, tip, moveTip, clearTip, start, sound, reduced, temporary=false }) {

@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=ae5428d6bd';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=fc243d2874';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=ae5428d6bd';
-import { playRun, botAct } from './bot.js?v=ae5428d6bd';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=ae5428d6bd';
-import { PokerGame } from './poker-engine.js?v=ae5428d6bd';
-import { PokerV2Game } from './poker-v2-engine.js?v=ae5428d6bd';
-import { PokerPresentation } from './poker-presentation.js?v=ae5428d6bd';
-import { GptEffects } from './audience-effects.js?v=ae5428d6bd';
-import { MONEY_TIERS } from './audience-money.js?v=ae5428d6bd';
-import { poweredValue } from './poker-data.js?v=ae5428d6bd';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=ae5428d6bd';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=ae5428d6bd';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=ae5428d6bd';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=fc243d2874';
+import { playRun, botAct } from './bot.js?v=fc243d2874';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=fc243d2874';
+import { PokerGame } from './poker-engine.js?v=fc243d2874';
+import { PokerV2Game } from './poker-v2-engine.js?v=fc243d2874';
+import { PokerPresentation } from './poker-presentation.js?v=fc243d2874';
+import { GptEffects } from './audience-effects.js?v=fc243d2874';
+import { MONEY_TIERS } from './audience-money.js?v=fc243d2874';
+import { poweredValue } from './poker-data.js?v=fc243d2874';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=fc243d2874';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=fc243d2874';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=fc243d2874';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -122,6 +122,7 @@ const ui = {
   cells: new Map(), deskSig: '', sideSig: '', screenSig: '', lastLogLen: 0, sim: null, simRunning: false,
   logFilter: '', comboFlights: new Set(),
 };
+const roundBoard = document.getElementById('round-board');
 
 // ---- утилиты ----
 const BOOL_ATTRS = new Set(['disabled', 'hidden', 'checked', 'selected', 'open', 'required']);
@@ -352,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=ae5428d6bd');
+      const { mountAudience } = await import('./audience-app.js?v=fc243d2874');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -378,6 +379,7 @@ window.pod = {
   run(seconds = 1, bot = false) { for (let i = 0; i < seconds / PHYSICS_DT; i++) { game.step(PHYSICS_DT, 4); if (bot && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice)) botAct(game); } render(); return game.state; },
 };
 function newGame(seed) {
+  if (roundBoard.open) roundBoard.close();
   ui.v25Reveal = null;
   ui.v26HouseFlight?.animation.cancel();
   ui.v26HouseFlight = null;
@@ -462,8 +464,8 @@ function buildTopbar() {
     setV26HouseChoiceCollapsed(true);
   };
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill')) return;
-    if (e.code === 'Space') { e.preventDefault(); mainAction(); }
+    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill')) return;
+    if (e.code === 'Space' && !e.target.closest?.('.round-name')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
     if (k && game?.upgradeChoice?.options[k - 1]) { if (ui.pinnedLinkCoord != null) pin(null); game.chooseUpgrade(game.upgradeChoice.options[k - 1].id); ui.screenSig = ''; ui.deskSig = ''; }
@@ -921,7 +923,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
-  if (mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
+  if (roundBoard.open || mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
   let n = 0;
   while (acc >= PHYSICS_DT && n < 10) {
     if (game.poker) game.pokerRate = prefs.speed;
@@ -1980,6 +1982,7 @@ async function playV26RoundIntro(overlay, head, fx) {
       const size = Math.min(scale, innerWidth * .86 / bounds.width, innerHeight * .52 / bounds.height);
       const clone = target.cloneNode(true);
       clone.removeAttribute('id');
+      clone.inert = true;
       clone.classList.remove('v26-intro-hidden');
       clone.classList.add('v26-intro-part', `v26-intro-${kind}`);
       Object.assign(clone.style, { left: `${x}px`, top: `${y}px`, width: `${bounds.width}px`, color: style.color, font: style.font });
@@ -2240,7 +2243,8 @@ function renderScreen() {
     return el('div', {
       class: `round-head${special || g.location?.special ? ' special' : ''}${g.enemy ? ' enemy' : ''}${g.location ? ' location' : ''}`,
     },
-    el('div', { class: 'round-name', title: v26RoundName }, roundName),
+    el('button', { type: 'button', class: 'round-name', 'aria-haspopup': 'dialog', 'aria-controls': roundBoard.id,
+      title: [v26RoundName, 'Открыть табло раундов'].filter(Boolean).join('\n'), onclick: openRoundBoard }, roundName),
     g.v26 && rules.length ? el('div', { class: 'v26-round-rule' }, rules) : rules);
   };
   if (pendingSpin) {
@@ -3005,16 +3009,28 @@ function locCell(i) {
   if (!th && rs?.rules?.length) return el('td', { title: 'Особый раунд: его персонажи — на поле' }, el('span', { class: 'special-name' }, roundTitle(rs)));
   return el('td', { title: th?.desc || '' }, th ? el('span', { class: th.special ? 'special-name' : 'loc-name' }, th.title) : '');
 }
-function progressBoard() {
+function progressRoundsTable(start = 0, end = game.playtestRoundLimit()) {
   const g = game;
   const rows = [];
-  for (let i = Math.max(0, g.roundNumber - 1); i < Math.min(g.playtestRoundLimit(), g.roundNumber + 6); i++) {
+  for (let i = start; i < end; i++) {
     const rs = g.sprintRounds[i];
     const special = rs?.rules.length || rs?.invisibleArtefacts.length;
-    rows.push(el('tr', { class: `${i === g.roundNumber ? 'cur' : ''}${i < g.roundNumber ? ' past' : ''}` }, el('td', { class: 'num' }, i + 1), el('td', { class: 'num' }, big(g.quota(i))),
+    rows.push(el('tr', { class: i === g.roundNumber ? 'cur' : i < g.roundNumber ? 'past' : '', 'aria-current': i === g.roundNumber ? 'step' : null },
+      el('td', { class: 'num' }, i + 1), el('td', { class: 'num' }, big(g.quota(i))),
       data.locations ? locCell(i) : el('td', { title: rs ? [...rs.rules.map((x) => RULES_RU[x] || x), ...rs.invisibleArtefacts.map((a) => (IN_A_RU[a] ? IN_A_RU[a].join(': ') : nm(a)))].join('\n') : '' }, special ? el('span', { class: 'special-name' }, roundTitle(rs)) : ''),
       el('td', {}, data.meta.engine?.mergeV21 ? [tk(g.sprint.rewardTickets[i]), ' + ', tk(g.sprint.rewardTicketsPerRunner[i]), ' за незапущенный шар', g.sprint.rewardPack[i] ? el('div', { class: 'muted' }, 'и артефакт') : null] : g.sprint.rewardPack[i] ? 'артефакт' : '')));
   }
+  return el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, ['Раунд', 'Квота', '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows));
+}
+function openRoundBoard() {
+  clearHover();
+  const table = progressRoundsTable();
+  document.getElementById('round-board-table').replaceChildren(table);
+  roundBoard.showModal();
+  table.querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
+}
+function progressBoard() {
+  const g = game;
   return [el('div', { class: 'stage-head' }, el('h2', {}, g.state === STATE.Bumper ? roundTitle(g.roundSettings) : `Раунд ${g.roundNumber + 1}`),
     el('button', { class: 'btn primary', onclick: mainAction }, g.state === STATE.Bumper ? 'Дальше' : 'В магазин →')),
   g.state === STATE.Bumper ? roundInfo(true) : null,
@@ -3022,7 +3038,7 @@ function progressBoard() {
     const last = g.stats.perRound[g.roundNumber - 1];
     return el('div', { class: 'reward-summary' }, 'Получено: ', tk(last.roundTickets), ' за раунд + ', tk(last.savedBallTickets), ` за незапущенные шары (${last.ballsLeft}). Всего `, tk(last.ticketsEarned));
   })() : null,
-  el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, ['Раунд', 'Квота', '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows))];
+  progressRoundsTable(Math.max(0, g.roundNumber - 1), Math.min(g.playtestRoundLimit(), g.roundNumber + 6))];
 }
 
 // обязательное удаление — своё окно (не магазин): красная надпись, только колода; убрал одного — открывается магазин

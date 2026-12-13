@@ -710,6 +710,9 @@ tr.cur td { background: var(--bulb-soft); }
 /* центральный экран: название раунда по центру, под ним — описание особого раунда */
 .round-head { display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; }
 .round-name { font: 700 calc(clamp(11px, 1.5vw, 15px) * var(--ui))/1.15 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--bulb); text-wrap: balance; }
+.round-name { border: 0; padding: 2px 4px; background: none; cursor: pointer; text-decoration: underline dotted; text-underline-offset: .22em; }
+.round-name:hover { text-decoration-style: solid; }
+.round-name:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
 .round-head.special .round-name { color: var(--combo); }
 :is(.round-head, .v26-intro-rule) .roundinfo { justify-items: center; max-height: 8.5em; overflow: auto; font: 600 calc(clamp(11.5px, 1.45vw, 14.5px) * var(--ui))/1.3 var(--body); color: var(--bulb); text-wrap: balance; }
 :is(.round-head, .v26-intro-rule) .roundinfo img { width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); vertical-align: -5px; }
@@ -1077,6 +1080,7 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   text-shadow:0 2px 6px #080510, 0 0 12px #100a1a;
 }
 .v26-intro-name, .v26-intro-quota { white-space:nowrap; }
+.v26-intro-name { text-decoration: none; }
 .round-head + .quota-done.v26-settlement { grid-row:2 / -1; }
 .v26-spin-bank { display:grid; justify-items:center; gap:5px; }
 .v26-spin-label { font:700 clamp(10px, 1.5vw, 14px)/1 var(--display); letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
@@ -1194,12 +1198,15 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   100% { transform: scale(1); filter: brightness(1); }
 }
 .v26-slot-icon { color: var(--bulb); font: 800 calc(25px * var(--ui-b))/1 var(--body); }
-.v26-house-choice {
+:is(.v26-house-choice, .round-board-dialog) {
   position: fixed; inset: 0; margin: auto; width: min(940px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
   padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--text); background: var(--stage);
   border: 1px solid var(--rim); border-radius: 18px; box-shadow: 0 30px 80px #0009;
 }
-.v26-house-choice::backdrop { background: rgba(8, 5, 18, .8); }
+:is(.v26-house-choice, .round-board-dialog)::backdrop { background: rgba(8, 5, 18, .8); }
+.round-board-dialog { width: min(660px, calc(100% - 32px)); }
+.round-board-dialog .stage-in { grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - 34px); }
+.round-board-dialog .scroll-x { overflow: auto; overscroll-behavior: contain; }
 .stage-ov.v26-house-choice-pill { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .cards.big.v26-choice-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
 .v26-choice-cards .card:focus-visible { outline: 2px solid var(--bulb); outline-offset: 2px; }
@@ -1272,6 +1279,15 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="collection" id="collection" hidden role="dialog" aria-modal="true" aria-labelledby="collectionTitle"></div>
+<dialog class="round-board-dialog" id="round-board" aria-labelledby="round-board-title">
+  <div class="stage-in">
+    <div class="stage-head">
+      <h2 id="round-board-title">Табло раундов</h2>
+      <form method="dialog"><button class="btn" autofocus>Закрыть</button></form>
+    </div>
+    <div class="scroll-x" id="round-board-table"></div>
+  </div>
+</dialog>
 <dialog class="v26-house-choice" id="v26-house-choice" aria-labelledby="v26-house-choice-title">
   <div class="stage-in">
     <div class="stage-head">
@@ -1302,4 +1318,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=ae5428d6bd"></script>
+<script type="module" src="app.js?v=fc243d2874"></script>
