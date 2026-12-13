@@ -16,7 +16,6 @@ export const v25Quotas = [
 ];
 
 const finaleQuotaMultiplier = { Marathon: 1.42, Monochrome: 0.98, WildWest: 0.92 };
-const v26FirstSpecialQuotaMultiplier = { Marathon: 1.36, WildWest: 0.92 };
 const v28LateQuotaMultiplier = { Marathon: 1.12, Monochrome: 1, WildWest: 1 };
 
 const track = 'Road';
@@ -85,6 +84,7 @@ export function configureV25Rounds(data) {
   row(indian, criminalDeath, `Даёт себе +$${indianIncomePerDeath} к доходу навсегда.`,
     money('MyPosition', { activator_type: 'ItemRemoved', activator_target_type: 'Card', activator_tag: 'Criminal', value: indianIncomePerDeath }));
 
+  const uniformSpecialQuotas = data.meta.variant === 'merge_v26';
   const rounds = Object.values(data.rounds);
   for (const round of rounds) {
     if (round.rules.includes('Marathon')) {
@@ -106,7 +106,9 @@ export function configureV25Rounds(data) {
       round.displayRule = colon('Выстрел по челу') + ' Два случайных чела на поле получают ' + icon('Criminal') + '.';
       round.invisibleArtefacts = round.invisibleArtefacts.filter(id => id !== 'in_a_add_tag_dead_or_alive_and_money_for_kill_chel_with_dead_or_alive_tag');
     }
+    if (uniformSpecialQuotas && round.rules.length) round.quotaMultiplier = 1;
   }
+  if (uniformSpecialQuotas) return;
 
   const withQuota = (id, suffix, multipliers) => {
     const round = data.rounds[id];
@@ -117,9 +119,6 @@ export function configureV25Rounds(data) {
     data.text.names[variant.id] = data.text.names[id];
     return variant.id;
   };
-  if (data.meta.variant === 'merge_v26') {
-    sprint.roundSettings[3] = sprint.roundSettings[3].map(id => withQuota(id, 'r4', v26FirstSpecialQuotaMultiplier));
-  }
   if (compoundCombo) {
     sprint.roundSettings[11] = sprint.roundSettings[11].map(id => withQuota(id, 'r12', v28LateQuotaMultiplier));
   }

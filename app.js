@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=2e9957b6dc';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=ae5428d6bd';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=2e9957b6dc';
-import { playRun, botAct } from './bot.js?v=2e9957b6dc';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2e9957b6dc';
-import { PokerGame } from './poker-engine.js?v=2e9957b6dc';
-import { PokerV2Game } from './poker-v2-engine.js?v=2e9957b6dc';
-import { PokerPresentation } from './poker-presentation.js?v=2e9957b6dc';
-import { GptEffects } from './audience-effects.js?v=2e9957b6dc';
-import { MONEY_TIERS } from './audience-money.js?v=2e9957b6dc';
-import { poweredValue } from './poker-data.js?v=2e9957b6dc';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2e9957b6dc';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2e9957b6dc';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=2e9957b6dc';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=ae5428d6bd';
+import { playRun, botAct } from './bot.js?v=ae5428d6bd';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=ae5428d6bd';
+import { PokerGame } from './poker-engine.js?v=ae5428d6bd';
+import { PokerV2Game } from './poker-v2-engine.js?v=ae5428d6bd';
+import { PokerPresentation } from './poker-presentation.js?v=ae5428d6bd';
+import { GptEffects } from './audience-effects.js?v=ae5428d6bd';
+import { MONEY_TIERS } from './audience-money.js?v=ae5428d6bd';
+import { poweredValue } from './poker-data.js?v=ae5428d6bd';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=ae5428d6bd';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=ae5428d6bd';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=ae5428d6bd';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -352,7 +352,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=2e9957b6dc');
+      const { mountAudience } = await import('./audience-app.js?v=ae5428d6bd');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
