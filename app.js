@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=619d164a7d';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=e6d5ea9e41';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=619d164a7d';
-import { playRun, botAct } from './bot.js?v=619d164a7d';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=619d164a7d';
-import { PokerGame } from './poker-engine.js?v=619d164a7d';
-import { PokerV2Game } from './poker-v2-engine.js?v=619d164a7d';
-import { PokerPresentation } from './poker-presentation.js?v=619d164a7d';
-import { GptEffects } from './audience-effects.js?v=619d164a7d';
-import { MONEY_TIERS } from './audience-money.js?v=619d164a7d';
-import { poweredValue } from './poker-data.js?v=619d164a7d';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=619d164a7d';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=619d164a7d';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=619d164a7d';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=e6d5ea9e41';
+import { playRun, botAct } from './bot.js?v=e6d5ea9e41';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=e6d5ea9e41';
+import { PokerGame } from './poker-engine.js?v=e6d5ea9e41';
+import { PokerV2Game } from './poker-v2-engine.js?v=e6d5ea9e41';
+import { PokerPresentation } from './poker-presentation.js?v=e6d5ea9e41';
+import { GptEffects } from './audience-effects.js?v=e6d5ea9e41';
+import { MONEY_TIERS } from './audience-money.js?v=e6d5ea9e41';
+import { poweredValue } from './poker-data.js?v=e6d5ea9e41';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=e6d5ea9e41';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=e6d5ea9e41';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=e6d5ea9e41';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=619d164a7d');
+      const { mountAudience } = await import('./audience-app.js?v=e6d5ea9e41');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2020,18 +2020,24 @@ function v26IntroPending() {
   ));
 }
 
+function v26SpecialDealPending() {
+  return game.state === STATE.Building && game.tempDeckPacks && game.queueSrc === game.tempDeckPacks && v26IntroPending();
+}
+
 function renderV26RoundIntro() {
   if (!v26IntroPending() || ui.v26RoundIntro || !mergeEffects || mergeCopiesPending) return;
   const head = document.querySelector('#screen > .round-head');
   if (!head) return;
+  const lineup = v26SpecialDealPending() ? unique(game.deckDef(game.roundSettings?.tempDeck)?.settings ?? []) : [];
+  const hand = lineup.length ? [game.nextItem, ...[...game.nextItems].reverse()].filter(Boolean) : [];
   ui.v26IntroRound = game.roundNumber;
-  const overlay = el('div', { class: 'v26-round-intro', 'aria-hidden': 'true' });
+  const overlay = el('div', { class: `v26-round-intro${lineup.length ? ' v26-intro-has-lineup' : ''}`, 'aria-hidden': 'true' });
   ui.v26RoundIntro = overlay;
   document.body.append(overlay);
-  void playV26RoundIntro(overlay, head, mergeEffects);
+  void playV26RoundIntro(overlay, head, mergeEffects, lineup, hand);
 }
 
-async function playV26RoundIntro(overlay, head, fx) {
+async function playV26RoundIntro(overlay, head, fx, lineup, hand) {
   const parts = [
     { target: head.querySelector('.round-name'), kind: 'name', scale: 5.4, duration: 740 },
     { target: head.querySelector('.v26-round-rule'), kind: 'rule', scale: 2.85, duration: 930 },
@@ -2064,6 +2070,7 @@ async function playV26RoundIntro(overlay, head, fx) {
       target.classList.remove('v26-intro-hidden');
       clone.remove();
     }
+    if (lineup.length && !fx.disposed) await playV26SpecialDeal(overlay, fx, lineup, hand);
     await fx.animate(overlay, [{ opacity: 1 }, { opacity: 0 }], 150);
   } finally {
     for (const { target } of parts) target.classList.remove('v26-intro-hidden');
@@ -2073,6 +2080,70 @@ async function playV26RoundIntro(overlay, head, fx) {
       ui.screenSig = '';
     }
   }
+}
+
+async function playV26SpecialDeal(overlay, fx, lineup, hand) {
+  const cards = lineup.map(id => el('div', { class: 'v26-intro-card' }, spriteImg(id), el('b', {}, nm(id))));
+  const row = el('div', { class: 'v26-intro-lineup' }, cards);
+  overlay.append(row);
+  await fx.animate(row, [
+    { opacity: 0, transform: 'translateY(16px) scale(.91)' },
+    { opacity: 1, transform: 'translateY(0) scale(1)', offset: .24 },
+    { opacity: 1, transform: 'translateY(0) scale(1)' },
+  ], 1150);
+  if (fx.disposed) return;
+
+  const onScreen = node => {
+    const r = node?.getBoundingClientRect();
+    return r?.width && r.height && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+  };
+  let deck = document.getElementById('round-deck-target');
+  const queue = hand.map(it => document.querySelector(`.qb[data-queue-item="${it.uid}"]`));
+  const compact = !onScreen(deck) || !queue.every(onScreen);
+  const incoming = compact ? hand.map(it => el('span', { class: 'qb queue-incoming' }, portrait(it))) : queue;
+  for (const slot of incoming) slot.classList.add('queue-incoming');
+  if (compact) {
+    deck = el('span', { class: 'v26-intro-receiver' }, 'Колода раунда');
+    overlay.append(el('div', { class: 'v26-intro-stops' }, deck,
+      incoming.length ? el('div', { class: 'v26-intro-hand' }, el('span', {}, 'Очередь'), el('div', { class: 'row' }, incoming)) : null));
+  }
+  overlay.classList.add('v26-intro-dealing');
+  try {
+    await Promise.all(cards.map((card, i) => flyV26IntroCard(fx, card, deck, i * 70)));
+    row.remove();
+    if (fx.disposed) return;
+    (deck.closest('.deck-panel') ?? deck).classList.add('landed');
+
+    const origin = deck.getBoundingClientRect();
+    const size = Math.max(28, Math.min(42, origin.height));
+    await Promise.all(hand.map(async (it, i) => {
+      const card = el('img', { class: 'v26-intro-drawn', src: spriteOf(it.settings), alt: '' });
+      Object.assign(card.style, {
+        left: `${origin.left + (origin.width - size) / 2}px`, top: `${origin.top + (origin.height - size) / 2}px`,
+        width: `${size}px`, height: `${size}px`,
+      });
+      overlay.append(card);
+      await flyV26IntroCard(fx, card, incoming[i], i * 80);
+      card.remove();
+      incoming[i].classList.remove('queue-incoming');
+      incoming[i].classList.add('landed');
+    }));
+  } finally {
+    for (const slot of incoming) slot.classList.remove('queue-incoming');
+  }
+}
+
+function flyV26IntroCard(fx, card, target, delay) {
+  const from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
+  const dx = to.left - from.left + (to.width - from.width) / 2;
+  const dy = to.top - from.top + (to.height - from.height) / 2;
+  const zoom = Math.min(1.3, to.width / from.width, to.height / from.height);
+  const duration = 490 + delay, hold = delay / duration;
+  const start = { transform: 'translate(0,0)', opacity: card.classList.contains('v26-intro-drawn') ? 0 : 1 };
+  return fx.animate(card, [start, { ...start, offset: hold },
+    { transform: `translate(${dx * .5}px, ${dy * .5 - 24}px) scale(${(1 + zoom) / 2})`, opacity: 1, offset: (1 + hold) / 2 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${zoom})`, opacity: 0 },
+  ], duration, 'ease-in-out');
 }
 
 function refillV26Jar() {
@@ -2258,7 +2329,8 @@ function drainFx() {
       case 'spawn': case 'paint': case 'tag': case 'place': flashCell(e.coord ?? e.item?.parent?.coord, 'hit'); break;
       case 'react': case 'activate': if (e.item?.parent) flashCell(e.item.parent.coord); break;
       case 'pair': flashCell(e.a, 'pairflash'); flashCell(e.b, 'pairflash'); break;
-      case 'draw': case 'undraw': case 'toDeck': case 'toQueue': pileFly(e); break;
+      case 'draw': if (!v26SpecialDealPending()) pileFly(e); break;
+      case 'undraw': case 'toDeck': case 'toQueue': pileFly(e); break;
       case 'die': dieFx(e); break;
       case 'enemyKill': if (e.coord != null) floatAt(e.coord, `🎯 ${e.killed}/${e.need}`, e.killed >= e.need ? 'buff' : 'tk'); ui.screenSig = ''; ui.sideSig = ''; break;
       case 'enemyPenalty': ui.bonusBanner = { text: `Враги не убиты: −$${big(e.value)}`, until: performance.now() + 2600, bad: true }; ui.screenSig = ''; break;
@@ -2888,7 +2960,7 @@ function deckPanel() {
   const packTarget = g.v29 || g.wholeShopPacks ? 'pack-deck-target' : null;
   if (!g.tempDeckPacks?.items.length) return el('div', { class: 'panel deck-panel' }, el('div', { class: 'spread', id: packTarget }, head('Колода', inRound ? `${g.deckPacks.total()} · ${where} ${inRound}` : g.deckPacks.total())), deckGrid(g.deckPacks));
   return el('div', { class: 'panel deck-panel' },
-    el('div', { class: 'spread' }, head('Колода раунда', g.tempDeckPacks.total())),
+    el('div', { class: 'spread', id: g.v26 ? 'round-deck-target' : null }, head('Колода раунда', g.tempDeckPacks.total())),
     deckGrid(g.tempDeckPacks),
     el('details', { class: 'deck-drop', open: ui.ownDeckOpen, ontoggle: (e) => { ui.ownDeckOpen = e.currentTarget.open; } },
       el('summary', { id: packTarget }, el('span', { class: 'spread' }, head('Ваша колода', g.deckPacks.total()))),
@@ -3680,7 +3752,7 @@ function renderHoverCard() {
   const inst = it instanceof Item ? it : null;
   const contribution = cell && inst && cell.mainItem === inst && game.lastSpinContributions.get(inst.uid);
   const sig = [it.uid ?? it.id, game.pokerCardPayout&&cell?.onRoad?pokerCellIncome(game,cell):'',inst && [inst.moneyValue, inst.mainValue, inst.houseLocked, inst.houseLevel, inst.heat, inst.heatLimit, inst.activateCount, inst.successAdd, inst.tags.length, colorOf(inst)].join(), cell && [cell.activateCount, cell.durations.length, cell.mainValue].join(), JSON.stringify(extra), ui.pinned === it, ui.descOpen, ui.hintKey, ui.pairKey, game.deckPacks.total(), game.deckPacks.items.length, game.handDeck.total(),
-    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : '', contribution && Object.values(contribution).join()].join('|');
+    data.meta.engine?.mergeV23 ? mergeOwnershipKey() : '', contribution && Object.values(contribution).join(), queueHasSpecialAbility(it, cell, extra)].join('|');
   if (sig === ui.hoverSig && !box.hidden) return;
   ui.hoverSig = sig;
   box.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean));
@@ -3988,6 +4060,13 @@ function originalComboLines(id, recipes = false) {
   });
 }
 
+function queueHasSpecialAbility(it, cell, extra) {
+  if (!game.v26 || !extra.queue || cell || game.state !== STATE.Building || (it !== game.nextItem && !game.nextItems.includes(it))) return false;
+  const s = settingsOf(it);
+  const special = s.rarity === 'Uniq' || game.deckDef(game.roundSettings?.tempDeck)?.settings.includes(s.id);
+  return s.type === 'Card' && special && (s.mechanics.length > 0 || s.v25SwapShot || !!it.awakeningAbility);
+}
+
 function hoverCardContent(it, cell, extra) {
   const s = settingsOf(it);
   const inst = it instanceof Item ? it : null;
@@ -4013,7 +4092,8 @@ function hoverCardContent(it, cell, extra) {
   if (extra.queue) stats.push(el('span', { class: 'stat' }, extra.queue === 1 ? 'следующий на трек' : `${extra.queue}-й в очереди`));
 
   const descHtml = renderDesc(it);
-  const desc = (stripped && !inst?.awakened)||!descHtml ? null : el('div', { class: 'desc hc-desc', html: descHtml });
+  const highlight = queueHasSpecialAbility(it, cell, extra);
+  const desc = (stripped && !inst?.awakened)||!descHtml ? null : el('div', { class: `desc hc-desc${highlight ? ' hc-fire' : ''}`, html: descHtml });
 
   const recipes = data.meta.engine?.mergeV23 && s.type === 'Card' ? originalComboLines(s.id, true) : [];
   const combos = comboLines(s.id, inst); // прокачка остановкой шара — базовая механика, в комбинациях не показывается
