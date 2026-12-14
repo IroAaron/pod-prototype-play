@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c44533797f';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c44533797f';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c44533797f';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES } from './merge-v29-data.js?v=c44533797f';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d99905f452';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d99905f452';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d99905f452';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d99905f452';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1088,6 +1088,7 @@ export function runMechanic(m, item, event = null, house = null) {
   const changed = apply(m, item, house);
   if (r && (changed || sum !== item.successAdd || activations !== item.successActivations ||
     tickets !== g.tickets || distance !== runner?.runLength)) {
+    if (g.v29 && (g.state === STATE.Building || g.state === STATE.Running)) g.v29.spinHouses.add(item.id);
     r.fx({ t: 'v25HousePulse', coord: item.parent?.coord });
   } else {
     stamps?.delete(m);
@@ -1725,7 +1726,10 @@ export class Game {
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
     this.v29 = data.meta.engine?.mergeV29 && (opts.sprint || 'main_sprint') === 'main_sprint'
       ? { choices: [], roundComplete: false, spinMerges: 0, roundMerges: 0, houseRewards: [],
-          objectives: V29_HOUSE_OBJECTIVES.map(objective => ({ ...objective, house: null })) } : null;
+          objectives: V29_HOUSE_OBJECTIVES.map(objective => newV29Objective(objective)),
+          objectiveRng: new Rng(this.seed + 290001), usedObjectives: new Set(V29_HOUSE_OBJECTIVES.map(objective => objective.id)),
+          spinHouses: new Set(), roundMergeCells: new Set(), roundMergeKinds: new Set(),
+          roundMergeSpins: 0, roundHouseSpins: 0, skippedPack: false, lastSpinIncome: 0 } : null;
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
@@ -1961,7 +1965,16 @@ export class Game {
   }
   recordCombo(item) {
     if (this.v29 && item.type === 'Card' && (this.state === STATE.Building || this.state === STATE.Running)) {
-      this.checkV29Objectives({ spinMerges: ++this.v29.spinMerges, roundMerges: ++this.v29.roundMerges });
+      const progress = this.v29;
+      if (item.parent instanceof Cell) progress.roundMergeCells.add(item.parent.coord);
+      progress.roundMergeKinds.add(this.mergeBaseId(item));
+      this.checkV29Objectives({
+        spinMerges: ++progress.spinMerges,
+        roundMerges: ++progress.roundMerges,
+        roundMergeCells: progress.roundMergeCells.size,
+        roundMergeKinds: progress.roundMergeKinds.size,
+        mergeAfterSkip: progress.skippedPack ? progress.spinMerges : undefined,
+      });
     }
     if ((this.v24 || (this.originalComboRules && this.currentStage === 2)) && item.type === 'Card') {
       const value = this.v24 ? item.settings.comboValue : Math.round(item.settings.comboValue * 10) / 10;
@@ -2281,11 +2294,7 @@ export class Game {
       r.fx({ t: 'enemyPenalty', value: en.penalty });
       roundStat.enemyPenalty = en.penalty;
     }
-    if (this.v29) {
-      const previousScore = roundStat.balls.at(-1)?.score ?? roundStat.carry;
-      this.checkV29Objectives({ spinIncome: r.moneyScore - previousScore });
-      this.v29.spinMerges = 0;
-    }
+    if (this.v29) this.settleV29Objectives(roundStat);
     roundStat.balls.push({ score: r.moneyScore });
     if (this.v24) this.comboMultiplier = 1;
     const quotaMet = r.moneyScore >= r.moneyQuota;
@@ -2334,6 +2343,7 @@ export class Game {
     const { roundComplete } = this.v29;
     this.v29.choices = [];
     this.v29.roundComplete = false;
+    this.v29.skippedPack = pack === null;
     if (pack) {
       this.freshPackCards ??= new Map();
       for (const item of pack.items) {
@@ -2347,6 +2357,7 @@ export class Game {
       this.roulette.log(`В колоду: пак «${this.name(pack.id)}»`, 'phase');
     } else {
       this.roulette.log('Выбор пака пропущен', 'phase');
+      this.checkV29Objectives({ skipIncome: this.v29.lastSpinIncome });
     }
     if (roundComplete) this.completeRound(this.curRoundStat());
     else {
@@ -2459,7 +2470,7 @@ export class Game {
     }
     this.currentStage = this.sprint.stage[this.roundNumber];
     this.roundSettings = this.sprintRounds[this.roundNumber];
-    if (this.v29) this.v29.roundMerges = 0;
+    if (this.v29) this.resetV29RoundObjectives();
     const ballsDeck = this.deckDef(this.rng.pick(this.roundSettings?.deckBalls || []));
     r.log(`Начат раунд №${this.roundNumber + 1}`, 'phase');
     if (this.roundRules().length) r.log(`Правила особого раунда: ${this.roundRules().join(', ')}`, 'phase');
@@ -2737,10 +2748,63 @@ export class Game {
     const lastUnlocked = this.v25.lastUnlockRound === this.roundNumber ? this.v25.lastUnlocked : null;
     return { count, cost: 6, lastUnlocked };
   }
+  resetV29RoundObjectives() {
+    const progress = this.v29;
+    progress.roundMerges = 0;
+    progress.roundMergeSpins = 0;
+    progress.roundHouseSpins = 0;
+    progress.roundMergeCells.clear();
+    progress.roundMergeKinds.clear();
+    for (const objective of progress.objectives) if (objective.roundProgress && !objective.house) objective.progress = 0;
+    if (this.roundNumber === 0 || this.roundNumber % 2 !== 0) return;
+
+    progress.skippedPack = false;
+    const ownedHouses = this.v25OpenHouses().length;
+    const quota = this.quota(this.roundNumber);
+    const groups = new Set();
+    progress.objectives = Object.entries(V29_OBJECTIVE_POOLS).map(([rarity, pool]) => {
+      const eligible = pool.filter(objective => !progress.usedObjectives.has(objective.id) && (objective.minHouses ?? 0) <= ownedHouses);
+      const differentGroups = eligible.filter(objective => !groups.has(objective.group));
+      const chosen = progress.objectiveRng.pick(differentGroups.length >= 2 ? differentGroups : eligible);
+      groups.add(chosen.group);
+      progress.usedObjectives.add(chosen.id);
+      return newV29Objective({ ...chosen, rarity }, quota);
+    });
+    this.roulette.log('Появились новые задания', 'phase');
+  }
+  settleV29Objectives(roundStat) {
+    const progress = this.v29;
+    const balls = roundStat.balls;
+    const previousScore = balls.at(-1)?.score ?? roundStat.carry;
+    const spinIncome = this.roulette.moneyScore - previousScore;
+    const shots = this.maxBullets - this.bullets;
+    const houses = progress.spinHouses.size;
+    const ordinary = !this.roundRules().length;
+    progress.lastSpinIncome = spinIncome;
+    progress.roundMergeSpins += Number(progress.spinMerges > 0);
+    progress.roundHouseSpins += Number(houses > 0);
+    this.checkV29Objectives({
+      spinIncome,
+      roundMergeSpins: progress.roundMergeSpins,
+      roundHouseSpins: progress.roundHouseSpins,
+      quietIncome: shots === 0 ? spinIncome : undefined,
+      oneShotIncome: shots <= 1 ? spinIncome : undefined,
+      earlyIncome: ordinary && balls.length < 3 ? this.roulette.moneyScore - roundStat.carry : undefined,
+      housesWithOneShot: shots === 1 ? houses : undefined,
+      mergeIncome: progress.spinMerges >= 2 ? spinIncome : undefined,
+      twoSpinIncome: balls.length ? Math.min(spinIncome, previousScore - (balls.at(-2)?.score ?? roundStat.carry)) : undefined,
+      houseMerges: progress.spinMerges >= 2 ? houses : undefined,
+      incomeAfterSkip: progress.skippedPack ? spinIncome : undefined,
+    });
+    progress.spinMerges = 0;
+    progress.spinHouses.clear();
+  }
   checkV29Objectives(progress) {
     for (const objective of this.v29.objectives) {
       const value = progress[objective.metric];
-      if (objective.house || value == null || value < objective.target) continue;
+      if (objective.house || value == null) continue;
+      if (objective.roundProgress) objective.progress = Math.min(value, objective.target);
+      if (value < objective.target) continue;
       const candidates = [...this.v25.houses.values()].filter(house => house.houseLocked && house.settings.rarity === objective.rarity);
       const owned = this.houseShopCharacters();
       const matching = candidates.filter(house => v24HouseFit(this, house.settings, owned));
@@ -3101,7 +3165,7 @@ export class Game {
     return true;
   }
   chooseReward(item) {
-    if (this.state !== STATE.RewardingArtefacts || !this.roundRewardPack.canTake(item)) return false;
+    if (this.v29HouseReward || this.state !== STATE.RewardingArtefacts || !this.roundRewardPack.canTake(item)) return false;
     const it = this.roundRewardPack.take(item);
     this.artefactsDeck.append(it);
     this.updateArtefacts();
@@ -3110,7 +3174,11 @@ export class Game {
     this.afterRewardPick();
     return true;
   }
-  discardReward() { this.roundRewardPack.clear(); this.afterRewardPick(); }
+  discardReward() {
+    if (this.v29HouseReward) return;
+    this.roundRewardPack.clear();
+    this.afterRewardPick();
+  }
   afterRewardPick() {
     if (!this.roundRewardPack.canTake()) {
       this.roundRewardPack.clear();
@@ -3306,8 +3374,14 @@ export class Game {
   }
   shootField(cell) {
     const shotAtCharacter = this.v25 && this.roundRules().includes('WildWest') && this.v25RoadCharacter(cell);
+    const mergesBefore = this.v29?.spinMerges;
+    const firstShot = this.bullets === this.maxBullets;
     const fired = this.shootFieldAction(cell);
     if (fired && shotAtCharacter) this.v25MarkCriminals();
+    if (fired && this.v29 && this.state === STATE.Building) {
+      const shotMerges = this.v29.spinMerges - mergesBefore;
+      this.checkV29Objectives({ shotMerges, firstShotMerges: firstShot ? shotMerges : undefined });
+    }
     return fired;
   }
   v25RoadCharacter(cell) {

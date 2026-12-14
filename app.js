@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=c44533797f';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d99905f452';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=c44533797f';
-import { playRun, botAct } from './bot.js?v=c44533797f';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=c44533797f';
-import { PokerGame } from './poker-engine.js?v=c44533797f';
-import { PokerV2Game } from './poker-v2-engine.js?v=c44533797f';
-import { PokerPresentation } from './poker-presentation.js?v=c44533797f';
-import { GptEffects } from './audience-effects.js?v=c44533797f';
-import { MONEY_TIERS } from './audience-money.js?v=c44533797f';
-import { poweredValue } from './poker-data.js?v=c44533797f';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=c44533797f';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=c44533797f';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=c44533797f';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d99905f452';
+import { playRun, botAct } from './bot.js?v=d99905f452';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d99905f452';
+import { PokerGame } from './poker-engine.js?v=d99905f452';
+import { PokerV2Game } from './poker-v2-engine.js?v=d99905f452';
+import { PokerPresentation } from './poker-presentation.js?v=d99905f452';
+import { GptEffects } from './audience-effects.js?v=d99905f452';
+import { MONEY_TIERS } from './audience-money.js?v=d99905f452';
+import { poweredValue } from './poker-data.js?v=d99905f452';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d99905f452';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d99905f452';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=d99905f452';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=c44533797f');
+      const { mountAudience } = await import('./audience-app.js?v=d99905f452');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2938,7 +2938,8 @@ function renderRight() {
   const g = game;
   const openHouses = g.v25 ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
   const sig = [g.state, ui.hand?.uid, g.handDeck.items.map((i) => `${i.uid}:${g.handDeck.count.get(i)}`).join(), g.tickets, g.data.meta.engine.poker?.version===2 ? g.poker.serial : ''].join('|');
-  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.v29?.roundMerges ?? ''}|${g.v29HouseReward?.id ?? ''}`;
+  const objectives = g.v29?.objectives.map(({ id, progress, house }) => `${id}:${progress}:${house?.id ?? ''}`).join(',');
+  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${objectives ?? ''}|${g.v29HouseReward?.id ?? ''}`;
   if (key === ui.rightSig) {
     if (g.v26 && !g.v29) paintExperienceJar(document.querySelector('#right .v26-house-xp'), visibleHouseXp(g), g.houseExperienceTarget());
     return;
@@ -2968,20 +2969,16 @@ function renderRight() {
 
 function v29ObjectivesPanel(g) {
   const rarity = { Common: 'Обычный домик', Uncommon: 'Необычный домик', Rare: 'Редкий домик' };
-  const describe = {
-    spinMerges: () => 'Сделай мерж за крутку',
-    roundMerges: target => `Сделай ${target} мержей за раунд`,
-    spinIncome: target => `Заработай ${spinMoneyText(target)} за крутку`,
-  };
-  return el('section', { class: 'panel v29-objectives' }, el('h3', {}, 'Задания'),
-    el('ul', {}, g.v29.objectives.map(({ metric, target, rarity: tier, house }) => {
+  const stage = Math.floor(g.roundNumber / 2) + 1;
+  return el('section', { class: 'panel v29-objectives', title: 'Обновляются после спецраунда' }, el('h3', {}, `Задания этапа ${stage}`),
+    el('ul', {}, g.v29.objectives.map(({ text, target, progress, roundProgress, rarity: tier, house }) => {
       const awarded = house && (g.state !== STATE.Running || house.parent);
       const status = awarded ? el('span', { class: 'v29-objective-earned' }, '✓ ', nm(house.id))
         : el('span', { class: 'v29-objective-reward' }, rarity[tier]);
       return el('li', { class: `rar-${tier.toLowerCase()}` },
-        el('span', {}, describe[metric](target)),
+        el('span', {}, text.replace('{target}', big(target))),
         el('div', { class: 'spread' }, status,
-          metric === 'roundMerges' && !awarded ? el('small', { class: 'muted mono' }, `${Math.min(g.v29.roundMerges, target)} / ${target}`) : null));
+          roundProgress && !awarded ? el('small', { class: 'muted mono' }, `${progress} / ${target}`) : null));
     })));
 }
 
