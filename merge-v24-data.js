@@ -1,15 +1,17 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=f79b1d0637';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=f79b1d0637';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=f79b1d0637';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=f79b1d0637';
-import { strengthenV29House } from './merge-v29-data.js?v=f79b1d0637';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=619d164a7d';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=619d164a7d';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=619d164a7d';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=619d164a7d';
+import { strengthenV29House } from './merge-v29-data.js?v=619d164a7d';
 
 const v26Quotas = [
   170, 455, 735, 3060,
-  4500, 6000, 7800, 11500,
-  14800, 19600, 25500, 35500,
-  44500, 54000, 66500, 90000,
+  4500, 5650, 7500, 11500,
+  15000, 19500, 23800, 35000,
+  43000, 53000, 66500, 90000,
 ];
+
+const v26RecipeBonuses = new Map([[0.1, 0.2], [0.2, 0.3], [0.3, 0.5]]);
 
 const v27Quotas = [
   170, 455, 735, 1725,
@@ -46,7 +48,8 @@ const compoundArtifactText = {
 
 export function mergeV24Bundle(data) {
   const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo, mergeV29 } = data.meta.engine;
-  const v26Balance = data.meta.variant === 'merge_v26' || mergeV29;
+  const isV26 = data.meta.variant === 'merge_v26';
+  const v26Balance = isV26 || mergeV29;
   if (fixedBoard) configureV25Rounds(data);
   const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : v26Balance ? v26Quotas : v25Quotas)] : [
     160, 390, 600, 1160, 1790, 2300,
@@ -80,9 +83,10 @@ export function mergeV24Bundle(data) {
   data.mergeV21.houseIds = [];
   data.mergeV21.directHouses = false;
   data.replaceItems = data.replaceItems.filter(r => ![r.itemToReplace, r.replacementItem, ...r.conditionItems].some(id => removed.has(id)));
-  for (const recipe of data.replaceItems) {
-    const result = data.items[recipe.replacementItem];
+  for (const id of new Set(data.replaceItems.map(recipe => recipe.replacementItem))) {
+    const result = data.items[id];
     if (!(result.comboValue > 0)) result.comboValue = 0.1;
+    if (isV26) result.comboValue = v26RecipeBonuses.get(result.comboValue) ?? result.comboValue;
   }
   if (compoundCombo) compoundCharacterIncome(data);
   data.replaceOnTrigger = [];
