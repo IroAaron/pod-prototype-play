@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d99905f452';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=eecc35c6f1';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d99905f452';
-import { playRun, botAct } from './bot.js?v=d99905f452';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d99905f452';
-import { PokerGame } from './poker-engine.js?v=d99905f452';
-import { PokerV2Game } from './poker-v2-engine.js?v=d99905f452';
-import { PokerPresentation } from './poker-presentation.js?v=d99905f452';
-import { GptEffects } from './audience-effects.js?v=d99905f452';
-import { MONEY_TIERS } from './audience-money.js?v=d99905f452';
-import { poweredValue } from './poker-data.js?v=d99905f452';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d99905f452';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d99905f452';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=d99905f452';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=eecc35c6f1';
+import { playRun, botAct } from './bot.js?v=eecc35c6f1';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=eecc35c6f1';
+import { PokerGame } from './poker-engine.js?v=eecc35c6f1';
+import { PokerV2Game } from './poker-v2-engine.js?v=eecc35c6f1';
+import { PokerPresentation } from './poker-presentation.js?v=eecc35c6f1';
+import { GptEffects } from './audience-effects.js?v=eecc35c6f1';
+import { MONEY_TIERS } from './audience-money.js?v=eecc35c6f1';
+import { poweredValue } from './poker-data.js?v=eecc35c6f1';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=eecc35c6f1';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=eecc35c6f1';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=eecc35c6f1';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=d99905f452');
+      const { mountAudience } = await import('./audience-app.js?v=eecc35c6f1');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -380,7 +380,7 @@ window.pod = {
 };
 function newGame(seed) {
   if (roundBoard.open) roundBoard.close();
-  ui.v29PackOpening = null;
+  ui.packOpening = null;
   ui.v29HouseArrival = null;
   ui.v25Reveal = null;
   ui.v26HouseFlight?.animation.cancel();
@@ -466,7 +466,7 @@ function buildTopbar() {
     setV26HouseChoiceCollapsed(true);
   };
   window.addEventListener('keydown', (e) => {
-    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
+    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .whole-shop-pack, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
     if (e.code === 'Space' && !e.target.closest?.('.round-name')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
@@ -729,7 +729,7 @@ function renderTabs() {
 function pin(item, cell = null, extra = null, at = null, linkCoord = null) { ui.pinned = item || null; ui.pinnedCell = item ? cell : null; ui.pinnedExtra = item ? extra : null; ui.pinnedEl = item ? at : null; ui.pinnedLinkCoord = item ? linkCoord : null; ui.deskSig = ''; ui.hoverSig = ''; }
 
 function onCellClick(cell, e) {
-  if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
+  if (ui.packOpening || ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
   if (g.v29HouseReward) {
@@ -908,7 +908,7 @@ function flyAbsorption(effect) {
 }
 
 function mainAction() {
-  if (game.v29HouseReward) return;
+  if (ui.packOpening || game.v29HouseReward) return;
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || v26Settling() || ui.shotMerge || mergeCopiesPending || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) return;
   const g = game;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
@@ -934,7 +934,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
-  if (roundBoard.open || ui.v29PackOpening || mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
+  if (roundBoard.open || ui.packOpening || mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
   let n = 0;
   while (acc >= PHYSICS_DT && n < 10) {
     if (game.poker) game.pokerRate = prefs.speed;
@@ -2885,13 +2885,13 @@ function deckPanel() {
         el('summary', {}, el('span', { class: 'spread' }, head('Вся колода', `${all.total()} · на поле ${inRound}`))),
         deckGrid(all)));
   }
-  const draftTarget = g.v29 ? 'v29-pack-deck' : null;
-  if (!g.tempDeckPacks?.items.length) return el('div', { class: 'panel deck-panel' }, el('div', { class: 'spread', id: draftTarget }, head('Колода', inRound ? `${g.deckPacks.total()} · ${where} ${inRound}` : g.deckPacks.total())), deckGrid(g.deckPacks));
+  const packTarget = g.v29 || g.wholeShopPacks ? 'pack-deck-target' : null;
+  if (!g.tempDeckPacks?.items.length) return el('div', { class: 'panel deck-panel' }, el('div', { class: 'spread', id: packTarget }, head('Колода', inRound ? `${g.deckPacks.total()} · ${where} ${inRound}` : g.deckPacks.total())), deckGrid(g.deckPacks));
   return el('div', { class: 'panel deck-panel' },
     el('div', { class: 'spread' }, head('Колода раунда', g.tempDeckPacks.total())),
     deckGrid(g.tempDeckPacks),
     el('details', { class: 'deck-drop', open: ui.ownDeckOpen, ontoggle: (e) => { ui.ownDeckOpen = e.currentTarget.open; } },
-      el('summary', { id: draftTarget }, el('span', { class: 'spread' }, head('Ваша колода', g.deckPacks.total()))),
+      el('summary', { id: packTarget }, el('span', { class: 'spread' }, head('Ваша колода', g.deckPacks.total()))),
       deckGrid(g.deckPacks)));
 }
 // правило discardHand (Мерж v4): выбрали здание в руке → можно выбросить, билеты не возвращаются
@@ -3060,32 +3060,45 @@ function revealV25House() {
   }));
 }
 
-async function openV29Pack(pack) {
+async function openWholePack(pack) {
   const owner = game, fx = mergeEffects;
-  if (ui.v29PackOpening || owner.v29HouseReward || owner.state !== STATE.Drafting || !owner.v29.choices.includes(pack)) return;
+  if (ui.packOpening) return;
+  const draft = owner.state === STATE.Drafting;
+  if (draft) {
+    if (owner.v29HouseReward || !owner.v29?.choices.includes(pack)) return;
+  } else if (!owner.wholeShopPacks || !owner.canBuyPack(pack)) return;
   clearHover();
+  const stage = document.getElementById('stage');
+  const scroll = stage.scrollTop;
   let opening;
   try {
     if (fx && !reducedMotion()) {
-      opening = el('div', { class: 'v29-pack-opening' });
-      ui.v29PackOpening = opening;
+      opening = el('div', { class: 'pack-opening' });
+      ui.packOpening = opening;
       fx.layer.append(opening);
       renderStage();
-      await animateV29Pack(pack, opening, fx);
+      await animatePackOpening(pack, opening, fx);
     }
   } catch (error) {
     console.error(error);
   } finally {
     opening?.remove();
-    if (ui.v29PackOpening === opening) ui.v29PackOpening = null;
-    if (game === owner && owner.chooseV29Pack(pack)) { ui.stageSig = ''; ui.sideSig = ''; }
+    if (ui.packOpening === opening) ui.packOpening = null;
+    if (game === owner && (draft ? owner.chooseV29Pack(pack) : owner.buyPack(pack))) {
+      ui.stageSig = '';
+      ui.sideSig = '';
+      if (opening && !draft) {
+        renderStage();
+        stage.scrollTop = scroll;
+      }
+    }
   }
 }
 
-async function animateV29Pack(pack, opening, fx) {
-  const seal = el('span', { class: 'v29-pack-seal' });
-  const wrapper = el('div', { class: 'v29-pack-wrapper' },
-    el('span', { class: 'v29-pack-body' }, prettyPack(pack.id)), seal);
+async function animatePackOpening(pack, opening, fx) {
+  const seal = el('span', { class: 'pack-opening-seal' });
+  const wrapper = el('div', { class: 'pack-opening-wrapper' },
+    el('span', { class: 'pack-opening-body' }, prettyPack(pack.id)), seal);
   opening.append(wrapper);
   await fx.animate(wrapper, [
     { opacity: 0, transform: 'translateY(22px) scale(.72)' },
@@ -3102,7 +3115,7 @@ async function animateV29Pack(pack, opening, fx) {
   const spread = Math.min(87, (innerWidth - 68) / Math.max(1, cards.length - 1));
   const at = (x, y, scale) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${scale})`;
   const revealed = cards.map((card, index) => {
-    const node = el('div', { class: 'v29-opening-card' }, spriteOf(card.settings) ? portrait(card) : nm(card.id));
+    const node = el('div', { class: 'pack-opening-card' }, spriteOf(card.settings) ? portrait(card) : nm(card.id));
     opening.append(node);
     return { node, x: (index - (cards.length - 1) / 2) * spread };
   });
@@ -3117,10 +3130,10 @@ async function animateV29Pack(pack, opening, fx) {
   if (fx.disposed) return;
   wrapper.remove();
 
-  let deck = document.getElementById('v29-pack-deck');
+  let deck = document.getElementById('pack-deck-target');
   let bounds = deck?.getBoundingClientRect();
   if (!bounds?.width || bounds.top < 0 || bounds.bottom > innerHeight || bounds.left < 0 || bounds.right > innerWidth) {
-    deck = el('span', { class: 'v29-pack-receiver' }, 'Колода');
+    deck = el('span', { class: 'pack-opening-receiver' }, 'Колода');
     opening.append(deck);
     bounds = deck.getBoundingClientRect();
   }
@@ -3138,7 +3151,7 @@ async function animateV29Pack(pack, opening, fx) {
 function renderStage() {
   const g = game;
   const box = document.getElementById('stage');
-  const on = !ui.v25Reveal && !ui.v29PackOpening && !g.v29HouseReward && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
+  const on = !ui.v25Reveal && !ui.packOpening && !g.v29HouseReward && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
   if (!on) { if (!box.hidden) { box.hidden = true; ui.stageSig = ''; } return; }
   const sig = [g.state, g.roundNumber, g.tickets, g.requiredToKill, g.deletionCost, g.shopPackHouses.items.map((i) => i.uid).join(), g.shopPacks.map((p) => p.id).join(), g.shopPack.items.map((i) => i.uid).join(), g.shopPack.itemsTaken,
     g.roundRewardPack.items.length, g.deckPacks.items.map((i) => `${i.uid}:${g.deckPacks.count.get(i)}`).join(), g.handDeck.total(), ui.hand?.uid, g.slot?.total, ui.slotDone, ui.slotBusy, ui.slotFlash?.at, ui.stageCollapsed, !!g.awakeningChoice, g.shopAwakenings,
@@ -3167,13 +3180,13 @@ function renderStage() {
       const owned = ownedFamilies();
       content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите пак в колоду'),
         el('button', { type: 'button', class: 'btn v29-draft-skip', onclick: () => {
-          if (ui.v29PackOpening || !g.chooseV29Pack(null)) return;
+          if (ui.packOpening || !g.chooseV29Pack(null)) return;
           clearHover();
           ui.stageSig = '';
         } }, 'Пропустить')),
         el('div', { class: 'packs v29-draft' }, g.v29.choices.map(pack => {
           const rarity = (packRarity(pack.source(0)) || 'Mixed').toLowerCase();
-          return el('button', { class: `pack rar-${rarity}`, type: 'button', onclick: () => void openV29Pack(pack) },
+          return el('button', { class: `pack rar-${rarity}`, type: 'button', onclick: () => void openWholePack(pack) },
             el('span', { class: 'pack-name' }, prettyPack(pack.id)),
             el('span', { class: 'pack-faces' }, pack.items.map(card => {
               const count = pack.itemCount(card);
@@ -3230,7 +3243,7 @@ function progressRoundsTable(start = 0, end = game.playtestRoundLimit()) {
   return el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, [g.v29 ? 'Этап' : 'Раунд', g.v29 ? 'Общая квота' : 'Квота', g.v29 ? 'Спецраунд' : '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows));
 }
 function openRoundBoard() {
-  if (ui.v29PackOpening) return;
+  if (ui.packOpening) return;
   clearHover();
   const table = progressRoundsTable();
   document.getElementById('round-board-table').replaceChildren(table);
@@ -3346,10 +3359,19 @@ function shopPanel() {
         .filter(id => data.items[id]?.type === 'Card') : (src?.settings || []).slice(0);
       const eligible = ids.filter(id => !data.items[id]?.availableFromRound || g.roundNumber + 1 >= data.items[id].availableFromRound)
         .filter(id => !g.city || g.cityWeight(id) > 0);
-      const faces = (original ? eligible : eligible.slice(0, 6)).map(id => data.items[id]).filter(Boolean);
+      const faces = g.wholeShopPacks ? p.items.map(item => item.settings)
+        : (original ? eligible : eligible.slice(0, 6)).map(id => data.items[id]).filter(Boolean);
       const price = g.packPrice(p);
       const locked=g.shopPack.canTake() || (price > 0 && g.tickets < price);
-      return el('button', { class: `pack rar-${(packRarity(src) || 'mixed').toLowerCase()}${g.bonusStatus?' poker-preview-pack':''}${locked?' locked':''}`, disabled: !g.bonusStatus&&locked, 'aria-disabled':locked?'true':null, onclick: () => { if(locked)return;g.buyPack(p); ui.stageSig = ''; } },
+      return el('button', {
+        class: `pack rar-${(packRarity(src) || 'mixed').toLowerCase()}${g.bonusStatus?' poker-preview-pack':''}${locked?' locked':''}${g.wholeShopPacks ? ' whole-shop-pack' : ''}`,
+        disabled: !g.bonusStatus && locked, 'aria-disabled': locked ? 'true' : null,
+        onclick: () => {
+          if (locked) return;
+          if (g.wholeShopPacks) void openWholePack(p);
+          else if (g.buyPack(p)) ui.stageSig = '';
+        },
+      },
         el('div', { class: 'pack-faces' }, faces.map((f) => {
           if (!spriteOf(f)) return null;
           if (original) {

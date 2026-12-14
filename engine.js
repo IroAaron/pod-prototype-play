@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d99905f452';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d99905f452';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d99905f452';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d99905f452';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=eecc35c6f1';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=eecc35c6f1';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=eecc35c6f1';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=eecc35c6f1';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1733,6 +1733,7 @@ export class Game {
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
+    this.wholeShopPacks = data.meta.variant === 'merge_v26';
     this.allowManualBallStop = data.meta.variant !== 'merge_v26' && !this.v29;
     this.spinSerial = 0;
     this.spinContributions = new Map();
@@ -2345,15 +2346,7 @@ export class Game {
     this.v29.roundComplete = false;
     this.v29.skippedPack = pack === null;
     if (pack) {
-      this.freshPackCards ??= new Map();
-      for (const item of pack.items) {
-        const card = item.duplicate();
-        const count = pack.itemCount(item);
-        this.initializeTagColored(card);
-        const deckItem = this.deckAdd(this.deckPacks, card, count);
-        this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + count);
-        this.onChelGained?.(card.id, 'pack');
-      }
+      this.addPackToDeck(pack);
       this.roulette.log(`В колоду: пак «${this.name(pack.id)}»`, 'phase');
     } else {
       this.roulette.log('Выбор пака пропущен', 'phase');
@@ -2706,9 +2699,10 @@ export class Game {
           this.city ? this.cityPickPack(filtered) : tiers ? this.tierPickPack(filtered, tiers) : this.rng.pick(filtered);
         const pack = src.copy();
         pack.itemsToTake += extra;
+        if (this.wholeShopPacks) pack.fillCount.fill(-1);
         pack.refill();
         for (const it of pack.items) it.initializeMainValue(this.rng);
-        this.shopPacks.push(pack);
+        if (!this.wholeShopPacks || pack.items.length) this.shopPacks.push(pack);
       }
     }
     if (this.slotCfg()) this.shopPacks = []; // Мерж v12: вместо паков персонажей — слот-машина
@@ -3963,21 +3957,40 @@ export class Game {
   }
   // Мерж v18 (engine.packRamp): в каждом магазине первый пак бесплатно, каждый следующий на 1 билет дороже (0, 1, 2, …)
   packPrice(pack) { return this.data.meta?.engine?.packRamp ? this.packsBought || 0 : pack.packCost; }
-  buyPack(pack) {
+  canBuyPack(pack) {
     if (this.awakeningChoice) return false;
     if (this.state !== STATE.Shopping || this.requiredToKill || !this.shopPacks.includes(pack)) return false;
     const price = this.packPrice(pack);
-    if (this.tickets < price && price > 0) return false;
-    this.shopPack = pack.copy(); // как shop_pack.replace_from(pack.get_copy()): лимит берётся у пака
-    this.shopPack.refill();
-    for (const it of this.shopPack.items) it.initializeMainValue(this.rng);
+    return (price <= 0 || this.tickets >= price) && (!this.wholeShopPacks || pack.items.length > 0);
+  }
+  buyPack(pack) {
+    if (!this.canBuyPack(pack)) return false;
+    const price = this.packPrice(pack);
+    if (!this.wholeShopPacks) {
+      this.shopPack = pack.copy(); // как shop_pack.replace_from(pack.get_copy()): лимит берётся у пака
+      this.shopPack.refill();
+      for (const it of this.shopPack.items) it.initializeMainValue(this.rng);
+    }
     this.shopPacks = this.shopPacks.filter((p) => p !== pack);
     this.tickets -= price;
     this.packsBought = (this.packsBought || 0) + 1;
+    if (this.wholeShopPacks) this.addPackToDeck(pack);
     this.react('shop_item_bought');
     this.roulette.log(`Открыт пак «${this.name(pack.id)}»`, 'shop');
     this.flush();
     return true;
+  }
+  addPackToDeck(pack) {
+    const trackFresh = this.data.meta.engine?.mergeFreshDraws;
+    if (trackFresh) this.freshPackCards ??= new Map();
+    for (const item of pack.items) {
+      const card = item.duplicate();
+      const count = pack.itemCount(item);
+      this.initializeTagColored(card);
+      const deckItem = this.deckAdd(this.deckPacks, card, count);
+      if (trackFresh) this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + count);
+      this.onChelGained?.(card.id, 'pack');
+    }
   }
   takeFromPack(item) {
     if (this.state !== STATE.Shopping || !this.shopPack.canTake(item)) return false;

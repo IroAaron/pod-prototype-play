@@ -1007,21 +1007,21 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
 .v29-house-flight img { width:100%; height:100%; object-fit:contain; }
 .cell.slot.v29-reward-slot .tile { display:grid; place-items:center; background:#483923; box-shadow:inset 0 0 0 2px var(--bulb); }
 .cell.slot.v29-reward-slot:hover .tile, .cell.slot.v29-reward-slot:focus-visible .tile { background:#795722; box-shadow:inset 0 0 0 2px #fff3bb, 0 0 16px #ffc94a88; }
-.v29-pack-opening { inset: 0; display: grid; place-items: center; background-color: #0805128c; transition: background-color .2s ease; }
-.v29-pack-opening.delivering { background-color: #08051226; }
-.v29-pack-wrapper { position: relative; width: clamp(130px, 30vw, 190px); aspect-ratio: 3 / 4; }
-.v29-pack-body { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px 14px; text-align: center;
+.pack-opening { inset: 0; display: grid; place-items: center; background-color: #0805128c; transition: background-color .2s ease; }
+.pack-opening.delivering { background-color: #08051226; }
+.pack-opening-wrapper { position: relative; width: clamp(130px, 30vw, 190px); aspect-ratio: 3 / 4; }
+.pack-opening-body { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px 14px; text-align: center;
   border: 2px solid #e8be62; border-radius: 12px; color: #ffe5a0;
   background: linear-gradient(115deg, #180e2b 8%, #543478 32%, #25153d 62%, #462654 84%, #1b1229);
   box-shadow: inset 0 -12px #100a22a0, 0 0 26px #e6ade56b, 0 16px 38px #06040bd9;
   font: 800 clamp(16px, 3vw, 25px)/1.15 var(--display); text-wrap: balance; }
-.v29-pack-seal { position: absolute; inset: 0 0 auto; height: 14%; border: 2px solid #e8be62; border-bottom-style: dashed;
+.pack-opening-seal { position: absolute; inset: 0 0 auto; height: 14%; border: 2px solid #e8be62; border-bottom-style: dashed;
   border-radius: 12px 12px 0 0; background: repeating-linear-gradient(90deg, #58396a 0 3px, #715185 3px 6px); }
-.v29-opening-card { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: clamp(56px, 15vw, 78px);
+.pack-opening-card { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: clamp(56px, 15vw, 78px);
   aspect-ratio: 3 / 4; padding: 5px; background: #261b40; border: 2px solid #ffe4a0; border-radius: 9px;
   box-shadow: 0 0 18px #ffcf6480, 0 8px 18px #000b; text-align: center; opacity: 0; }
-.v29-opening-card img { width: 100%; height: 100%; object-fit: contain; }
-.v29-pack-receiver { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: calc(16px + env(safe-area-inset-left));
+.pack-opening-card img { width: 100%; height: 100%; object-fit: contain; }
+.pack-opening-receiver { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: calc(16px + env(safe-area-inset-left));
   color: #ffe4a0; background: var(--stage-2); border: 1px solid var(--bulb); border-radius: 10px; padding: 9px 14px;
   box-shadow: 3px 3px 0 #523b72, 0 5px 16px #000a; font: 700 calc(13px * var(--ui)) var(--display); }
 .stage-ov.wide .cards.big.pick .card-art { height: calc(160px * var(--ui)); }
@@ -1361,4 +1361,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=d99905f452"></script>
+<script type="module" src="app.js?v=eecc35c6f1"></script>
