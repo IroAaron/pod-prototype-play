@@ -4,7 +4,7 @@ export const V29_DRAFT_PACKS = 3;
 const stageQuotas = [4600, 18500, 52000, 130000];
 const specialTickets = [7, 9, 11, 0];
 
-export function configureV29Sprint(data) {
+export function configureV29Sprint(data, original) {
   const sprint = data.sprints.main_sprint;
   const indices = [0, 3, 4, 7, 8, 11, 12, 15];
   sprint.stage = indices.map((_, index) => sprint.stage[indices[index | 1]]);
@@ -15,6 +15,14 @@ export function configureV29Sprint(data) {
   sprint.rewardTickets = indices.map((_, index) => index % 2 ? specialTickets[index >> 1] : 0);
   sprint.rewardTicketsPerRunner = indices.map((_, index) => index % 2 && index < indices.length - 1 ? 2 : 0);
   sprint.rewardPack[sprint.rewardPack.length - 1] = null;
+
+  const originalShops = original.sprints.main_sprint.shops;
+  sprint.draftPacks = indices.map(index => [...original.shops[originalShops[index]].packsInShop]);
+  for (const id of new Set(sprint.draftPacks.flat())) {
+    const pack = original.packs[id];
+    data.packs[id] = pack;
+    for (const source of pack.fillSources) data.decks[source] = original.decks[source];
+  }
 
   const ordinaryRounds = new Set(sprint.roundSettings.filter((_, index) => index % 2 === 0).flat());
   for (const id of ordinaryRounds) {
