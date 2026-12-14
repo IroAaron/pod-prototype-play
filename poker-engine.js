@@ -1,6 +1,6 @@
-import { Game, STATE, Item, Runner, BONUS_CELLS } from './engine.js?v=54b879a20b';
-import { ProfessionBonuses } from './poker-professions.js?v=54b879a20b';
-import { compatiblePacks, pickBuildItems, shopBuild } from './poker-shop.js?v=54b879a20b';
+import { Game, STATE, Item, Runner, BONUS_CELLS } from './engine.js?v=c44533797f';
+import { ProfessionBonuses } from './poker-professions.js?v=c44533797f';
+import { compatiblePacks, pickBuildItems, shopBuild } from './poker-shop.js?v=c44533797f';
 
 export const POKER_PHASE = Object.freeze({
   Placement: 'placement', Deal: 'deal', Merge: 'merge', Ready: 'ready', Shoot: 'shoot', Hit: 'hit',

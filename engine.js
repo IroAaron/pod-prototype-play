@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=54b879a20b';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=54b879a20b';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=54b879a20b';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES } from './merge-v29-data.js?v=54b879a20b';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c44533797f';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c44533797f';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c44533797f';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES } from './merge-v29-data.js?v=c44533797f';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2329,20 +2329,25 @@ export class Game {
   }
 
   chooseV29Pack(pack) {
-    if (this.v29HouseReward || this.state !== STATE.Drafting || !this.v29?.choices.includes(pack)) return false;
+    if (!this.v29 || this.v29HouseReward || this.state !== STATE.Drafting) return false;
+    if (pack !== null && !this.v29.choices.includes(pack)) return false;
     const { roundComplete } = this.v29;
     this.v29.choices = [];
     this.v29.roundComplete = false;
-    this.freshPackCards ??= new Map();
-    for (const item of pack.items) {
-      const card = item.duplicate();
-      const count = pack.itemCount(item);
-      this.initializeTagColored(card);
-      const deckItem = this.deckAdd(this.deckPacks, card, count);
-      this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + count);
-      this.onChelGained?.(card.id, 'pack');
+    if (pack) {
+      this.freshPackCards ??= new Map();
+      for (const item of pack.items) {
+        const card = item.duplicate();
+        const count = pack.itemCount(item);
+        this.initializeTagColored(card);
+        const deckItem = this.deckAdd(this.deckPacks, card, count);
+        this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + count);
+        this.onChelGained?.(card.id, 'pack');
+      }
+      this.roulette.log(`В колоду: пак «${this.name(pack.id)}»`, 'phase');
+    } else {
+      this.roulette.log('Выбор пака пропущен', 'phase');
     }
-    this.roulette.log(`В колоду: пак «${this.name(pack.id)}»`, 'phase');
     if (roundComplete) this.completeRound(this.curRoundStat());
     else {
       this.prepareNextSpin();
@@ -2745,10 +2750,12 @@ export class Game {
       objective.house = house;
       objective.completedRound = this.roundNumber + 1;
       this.v29.houseRewards.push(house);
-      this.roulette.log(`Задание выполнено. Получен домик «${this.name(house.id)}»`, 'phase');
+      this.roulette.log('Задание выполнено', 'phase');
     }
   }
-  get v29HouseReward() { return this.v29?.houseRewards[0]; }
+  get v29HouseReward() {
+    if (this.state !== STATE.Running) return this.v29?.houseRewards[0];
+  }
   canPlaceV29House(cell) {
     return !!this.v29HouseReward && !!cell && !cell.onRoad && !cell.mainItem && !cell.bonus
       && this.roulette.cells.get(cell.coord) === cell;

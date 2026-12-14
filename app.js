@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=54b879a20b';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=c44533797f';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=54b879a20b';
-import { playRun, botAct } from './bot.js?v=54b879a20b';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=54b879a20b';
-import { PokerGame } from './poker-engine.js?v=54b879a20b';
-import { PokerV2Game } from './poker-v2-engine.js?v=54b879a20b';
-import { PokerPresentation } from './poker-presentation.js?v=54b879a20b';
-import { GptEffects } from './audience-effects.js?v=54b879a20b';
-import { MONEY_TIERS } from './audience-money.js?v=54b879a20b';
-import { poweredValue } from './poker-data.js?v=54b879a20b';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=54b879a20b';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=54b879a20b';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=54b879a20b';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=c44533797f';
+import { playRun, botAct } from './bot.js?v=c44533797f';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=c44533797f';
+import { PokerGame } from './poker-engine.js?v=c44533797f';
+import { PokerV2Game } from './poker-v2-engine.js?v=c44533797f';
+import { PokerPresentation } from './poker-presentation.js?v=c44533797f';
+import { GptEffects } from './audience-effects.js?v=c44533797f';
+import { MONEY_TIERS } from './audience-money.js?v=c44533797f';
+import { poweredValue } from './poker-data.js?v=c44533797f';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=c44533797f';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=c44533797f';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=c44533797f';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=54b879a20b');
+      const { mountAudience } = await import('./audience-app.js?v=c44533797f');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -381,6 +381,7 @@ window.pod = {
 function newGame(seed) {
   if (roundBoard.open) roundBoard.close();
   ui.v29PackOpening = null;
+  ui.v29HouseArrival = null;
   ui.v25Reveal = null;
   ui.v26HouseFlight?.animation.cancel();
   ui.v26HouseFlight = null;
@@ -465,7 +466,7 @@ function buildTopbar() {
     setV26HouseChoiceCollapsed(true);
   };
   window.addEventListener('keydown', (e) => {
-    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .v29-draft, .v29-reward-slot')) return;
+    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
     if (e.code === 'Space' && !e.target.closest?.('.round-name')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
@@ -939,7 +940,7 @@ function frame(now) {
     if (game.poker) game.pokerRate = prefs.speed;
     game.step(PHYSICS_DT, prefs.speed);
     if (v26SpinPending() || v26IntroPending() || v26Settling() || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) { acc = 0; break; }
-    if (ui.bot && !ui.v25Reveal) {
+    if (ui.bot && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
       ui.botCooldown -= PHYSICS_DT;
       const running = game.state === STATE.Running;
       if (running && !game.upgradeChoice && !game.v29HouseReward ? game.roulette.isRunnersAnyRunning() : ui.botCooldown <= 0) {
@@ -1141,6 +1142,7 @@ function render() {
   renderSide();
   renderV26Spin();
   renderRight();
+  renderV29HouseArrival();
   renderV26SettlementHud();
   renderStage();
   renderV26HouseChoice();
@@ -1850,7 +1852,47 @@ function v26SpinPending() {
 }
 
 function visibleV29HouseReward() {
-  return !v26SpinPending() && !v26IntroPending() && !mergeCopiesPending && !ui.shotMerge ? game.v29HouseReward : null;
+  const house = game.v29HouseReward;
+  return house && ui.v29HouseArrival?.house === house && ui.v29HouseArrival.arrived ? house : null;
+}
+
+function renderV29HouseArrival() {
+  const house = game.v29HouseReward;
+  if (!house || ui.v29HouseArrival?.house === house || roundBoard.open || v26SpinPending() ||
+      v26IntroPending() || mergeCopiesPending || ui.shotMerge) return;
+  const fx = mergeEffects;
+  const arrival = { house, arrived: !fx || reducedMotion() };
+  ui.v29HouseArrival = arrival;
+  if (!arrival.arrived) void flyV29House(arrival, fx);
+}
+
+async function flyV29House(arrival, fx) {
+  const { house } = arrival;
+  const screen = document.getElementById('screen');
+  screen.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const target = screen.getBoundingClientRect();
+  const x = target.left + target.width / 2;
+  const y = target.top + target.height / 2;
+  const tier = house.settings.rarity.toLowerCase();
+  const source = document.querySelector(`.v29-objectives .rar-${tier}`)?.getBoundingClientRect();
+  const fromPanel = source && source.bottom > 0 && source.top < innerHeight && source.right > 0 && source.left < innerWidth;
+  const dx = (fromPanel ? source.left + source.width / 2 : x) - x;
+  const dy = (fromPanel ? source.top + source.height / 2 : target.top - 24) - y;
+  const flight = fx.node('v29-house-flight');
+  Object.assign(flight.style, { left: `${x}px`, top: `${y}px` });
+  flight.append(spriteOf(house.settings) ? portrait(house) : el('b', {}, nm(house.id)));
+  const at = (offsetX, offsetY, scale) => `translate(-50%, -50%) translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+  try {
+    await fx.animate(flight, [
+      { transform: at(dx, dy, .45), opacity: .4 },
+      { transform: at(dx * .35, dy * .4 - 28, .9), opacity: 1, offset: .62 },
+      { transform: at(0, 0, 1.08), opacity: 1, offset: .88 },
+      { transform: at(0, 0, 1), opacity: 1 },
+    ], 580);
+  } finally {
+    flight.remove();
+    if (!fx.disposed && ui.v29HouseArrival === arrival) arrival.arrived = true;
+  }
 }
 
 const spinMoneyText = value => `${value < 0 ? '−' : ''}$${big(Math.abs(value))}`;
@@ -2241,7 +2283,7 @@ function renderScreen() {
   const banner = ui.bonusBanner && ui.bonusBanner.until > performance.now() ? ui.bonusBanner : null;
   const settlementPhase = ui.v26Settlement?.phase;
   const settlementView = ['celebrate', 'refill', 'transfer', 'impact'].includes(settlementPhase) ? 'payment' : settlementPhase;
-  const sig = [banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin, houseReward?.uid].join('|');
+  const sig = [banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin, g.v29HouseReward?.uid, houseReward?.uid].join('|');
   if (sig === ui.screenSig || (pendingSpin && ui.v26SpinFlight === pendingSpin)) {
     if (!pendingSpin && g.state === STATE.Running && g.v26) {
       const money = document.getElementById('v26-spin-money');
@@ -2252,6 +2294,10 @@ function renderScreen() {
   }
   ui.screenSig = sig;
   const screen = document.getElementById('screen');
+  if (g.v29HouseReward && !houseReward && !pendingSpin && !v26IntroPending()) {
+    screen.replaceChildren();
+    return;
+  }
   if (houseReward) {
     screen.replaceChildren(el('section', { class: 'v29-house-placement' },
       el('strong', { role: 'status' }, nm(houseReward.id)),
@@ -2929,12 +2975,13 @@ function v29ObjectivesPanel(g) {
   };
   return el('section', { class: 'panel v29-objectives' }, el('h3', {}, 'Задания'),
     el('ul', {}, g.v29.objectives.map(({ metric, target, rarity: tier, house }) => {
-      const status = house ? el('span', { class: 'v29-objective-earned' }, '✓ ', nm(house.id))
+      const awarded = house && (g.state !== STATE.Running || house.parent);
+      const status = awarded ? el('span', { class: 'v29-objective-earned' }, '✓ ', nm(house.id))
         : el('span', { class: 'v29-objective-reward' }, rarity[tier]);
       return el('li', { class: `rar-${tier.toLowerCase()}` },
         el('span', {}, describe[metric](target)),
         el('div', { class: 'spread' }, status,
-          metric === 'roundMerges' && !house ? el('small', { class: 'muted mono' }, `${Math.min(g.v29.roundMerges, target)} / ${target}`) : null));
+          metric === 'roundMerges' && !awarded ? el('small', { class: 'muted mono' }, `${Math.min(g.v29.roundMerges, target)} / ${target}`) : null));
     })));
 }
 
@@ -3121,7 +3168,12 @@ function renderStage() {
     case STATE.Shopping: content = mustKill ? mustKillPanel() : shopPanel(); break;
     case STATE.Drafting: {
       const owned = ownedFamilies();
-      content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите пак в колоду')),
+      content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите пак в колоду'),
+        el('button', { type: 'button', class: 'btn v29-draft-skip', onclick: () => {
+          if (ui.v29PackOpening || !g.chooseV29Pack(null)) return;
+          clearHover();
+          ui.stageSig = '';
+        } }, 'Пропустить')),
         el('div', { class: 'packs v29-draft' }, g.v29.choices.map(pack => {
           const rarity = (packRarity(pack.source(0)) || 'Mixed').toLowerCase();
           return el('button', { class: `pack rar-${rarity}`, type: 'button', onclick: () => void openV29Pack(pack) },
