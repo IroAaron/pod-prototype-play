@@ -1,11 +1,11 @@
-import { v24HouseValue } from './merge-v24-engine.js?v=c9b78ebfe2';
+import { v24HouseValue } from './merge-v24-engine.js?v=096e428dd7';
 // Простой бот для массовой симуляции забегов. Играет «разумно-жадно», чтобы сравнивать варианты данных между собой,
 // а не чтобы играть идеально: стреляет в самых слабых персонажей, ставит домики к самым дорогим,
 // жмёт кнопку, когда шар по расчёту встанет на лучшего персонажа, в магазине берёт персонажей с большим $.
-import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=c9b78ebfe2';
-import { PokerGame } from './poker-engine.js?v=c9b78ebfe2';
-import { PokerV2Game } from './poker-v2-engine.js?v=c9b78ebfe2';
-import { pokerV2BotAct } from './poker-v2-bot.js?v=c9b78ebfe2';
+import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=096e428dd7';
+import { PokerGame } from './poker-engine.js?v=096e428dd7';
+import { PokerV2Game } from './poker-v2-engine.js?v=096e428dd7';
+import { pokerV2BotAct } from './poker-v2-bot.js?v=096e428dd7';
 
 const START_ID = 'c_start_chel_1';
 
@@ -50,6 +50,18 @@ function v25MergeSetup(game, cell, first, second, recipes) {
     gain = Math.max(gain, income - cell.mainItem.moneyValue - other.mainItem.moneyValue);
   }
   return gain;
+}
+
+function buyBotHouses(game) {
+  for (let purchase = 0; purchase < 6; purchase++) {
+    const houses = game.shopPackHouses.items.filter(house => {
+      const { cost, installed, slot } = game.houseOffer(house);
+      if (cost > game.tickets) return false;
+      return game.v25 ? slot || (installed && !installed.houseLocked) : installed || game.handDeck.total() < 3;
+    }).sort((a, b) => houseScore(b, game) - houseScore(a, game));
+    const house = houses[0];
+    if (!house || (game.data.meta.engine?.mergeV21 && houseScore(house, game) <= 0) || !game.buyHouse(house)) break;
+  }
 }
 
 export function botAct(game) {
@@ -169,6 +181,11 @@ export function botAct(game) {
       if (it) game.chooseReward(it); else game.discardReward();
       break;
     }
+    case STATE.Drafting: {
+      const card = [...game.v29.choices].sort((a, b) => pickScore(b, game) - pickScore(a, game))[0];
+      if (card) game.chooseV29Card(card);
+      break;
+    }
     case STATE.Bumper: game.bumperContinue(); break;
     case STATE.ProgressBoard: game.progressBoardContinue(); break;
     case STATE.Shopping: {
@@ -192,6 +209,7 @@ export function botAct(game) {
       if (game.data.meta.engine?.mergeV22 && !(game.shopAwakenings || 0) && game.canAwaken()) {
         game.beginAwakening(); return;
       }
+      if (game.v29) buyBotHouses(game);
       for (const pack of [...game.shopPacks]) {
         if (!game.buyPack(pack)) continue;
         const best = [...game.shopPack.items].sort((a, b) => pickScore(b, game) - pickScore(a, game))[0];
@@ -202,17 +220,7 @@ export function botAct(game) {
         game.beginAwakening(); return;
       }
       if (game.v25 && !game.v26) game.unlockV25House();
-      let guard = 0;
-      while (guard++ < 6) {
-        const houses = game.shopPackHouses.items.filter(h => {
-          const offer = game.houseOffer(h);
-          return offer.cost <= game.tickets && (game.v25 ? !!offer.installed && !offer.installed.houseLocked : offer.installed || game.handDeck.total() < 3);
-        })
-          .sort((a, b) => houseScore(b, game) - houseScore(a, game));
-        if (!houses.length) break;
-        if (game.data.meta.engine?.mergeV21 && houseScore(houses[0], game) <= 0) break;
-        if (!game.buyHouse(houses[0])) break;
-      }
+      if (!game.v29) buyBotHouses(game);
       if (game.v24) {
         game.buyV24Extra('ammo');
         game.buyV24Extra('spin');

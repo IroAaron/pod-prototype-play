@@ -100,6 +100,6 @@ export function v24ArtifactEvent(game, event) {
 
 export function v24ShopOffer(game, key) {
   if (key === 'ammo' && game.hasArtefact('a_v24_ammo')) return { cost: 3, bought: game.v24.ammoBought };
-  if (key === 'spin' && game.hasArtefact('a_v24_spin') && !(game.v25 && game.roundRules().includes('Marathon'))) return { cost: 5, bought: game.v24.spinBought || !game.runnersDeck.length };
+  if (key === 'spin' && !game.v29 && game.hasArtefact('a_v24_spin') && !(game.v25 && game.roundRules().includes('Marathon'))) return { cost: 5, bought: game.v24.spinBought || !game.runnersDeck.length };
   return null;
 }

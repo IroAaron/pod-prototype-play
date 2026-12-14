@@ -84,7 +84,7 @@ export function configureV25Rounds(data) {
   row(indian, criminalDeath, `Даёт себе +$${indianIncomePerDeath} к доходу навсегда.`,
     money('MyPosition', { activator_type: 'ItemRemoved', activator_target_type: 'Card', activator_tag: 'Criminal', value: indianIncomePerDeath }));
 
-  const uniformSpecialQuotas = data.meta.variant === 'merge_v26';
+  const uniformSpecialQuotas = data.meta.variant === 'merge_v26' || data.meta.engine.mergeV29;
   const rounds = Object.values(data.rounds);
   for (const round of rounds) {
     if (round.rules.includes('Marathon')) {

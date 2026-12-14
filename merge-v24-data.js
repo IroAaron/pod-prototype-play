@@ -1,7 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=c9b78ebfe2';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=c9b78ebfe2';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=c9b78ebfe2';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=c9b78ebfe2';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=096e428dd7';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=096e428dd7';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=096e428dd7';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=096e428dd7';
+import { configureV29Sprint, strengthenV29House } from './merge-v29-data.js?v=096e428dd7';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -44,9 +45,10 @@ const compoundArtifactText = {
 };
 
 export function mergeV24Bundle(data) {
-  const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo } = data.meta.engine;
+  const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo, mergeV29 } = data.meta.engine;
+  const v26Balance = data.meta.variant === 'merge_v26' || mergeV29;
   if (fixedBoard) configureV25Rounds(data);
-  const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : houseExperience ? v26Quotas : v25Quotas)] : [
+  const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : v26Balance ? v26Quotas : v25Quotas)] : [
     160, 390, 600, 1160, 1790, 2300,
     3350, 4510, 5500, 7600, 10300, 13200,
     16500, 22700, 26900, 34500, 48500, 71500,
@@ -101,7 +103,7 @@ export function mergeV24Bundle(data) {
   }).join('');
   const compile = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) =>
     [key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase(), value]));
-  const limitStartDistance = ['merge_v26', 'merge_v28'].includes(data.meta.variant);
+  const limitStartDistance = v26Balance || compoundCombo;
   const buildMechanic = ([[event, trigger, activator], [sheet, value, effect, fields]], row, secondary = false) => {
     const once = limitStartDistance && event === 'BallStart' && fields.TargetType === 'RunRemained';
     const grantTo = fields.GrantTo ?? [];
@@ -121,8 +123,8 @@ export function mergeV24Bundle(data) {
       + (fields.DurationType === 'Spin' ? '[br][color=#FFA552]До конца крутки[/color]' : '');
     return { mechanic, grantTo, description };
   };
-  const fixedHouses = houseExperience ? activeV25Houses(data.meta.variant === 'merge_v26') : nativeV25Houses;
-  const catalog = compoundCombo ? fixedHouses.map(compoundHouse) : fixedBoard ? fixedHouses : nativeV24Houses;
+  const fixedHouses = (houseExperience || mergeV29) ? activeV25Houses(v26Balance) : nativeV25Houses;
+  const catalog = compoundCombo ? fixedHouses.map(compoundHouse) : mergeV29 ? fixedHouses.map(strengthenV29House) : fixedBoard ? fixedHouses : nativeV24Houses;
   for (const [i, [key, name, trigger, effect, rarity, options]] of catalog.entries()) {
     const id = (fixedBoard ? 'h_v25_' : 'h_v24_') + key;
     const [event, , activator] = trigger;
@@ -136,11 +138,11 @@ export function mergeV24Bundle(data) {
       if (data.items[card]?.type !== 'Card') throw new Error('V24 house grant missing card: ' + card);
       (data.nativeGrants[card] ??= []).push({ houseId: id, mechanic });
     }
-    data.items[id] = { ...template, id, rarity, shopCost: (fixedBoard ? [2, 3, 4] : [3, 5, 8])[tier],
+    data.items[id] = { ...template, id, rarity, shopCost: (mergeV29 ? [4, 6, 8] : fixedBoard ? [2, 3, 4] : [3, 5, 8])[tier],
       mechanics: [...(grantTo.length ? [] : [mechanic]), ...extra.map(entry => entry.mechanic)], tags: [],
       directHouse: undefined, mainValueEnabled: true, valueMin: value, valueMax: value,
       houseUpgradeValue: options?.upgrade ?? (fixed ? undefined : Math.max(1, Math.round(value * (sheet === 'MechActivate' ? 0.2 : 0.3)))),
-      sprite: houseExperience && data.assets[`res://roulette_interface/mini houses/${art}`]
+      sprite: (houseExperience || mergeV29) && data.assets[`res://roulette_interface/mini houses/${art}`]
         ? art : 'card_home_' + (options?.sprite ?? sprites[i % sprites.length]) + '_text.png',
       nativeGrantTargets: grantTo.length ? grantTo : undefined,
       v25House: fixedBoard ? true : undefined,
@@ -153,12 +155,13 @@ export function mergeV24Bundle(data) {
     data.text.descs[id + '_desc'] = [description, ...extra.map(entry => entry.description)].join('[br]');
   }
   for (const [key, name, text, icon] of artifacts) {
-    if (data.meta.variant === 'merge_v26' && key === 'distance') continue;
+    if ((v26Balance && key === 'distance') || (mergeV29 && key === 'spin')) continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;
     data.text.descs[id + '_desc'] = (compoundCombo ? compoundArtifactText[key] : null)
-      ?? (fixedBoard && key === 'curate' ? 'В витрине приоритет у открытого домика под челов с поля и из зала.' : text);
+      ?? (mergeV29 && key === 'curate' ? 'В магазине больше домиков под челов с поля и из зала.'
+        : fixedBoard && key === 'curate' ? 'В витрине приоритет у открытого домика под челов с поля и из зала.' : text);
     data.decks.artefact_deck_v21.settings.push(id);
   }
   for (const [key, v] of Object.entries(sprint)) {
@@ -190,5 +193,6 @@ export function mergeV24Bundle(data) {
     return key;
   });
   if (compactRoster) compactMergeRoster(data);
+  if (mergeV29) configureV29Sprint(data);
   return data;
 }

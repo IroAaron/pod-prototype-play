@@ -1,6 +1,6 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c9b78ebfe2';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c9b78ebfe2';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c9b78ebfe2';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=096e428dd7';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=096e428dd7';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=096e428dd7';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -865,7 +865,7 @@ export class Roulette {
       return;
     }
     this.changed.clear();
-    const showShotMerges = ['merge_v26', 'merge_v28'].includes(this.game.data.meta.variant);
+    const showShotMerges = ['merge_v26', 'merge_v28'].includes(this.game.data.meta.variant) || this.game.v29;
     for (const cell of this.cells.values()) {
       for (const rule of this.game.data.replaceItems) {
         if (cell.mainItem && rule.itemToReplace === cell.mainItem.id && this.replaceRuleFulfilled(rule, cell.coord)) {
@@ -1675,7 +1675,7 @@ function houseGrantTargets(settings) { return settings.mechanics.flatMap(m => m.
 // ---- игровой цикл -------------------------------------------------------------------------------
 
 export const STATE = {
-  Building: 'Building', Running: 'Running', Rewarding: 'Rewarding', RewardingArtefacts: 'RewardingArtefacts', Shopping: 'Shopping',
+  Building: 'Building', Running: 'Running', Drafting: 'Drafting', Rewarding: 'Rewarding', RewardingArtefacts: 'RewardingArtefacts', Shopping: 'Shopping',
   Bumper: 'Bumper', Defeat: 'Defeat', ProgressBoard: 'ProgressBoard', Victory: 'Victory', Starting: 'Starting',
 };
 export const PHYSICS_DT = 1 / 60;
@@ -1722,10 +1722,12 @@ export class Game {
     this.comboMultiplier = 1;
     this.v24 = data.meta.engine?.mergeV24 ? newV24State() : null;
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
-    this.v26 = data.meta.engine?.houseExperience
+    this.v29 = data.meta.engine?.mergeV29 && this.data.sprints[opts.sprint || 'main_sprint']?.draftPools
+      ? { choices: [], roundComplete: false } : null;
+    this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
-    this.allowManualBallStop = data.meta.variant !== 'merge_v26';
+    this.allowManualBallStop = data.meta.variant !== 'merge_v26' && !this.v29;
     this.spinSerial = 0;
     this.spinContributions = new Map();
     this.lastSpinContributions = new Map();
@@ -1832,7 +1834,7 @@ export class Game {
     this.city = null; this.cityChoice = null;
     if (this.cityOn()) this.setupCity(opts.city);
     if (this.v25) this.installV25Houses();
-    if (this.v26) this.v26.slot = this.rng.pick(this.v25FreeHouseSlots());
+    if (this.v26 && !this.v29) this.v26.slot = this.rng.pick(this.v25FreeHouseSlots());
     this.updateArtefacts();
     this.flush();
   }
@@ -2237,8 +2239,7 @@ export class Game {
       } else this.afterBall();
     }
     if (this.state === STATE.Rewarding && !(this.v26 && this.awaitingQuotaClick)) {
-      this.newRound();
-      this.stateRewardingToProgressboard();
+      this.advanceAfterRound();
     }
     this.flush();
   }
@@ -2275,60 +2276,113 @@ export class Game {
     }
     roundStat.balls.push({ score: r.moneyScore });
     if (this.v24) this.comboMultiplier = 1;
-    if (r.moneyScore < r.moneyQuota) {
+    const quotaMet = r.moneyScore >= r.moneyQuota;
+    if (this.v29 && (this.runnersDeck.length || quotaMet)) {
+      this.offerV29Draft(quotaMet && (!this.runnersDeck.length || this.roundRules().length > 0));
+      return;
+    }
+    if (!quotaMet) {
       if (this.runnersDeck.length) {
-        if (this.landlord) this.needDeal = true; // Арендодатель: шар остановился — поле раздаётся заново
-        this.setState(STATE.Building);
-        this.refillField();
-        if (this.currentStage === 2 && this.stage2Color) { this.activateAllWithColor(this.stage2Color); this.stage2Color = ''; }
-        if (r.moneyScore < 0.3 * r.moneyQuota) this.react('ball_collect_less_30_percent');
+        this.prepareNextSpin();
       } else {
         this.react('game_lose');
-        this.endReason = `Квота раунда ${this.roundNumber + 1} не закрыта: ${r.moneyScore} из ${r.moneyQuota}`;
+        const label = this.v29 ? (this.roundRules().length ? 'спецраунда' : `этапа ${Math.floor(this.roundNumber / 2) + 1}`)
+          : `раунда ${this.roundNumber + 1}`;
+        this.endReason = `Квота ${label} не закрыта: ${r.moneyScore} из ${r.moneyQuota}`;
         if (this.v26) this.v26.quotaFailed = true;
         this.setState(STATE.Defeat);
       }
       this.ballUsed += 1;
-    } else {
-      if (this.ballUsed === 1) this.react('first_ball_quote_complete');
-      this.ballUsed = 0;
-      this.react('quote_complete');
-      roundStat.done = true;
-      if (this.v26) this.gainHouseExperience(r.moneyScore - r.moneyQuota);
-      this.endEnemyRound();
-      this.endLocationRound();
-      this.endLandlordRound();
-      roundStat.ballsLeft = this.runnersDeck.length;
-      r.log(`Раунд ${this.roundNumber + 1} окончен`, 'phase');
-      const t0 = this.tickets;
-      const roundTickets = this.sprint.rewardTickets[this.roundNumber] ?? 0;
-      const savedBallTickets = this.runnersDeck.length * (this.sprint.rewardTicketsPerRunner[this.roundNumber] ?? 0);
-      this.tickets += roundTickets + savedBallTickets;
-      roundStat.roundTickets = roundTickets;
-      roundStat.savedBallTickets = savedBallTickets;
-      r.log(`Награда: ${roundTickets} бил. за раунд + ${savedBallTickets} бил. за незапущенные шары`, 'shop');
-      roundStat.ticketsEarned = this.tickets - t0;
-      this.setState(STATE.Rewarding);
-      this.endRoundReset();
-      const packId = this.sprint.rewardPack[this.roundNumber];
-      if (this.roundNumber >= 0 && packId) {
-        const from = new Pack(this, this.data.packs[packId]);
-        if (from.maxFill()) {
-          this.roundRewardPack = from.copy(); // replace_from берёт limit_max у копии пака (−1), лимит колоды не действует
-          for (let i = 0; i < this.roundRewardPack.fillSources.length; i++) {
-            const src = this.deckDef(this.roundRewardPack.fillSources[i]);
-            if (!src) continue;
-            const copy = { ...src, settings: [...src.settings] };
-            for (const a of this.artefactsDeck.items) { const k = copy.settings.indexOf(a.id); if (k >= 0) copy.settings.splice(k, 1); }
-            this.roundRewardPack.sourceOverride.set(i, copy);
-          }
-          this.roundRewardPack.refill();
-          for (const it of this.roundRewardPack.items) { it.initializeMainValue(this.rng); this.initializeTagColored(it); }
-          if (this.roundRewardPack.items.length) { r.log('Предложена награда за раунд', 'phase'); this.setState(STATE.RewardingArtefacts); }
-        }
-      }
-      this.awaitingQuotaClick = true;
+    } else this.completeQuota(roundStat);
+  }
+
+  prepareNextSpin() {
+    if (this.landlord) this.needDeal = true;
+    this.setState(STATE.Building);
+    this.refillField();
+    if (this.currentStage === 2 && this.stage2Color) { this.activateAllWithColor(this.stage2Color); this.stage2Color = ''; }
+    if (!this.v29 && this.roulette.moneyScore < 0.3 * this.roulette.moneyQuota) this.react('ball_collect_less_30_percent');
+  }
+
+  offerV29Draft(roundComplete) {
+    const pool = this.sprint.draftPools[this.roundNumber];
+    const owned = this.ownedChelIds();
+    const partners = new Set();
+    for (const recipe of this.data.replaceItems) {
+      if (owned.has(recipe.itemToReplace)) for (const id of recipe.conditionItems) partners.add(id);
+      if (recipe.conditionItems.some(id => owned.has(id))) partners.add(recipe.itemToReplace);
     }
+    const match = this.rng.pick(pool.filter(id => partners.has(id)));
+    const ids = [...(match ? [match] : []), ...pickN(pool.filter(id => id !== match), match ? 2 : 3, this.rng)];
+    this.v29.choices = ids.map(id => {
+      const card = new Item(this, this.data.items[id]);
+      card.initializeMainValue(this.rng);
+      return card;
+    });
+    this.v29.roundComplete = roundComplete;
+    this.setState(STATE.Drafting);
+  }
+
+  chooseV29Card(card) {
+    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(card)) return false;
+    const { roundComplete } = this.v29;
+    this.v29.choices = [];
+    this.v29.roundComplete = false;
+    this.initializeTagColored(card);
+    const deckItem = this.deckAdd(this.deckPacks, card);
+    this.freshPackCards ??= new Map();
+    this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + 1);
+    this.onChelGained?.(card.id, 'pack');
+    this.roulette.log(`В колоду: «${this.name(card.id)}»`, 'phase');
+    if (roundComplete) this.completeQuota(this.curRoundStat());
+    else {
+      this.prepareNextSpin();
+      this.ballUsed++;
+    }
+    this.flush();
+    return true;
+  }
+
+  completeQuota(roundStat) {
+    const r = this.roulette;
+    if (this.ballUsed === 1) this.react('first_ball_quote_complete');
+    this.ballUsed = 0;
+    this.react('quote_complete');
+    roundStat.done = true;
+    if (this.v26 && !this.v29) this.gainHouseExperience(r.moneyScore - r.moneyQuota);
+    this.endEnemyRound();
+    this.endLocationRound();
+    this.endLandlordRound();
+    roundStat.ballsLeft = this.runnersDeck.length;
+    r.log(`Раунд ${this.roundNumber + 1} окончен`, 'phase');
+    const t0 = this.tickets;
+    const roundTickets = this.sprint.rewardTickets[this.roundNumber] ?? 0;
+    const savedBallTickets = this.runnersDeck.length * (this.sprint.rewardTicketsPerRunner[this.roundNumber] ?? 0);
+    this.tickets += roundTickets + savedBallTickets;
+    roundStat.roundTickets = roundTickets;
+    roundStat.savedBallTickets = savedBallTickets;
+    r.log(`Награда: ${roundTickets} бил. за раунд + ${savedBallTickets} бил. за незапущенные шары`, 'shop');
+    roundStat.ticketsEarned = this.tickets - t0;
+    this.setState(STATE.Rewarding);
+    this.endRoundReset();
+    const packId = this.sprint.rewardPack[this.roundNumber];
+    if (this.roundNumber >= 0 && packId) {
+      const from = new Pack(this, this.data.packs[packId]);
+      if (from.maxFill()) {
+        this.roundRewardPack = from.copy(); // replace_from берёт limit_max у копии пака (−1), лимит колоды не действует
+        for (let i = 0; i < this.roundRewardPack.fillSources.length; i++) {
+          const src = this.deckDef(this.roundRewardPack.fillSources[i]);
+          if (!src) continue;
+          const copy = { ...src, settings: [...src.settings] };
+          for (const a of this.artefactsDeck.items) { const k = copy.settings.indexOf(a.id); if (k >= 0) copy.settings.splice(k, 1); }
+          this.roundRewardPack.sourceOverride.set(i, copy);
+        }
+        this.roundRewardPack.refill();
+        for (const it of this.roundRewardPack.items) { it.initializeMainValue(this.rng); this.initializeTagColored(it); }
+        if (this.roundRewardPack.items.length) { r.log('Предложена награда за раунд', 'phase'); this.setState(STATE.RewardingArtefacts); }
+      }
+    }
+    this.awaitingQuotaClick = !this.v29;
   }
 
   curRoundStat() {
@@ -2542,6 +2596,7 @@ export class Game {
     const same = deck.items.find((x) => x.settings === it.settings && x.moneyValue === it.moneyValue && !!x.awakened === !!it.awakened);
     if (same) deck.count.set(same, deck.count.get(same) + 1);
     else deck.append(it, 1, false);
+    return same ?? it;
   }
   // невыстрелившие из очереди — обратно в колоду, из которой вынуты (deckPile)
   returnQueue(launching = false) {
@@ -2643,6 +2698,19 @@ export class Game {
   }
   refillV25Houses() {
     const open = this.v25OpenHouses();
+    if (this.v29) {
+      const owned = this.houseShopCharacters();
+      const forSale = [...this.v25.houses.values()].filter(house =>
+        house.houseLocked && (this.roundNumber >= 4 || house.settings.rarity !== 'Rare'));
+      const matching = forSale.filter(house => v24HouseFit(this, house.settings, owned));
+      const affordable = matching.filter(({ settings }) => settings.rarity === 'Common' && settings.shopCost <= this.tickets);
+      const first = this.rng.pick(affordable);
+      const featured = [...(first ? [first] : []), ...pickN(matching.filter(house => house !== first),
+        (this.hasArtefact('a_v24_curate') ? 4 : 2) - (first ? 1 : 0), this.rng)];
+      const offers = [...featured, ...pickN(forSale.filter(house => !featured.includes(house)), 4 - featured.length, this.rng)];
+      for (const house of [...offers, ...open]) this.shopPackHouses.append(house.duplicate());
+      return;
+    }
     const owned = this.hasArtefact('a_v24_curate') ? this.houseShopCharacters() : null;
     const curated = owned ? open.filter(h => v24HouseFit(this, h.settings, owned)) : [];
     const first = curated.length ? [this.rng.pick(curated)] : [];
@@ -2655,6 +2723,20 @@ export class Game {
     const count = Math.min(this.v25.houses.size - this.v25OpenHouses().length, this.v25FreeHouseSlots().length);
     const lastUnlocked = this.v25.lastUnlockRound === this.roundNumber ? this.v25.lastUnlocked : null;
     return { count, cost: 6, lastUnlocked };
+  }
+  v29HouseSlot(house) {
+    const slots = this.v25FreeHouseSlots();
+    const local = house.settings.mechanics.filter(m => [m.activator_place, m.target_place, m.bonus_target_place, m.condition_place]
+      .some(place => ['Near', 'SameSide', 'OppositeSide', 'OppositeCell'].includes(place)));
+    if (!local.length) return slots[0];
+    const count = coords => coords.filter(coord => this.v25RoadCharacter(this.roulette.cells.get(coord))).length;
+    let best, bestScore = -1;
+    for (const cell of slots) {
+      const { targets, sources } = mechLinks(this, local, cell.coord, null, house.settings);
+      const score = count(targets) + count(sources) * 2;
+      if (score > bestScore) { best = cell; bestScore = score; }
+    }
+    return best;
   }
   pickV25LockedHouse(excluded = []) {
     const round = this.roundNumber + 1;
@@ -2894,6 +2976,19 @@ export class Game {
       this.state = STATE.Defeat;
     }
   }
+  advanceAfterRound() {
+    const special = this.roundRules().length > 0;
+    this.newRound();
+    if (!this.v29) { this.stateRewardingToProgressboard(); return; }
+    if (this.state === STATE.Victory) return;
+    if (special) {
+      this.setState(STATE.ProgressBoard);
+      this.progressBoardContinue();
+    } else {
+      this.setState(STATE.Building);
+      this.refillField();
+    }
+  }
   stateRewardingToProgressboard() {
     if (this.state !== STATE.Rewarding && this.state !== STATE.RewardingArtefacts) return;
     if (this.state === STATE.Victory) return;
@@ -2973,8 +3068,7 @@ export class Game {
   afterRewardPick() {
     if (!this.roundRewardPack.canTake()) {
       this.roundRewardPack.clear();
-      this.newRound();
-      if (this.state !== STATE.Victory) this.stateRewardingToProgressboard();
+      this.advanceAfterRound();
     }
     this.flush();
   }
@@ -3692,7 +3786,7 @@ export class Game {
       const slot = item.parent;
       if (this.v26) slot.setMainItem(null);
       this.setV25LockedHouse(item.settings, this.v26 ? undefined : slot);
-      if (this.v26 && !this.v26.slot) this.v26.slot = slot;
+      if (this.v26 && !this.v29 && !this.v26.slot) this.v26.slot = slot;
       const stock = this.shopPackHouses;
       const offer = stock.items.find(house => house.id === item.id);
       if (offer) stock.erase(offer);
@@ -3706,9 +3800,9 @@ export class Game {
     const stock = this.shopPackHouses;
     if (!item || this.state !== STATE.Shopping || this.requiredToKill || this.awakeningChoice || !stock.canTake(item)) return false;
     if (this.v24 && v24OwnsFixedHouse(this, item.settings)) return false;
-    const { cost, installed, nextValue } = this.houseOffer(item);
-    if (this.v25 && (!installed || installed.houseLocked)) return false;
-    if ((this.tickets < cost && cost > 0) || (!installed && !this.handDeck.canAppend())) return false;
+    const { cost, installed, nextValue, slot } = this.houseOffer(item);
+    if (this.v25 && !slot && (!installed || installed.houseLocked)) return false;
+    if ((this.tickets < cost && cost > 0) || (!installed && !slot && !this.handDeck.canAppend())) return false;
     const got = this.v25 ? item : stock.take(item, 1);
     if (!this.v25) {
       if (item.settings.houseUpgradeValue == null) this.defer(() => stock.replaceWithRandom(item));
@@ -3723,6 +3817,14 @@ export class Game {
       installed.mainValue = nextValue;
       this.stats.houseUpgrades = (this.stats.houseUpgrades ?? 0) + 1;
       this.roulette.log(`«${this.name(item.id)}» улучшено до ур. ${installed.houseLevel} за ${cost} бил.`, 'shop');
+    } else if (this.v29) {
+      const house = this.v25.houses.get(item.id);
+      house.houseLocked = false;
+      house.housePurchaseCost = cost;
+      slot.setMainItem(house);
+      this.stats.housePurchases = (this.stats.housePurchases ?? 0) + 1;
+      this.roulette.fx({ t: 'v25HousePulse', coord: slot.coord });
+      this.roulette.log(`Куплено здание «${this.name(item.id)}» за ${cost}`, 'shop');
     } else {
       const d = got.duplicate();
       if (this.data.meta?.engine?.mergeV21) d.housePurchaseCost = cost;
@@ -3741,6 +3843,7 @@ export class Game {
     const installed = this.v25 ? this.v25.houses.get(item.id) : this.houseUpgrades && item.settings.houseUpgradeValue != null
       ? [...this.roulette.cells.values()].find(cell => !cell.onRoad && cell.mainItem?.id === item.id)?.mainItem
       : null;
+    if (this.v29 && installed?.houseLocked) return { cost: base, installed: null, slot: this.v29HouseSlot(installed) };
     return installed ? {
       installed, cost: item.settings.shopCost + (installed.houseLevel ?? 1) * this.houseUpgrades.costStep,
       nextValue: installed.mainValue + item.settings.houseUpgradeValue,

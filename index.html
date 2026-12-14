@@ -714,6 +714,7 @@ tr.cur td { background: var(--bulb-soft); }
 .round-name:hover { text-decoration-style: solid; }
 .round-name:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
 .round-head.special .round-name { color: var(--combo); }
+.v29-spin-counter { color: var(--muted); font: 600 calc(11px * var(--ui))/1.2 var(--body); }
 :is(.round-head, .v26-intro-rule) .roundinfo { justify-items: center; max-height: 8.5em; overflow: auto; font: 600 calc(clamp(11.5px, 1.45vw, 14.5px) * var(--ui))/1.3 var(--body); color: var(--bulb); text-wrap: balance; }
 :is(.round-head, .v26-intro-rule) .roundinfo img { width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); vertical-align: -5px; }
 /* потраченный патрон — пунктирный силуэт на его месте */
@@ -877,6 +878,9 @@ table.rounds tr.past td { color: var(--faint); }
 .cards.big.pick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } /* открытый пак — ровно 3 в ряд */
 .card-combos { container-type: inline-size; } /* контейнер — блок комбинаций, не карточка: иначе ломается высота карточки */
 .cards.big.pick .card-art { height: calc(140px * var(--ui)); }
+@media (max-width: 640px) {
+  .cards.big.pick.v29-draft { grid-template-columns: minmax(0, 1fr); }
+}
 .card-combos .combo-row { flex-wrap: nowrap; }
 /* узкая карточка: иконки комбинаций мельче, но в одну строку (итоговый персонаж не переносится) */
 @container (max-width: 280px) { .card-combos .combo img { width: calc(26px * var(--ui)); height: calc(26px * var(--ui)); } .card-combos .combo b { font-size: calc(12px * var(--ui)); } }
@@ -1318,4 +1322,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=c9b78ebfe2"></script>
+<script type="module" src="app.js?v=096e428dd7"></script>
