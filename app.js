@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=ec938ebf38';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=2df56fd96b';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=ec938ebf38';
-import { playRun, botAct } from './bot.js?v=ec938ebf38';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=ec938ebf38';
-import { PokerGame } from './poker-engine.js?v=ec938ebf38';
-import { PokerV2Game } from './poker-v2-engine.js?v=ec938ebf38';
-import { PokerPresentation } from './poker-presentation.js?v=ec938ebf38';
-import { GptEffects } from './audience-effects.js?v=ec938ebf38';
-import { MONEY_TIERS } from './audience-money.js?v=ec938ebf38';
-import { poweredValue } from './poker-data.js?v=ec938ebf38';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=ec938ebf38';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=ec938ebf38';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=ec938ebf38';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=2df56fd96b';
+import { playRun, botAct } from './bot.js?v=2df56fd96b';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2df56fd96b';
+import { PokerGame } from './poker-engine.js?v=2df56fd96b';
+import { PokerV2Game } from './poker-v2-engine.js?v=2df56fd96b';
+import { PokerPresentation } from './poker-presentation.js?v=2df56fd96b';
+import { GptEffects } from './audience-effects.js?v=2df56fd96b';
+import { MONEY_TIERS } from './audience-money.js?v=2df56fd96b';
+import { poweredValue } from './poker-data.js?v=2df56fd96b';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2df56fd96b';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2df56fd96b';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=2df56fd96b';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=ec938ebf38');
+      const { mountAudience } = await import('./audience-app.js?v=2df56fd96b');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3046,7 +3046,7 @@ function renderStage() {
   if (!on) { if (!box.hidden) { box.hidden = true; ui.stageSig = ''; } return; }
   const sig = [g.state, g.roundNumber, g.tickets, g.requiredToKill, g.deletionCost, g.shopPackHouses.items.map((i) => i.uid).join(), g.shopPacks.map((p) => p.id).join(), g.shopPack.items.map((i) => i.uid).join(), g.shopPack.itemsTaken,
     g.roundRewardPack.items.length, g.deckPacks.items.map((i) => `${i.uid}:${g.deckPacks.count.get(i)}`).join(), g.handDeck.total(), ui.hand?.uid, g.slot?.total, ui.slotDone, ui.slotBusy, ui.slotFlash?.at, ui.stageCollapsed, !!g.awakeningChoice, g.shopAwakenings,
-    data.meta.engine?.mergeV23 && g.state === STATE.Shopping ? mergeOwnershipKey() : ''].join('|');
+    data.meta.engine?.mergeV23 && [STATE.Shopping, STATE.Drafting].includes(g.state) ? mergeOwnershipKey() : ''].join('|');
   if (sig === ui.stageSig && !box.hidden) return;
   ui.stageSig = sig;
   const keep = box.scrollTop;
@@ -3067,20 +3067,23 @@ function renderStage() {
   let content;
   switch (g.state) {
     case STATE.Shopping: content = mustKill ? mustKillPanel() : shopPanel(); break;
-    case STATE.Drafting:
+    case STATE.Drafting: {
+      const owned = ownedFamilies();
       content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите пак в колоду')),
-        el('div', { class: 'packs v29-draft' }, g.v29.choices.map(pack => el('button', {
-          class: 'pack', type: 'button',
-          onclick: () => void openV29Pack(pack),
-        }, el('span', { class: 'pack-name' }, prettyPack(pack.id)),
-        el('span', { class: 'pack-faces' }, pack.items.map(card => {
-          const count = pack.itemCount(card);
-          return el('span', { class: 'v29-draft-face', ...hov(card, null, { count }) },
-            spriteOf(card.settings) ? portrait(card) : null,
-            el('span', {}, nm(card.id), count > 1 ? ` ×${count}` : ''),
-            el('small', { class: 'pack-meta' }, `$${fmt(card.moneyValue)}`));
-        })))))];
+        el('div', { class: 'packs v29-draft' }, g.v29.choices.map(pack => {
+          const rarity = (packRarity(pack.source(0)) || 'Mixed').toLowerCase();
+          return el('button', { class: `pack rar-${rarity}`, type: 'button', onclick: () => void openV29Pack(pack) },
+            el('span', { class: 'pack-name' }, prettyPack(pack.id)),
+            el('span', { class: 'pack-faces' }, pack.items.map(card => {
+              const count = pack.itemCount(card);
+              return el('span', { class: 'v29-draft-face', ...hov(card, null, { count }) },
+                el('span', { class: 'pack-preview-portrait' }, ownedSprite(card.id, ownership(card.id, owned))),
+                el('span', {}, nm(card.id), count > 1 ? ` ×${count}` : ''),
+                el('small', { class: 'pack-meta' }, `$${fmt(card.moneyValue)}`));
+            })));
+        }))];
       break;
+    }
     case STATE.RewardingArtefacts:
       content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Награда за раунд'), el('button', { class: 'btn', onclick: () => { g.discardReward(); ui.stageSig = ''; } }, 'Пропустить')),
         el('p', { class: 'muted' }, 'Один артефакт на выбор.'),

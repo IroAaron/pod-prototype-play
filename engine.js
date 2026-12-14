@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=ec938ebf38';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=ec938ebf38';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=ec938ebf38';
-import { V29_DRAFT_PACKS, V29_DRAFT_PACK_SIZE } from './merge-v29-data.js?v=ec938ebf38';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=2df56fd96b';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=2df56fd96b';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=2df56fd96b';
+import { V29_DRAFT_PACKS } from './merge-v29-data.js?v=2df56fd96b';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2309,7 +2309,7 @@ export class Game {
     const shop = this.data.shops[this.sprint.shops[this.roundNumber]];
     this.v29.choices = pickN(unique(shop.packsInShop), V29_DRAFT_PACKS, this.rng).map(id => {
       const pack = new Pack(this, this.data.packs[id]);
-      pack.fillCount[0] = V29_DRAFT_PACK_SIZE;
+      pack.fillCount.fill(-1);
       pack.refill();
       for (const card of pack.items) card.initializeMainValue(this.rng);
       return pack;
