@@ -1,5 +1,5 @@
 const spinsPerStage = 7;
-export const V29_DRAFT_PACKS = 5;
+export const V29_DRAFT_PACKS = 3;
 
 const stageQuotas = [4600, 18500, 52000, 130000];
 const specialTickets = [7, 9, 11, 0];
