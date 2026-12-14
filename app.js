@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=096e428dd7';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d3719c3773';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=096e428dd7';
-import { playRun, botAct } from './bot.js?v=096e428dd7';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=096e428dd7';
-import { PokerGame } from './poker-engine.js?v=096e428dd7';
-import { PokerV2Game } from './poker-v2-engine.js?v=096e428dd7';
-import { PokerPresentation } from './poker-presentation.js?v=096e428dd7';
-import { GptEffects } from './audience-effects.js?v=096e428dd7';
-import { MONEY_TIERS } from './audience-money.js?v=096e428dd7';
-import { poweredValue } from './poker-data.js?v=096e428dd7';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=096e428dd7';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=096e428dd7';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=096e428dd7';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d3719c3773';
+import { playRun, botAct } from './bot.js?v=d3719c3773';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d3719c3773';
+import { PokerGame } from './poker-engine.js?v=d3719c3773';
+import { PokerV2Game } from './poker-v2-engine.js?v=d3719c3773';
+import { PokerPresentation } from './poker-presentation.js?v=d3719c3773';
+import { GptEffects } from './audience-effects.js?v=d3719c3773';
+import { MONEY_TIERS } from './audience-money.js?v=d3719c3773';
+import { poweredValue } from './poker-data.js?v=d3719c3773';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d3719c3773';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d3719c3773';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=d3719c3773';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=096e428dd7');
+      const { mountAudience } = await import('./audience-app.js?v=d3719c3773');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2600,10 +2600,9 @@ function renderV26Quota(g, score) {
   }
   const remaining = ui.v26Settlement?.score ?? score - quota;
   const target = document.getElementById('v24-score-value');
-  setWalletValue(target, g.v29 ? Math.max(0, -remaining) : remaining, !g.v29);
+  setWalletValue(target, remaining, true);
   target.closest('.v26-wallet').classList.toggle('v26-quota-cleared', remaining >= 0);
-  const label = g.v29 ? (remaining >= 0 ? 'Квота закрыта' : 'Осталось до квоты')
-    : remaining < 0 ? 'Остаток до квоты' : remaining > 0 ? 'Сверх квоты' : 'Квота закрыта';
+  const label = remaining < 0 ? 'Остаток до квоты' : remaining > 0 ? 'Сверх квоты' : 'Квота закрыта';
   if (g.v29) {
     const caption = document.getElementById('v29-quota-label');
     if (caption.textContent !== label) caption.textContent = label;
@@ -2992,9 +2991,13 @@ function renderStage() {
   switch (g.state) {
     case STATE.Shopping: content = mustKill ? mustKillPanel() : shopPanel(); break;
     case STATE.Drafting:
-      content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите персонажа в колоду')),
-        el('div', { class: 'cards big pick v29-draft' }, g.v29.choices.map(card => itemCard(card, { showCombos: true,
-          onclick: () => { if (g.chooseV29Card(card)) { clearHover(); ui.stageSig = ''; ui.sideSig = ''; } } })))];
+      content = [el('div', { class: 'stage-head' }, el('h2', {}, g.v29.picked.size ? 'Выберите ещё одного' : 'Выберите двух персонажей в колоду')),
+        el('div', { class: 'cards big pick v29-draft' }, g.v29.choices.map(card => {
+          const picked = g.v29.picked.has(card);
+          return itemCard(card, { showCombos: true, selected: picked, disabled: picked,
+            footer: picked ? el('span', { class: 'v29-picked' }, 'В колоде') : null,
+            onclick: () => { if (g.chooseV29Card(card)) { clearHover(); ui.stageSig = ''; ui.sideSig = ''; } } });
+        }))];
       break;
     case STATE.RewardingArtefacts:
       content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Награда за раунд'), el('button', { class: 'btn', onclick: () => { g.discardReward(); ui.stageSig = ''; } }, 'Пропустить')),
@@ -3010,7 +3013,7 @@ function renderStage() {
     default: content = [];
   }
   box.replaceChildren(el('div', { class: 'stage-in' }, collapseBtn, content));
-  box.classList.toggle('wide', g.state === STATE.Shopping && !mustKill); // магазин — широким окном поверх всей страницы
+  box.classList.toggle('wide', (g.state === STATE.Shopping && !mustKill) || g.state === STATE.Drafting);
   box.classList.toggle('must-kill', mustKill);
   box.hidden = false;
   box.scrollTop = keep;
@@ -3026,16 +3029,19 @@ function locCell(i) {
 function progressRoundsTable(start = 0, end = game.playtestRoundLimit()) {
   const g = game;
   const rows = [];
-  for (let i = start; i < end; i++) {
-    const rs = g.sprintRounds[i];
+  const step = g.v29 ? 2 : 1;
+  for (let i = start - start % step; i < end; i += step) {
+    const rewardIndex = i + step - 1;
+    const current = i <= g.roundNumber && g.roundNumber <= rewardIndex;
+    const rs = g.sprintRounds[rewardIndex];
     const special = rs?.rules.length || rs?.invisibleArtefacts.length;
-    const v29Reward = g.sprint.rewardTickets[i] ? [tk(g.sprint.rewardTickets[i]), ' · магазин', g.sprint.rewardPack[i] ? ' · артефакт' : ''] : '';
-    rows.push(el('tr', { class: i === g.roundNumber ? 'cur' : i < g.roundNumber ? 'past' : '', 'aria-current': i === g.roundNumber ? 'step' : null },
-      el('td', { class: 'num' }, g.v29 ? Math.floor(i / 2) + 1 : i + 1), el('td', { class: 'num' }, big(g.quota(i))),
-      data.locations ? locCell(i) : el('td', { title: rs ? [...rs.rules.map((x) => RULES_RU[x] || x), ...rs.invisibleArtefacts.map((a) => (IN_A_RU[a] ? IN_A_RU[a].join(': ') : nm(a)))].join('\n') : '' }, special ? el('span', { class: 'special-name' }, roundTitle(rs)) : g.v29 ? 'Общая квота' : ''),
+    const v29Reward = g.sprint.rewardTickets[rewardIndex] ? [tk(g.sprint.rewardTickets[rewardIndex]), ' · магазин', g.sprint.rewardPack[rewardIndex] ? ' · артефакт' : ''] : '';
+    rows.push(el('tr', { class: current ? 'cur' : i < g.roundNumber ? 'past' : '', 'aria-current': current ? 'step' : null },
+      el('td', { class: 'num' }, i / step + 1), el('td', { class: 'num' }, big(g.quota(i))),
+      data.locations ? locCell(i) : el('td', { title: rs ? [...rs.rules.map((x) => RULES_RU[x] || x), ...rs.invisibleArtefacts.map((a) => (IN_A_RU[a] ? IN_A_RU[a].join(': ') : nm(a)))].join('\n') : '' }, special ? el('span', { class: 'special-name' }, roundTitle(rs)) : ''),
       el('td', {}, g.v29 ? v29Reward : data.meta.engine?.mergeV21 ? [tk(g.sprint.rewardTickets[i]), ' + ', tk(g.sprint.rewardTicketsPerRunner[i]), ' за незапущенный шар', g.sprint.rewardPack[i] ? el('div', { class: 'muted' }, 'и артефакт') : null] : g.sprint.rewardPack[i] ? 'артефакт' : '')));
   }
-  return el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, [g.v29 ? 'Этап' : 'Раунд', 'Квота', '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows));
+  return el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, [g.v29 ? 'Этап' : 'Раунд', g.v29 ? 'Общая квота' : 'Квота', g.v29 ? 'Спецраунд' : '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows));
 }
 function openRoundBoard() {
   clearHover();
@@ -3111,7 +3117,7 @@ function shopPanel() {
   if (g.slotCfg?.()) out.push(slotMachineView());
   else if (g.shopPack.items.length) {
     out.push(el('section', { class: 'shop-sec' }, el('div', { class: 'spread' }, el('h3', {}, `${prettyPack(g.shopPack.id)} — выберите одного`), el('button', { class: 'btn small', onclick: () => { g.discardPack(); ui.stageSig = ''; } }, 'Закрыть')),
-      data.meta.engine?.mergeFreshDraws ? el('p', { class: 'muted' }, g.v29 ? 'Один новый персонаж попадёт в ближайшую обычную очередь.' : 'До двух новых персонажей из паков первыми попадут в ближайшую обычную очередь.') : null,
+      data.meta.engine?.mergeFreshDraws ? el('p', { class: 'muted' }, g.v29 ? 'До двух новых персонажей попадут в ближайшую обычную очередь.' : 'До двух новых персонажей из паков первыми попадут в ближайшую обычную очередь.') : null,
       el('div', { class: 'cards big pick' }, g.shopPack.items.map((it) => itemCard(it, { showCombos: true, disabled: !g.shopPack.canTake(it), onclick: () => { g.takeFromPack(it); if (!g.shopPack.canTake()) g.discardPack(); ui.stageSig = ''; ui.sideSig = ''; } })))));
   } else {
     const original = data.meta.engine?.mergeV23;
@@ -3308,8 +3314,13 @@ function packRarity(deck) {
 function prettyPack(id) { return data.packs[id]?.pokerTitle || data.text.names[id] || PACK_RU[id.replace(/^shop_card_/, '')] || id.replace(/^shop_card_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()); }
 
 function roundsTable() {
-  const rows = game.stats.perRound.filter(Boolean).map((x) => el('tr', {},
-    el('td', { class: 'num' }, game.v29 ? `${Math.ceil(x.round / 2)} · ${x.rules.length ? 'спецраунд' : 'общая квота'}` : x.round), el('td', { class: 'num' }, big(x.quota)),
+  const rounds = game.stats.perRound.filter(Boolean);
+  const summary = game.v29 ? rounds.filter((_, index) => index % 2 === 0).map((regular, index) => {
+    const special = rounds[regular.round];
+    return { ...regular, ...special, round: index + 1, balls: [...regular.balls, ...(special?.balls ?? [])], done: !!special?.done };
+  }) : rounds;
+  const rows = summary.map((x) => el('tr', {},
+    el('td', { class: 'num' }, x.round), el('td', { class: 'num' }, big(x.quota)),
     el('td', { class: 'num' }, x.balls.length), el('td', {}, x.done ? `закрыт, шаров в запасе ${x.ballsLeft}` : 'не закрыт'), el('td', {}, x.rules.map((r) => RULES_RU[r] || r).join(', '))));
   return el('section', {}, el('h3', {}, 'Раунды забега'), el('div', { class: 'scroll-x' }, el('table', {}, el('thead', {}, el('tr', {}, [game.v29 ? 'Этап' : '#', 'Квота', 'Шаров', 'Итог', 'Правила'].map((h, k) => el('th', { class: k < 3 ? 'num' : '' }, h)))), el('tbody', {}, rows))));
 }

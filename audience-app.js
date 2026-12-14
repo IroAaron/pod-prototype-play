@@ -1,11 +1,11 @@
-import { AudienceGame, ROAD, BUILD, coord, xy } from './audience-engine.js?v=096e428dd7';
-import { AUTO_MODES } from './audience-bot.js?v=096e428dd7';
-import { GptEffects } from './audience-effects.js?v=096e428dd7';
-import { AudienceGun } from './audience-gun.js?v=096e428dd7';
-import { createHostVoice } from './audience-host.js?v=096e428dd7';
-import { MONEY_TIERS } from './audience-money.js?v=096e428dd7';
-import { readMeta, saveMeta, awardRun, unlockCatalog, DIFFICULTIES } from './audience-meta.js?v=096e428dd7';
-import { AudienceMetaView } from './audience-meta-view.js?v=096e428dd7';
+import { AudienceGame, ROAD, BUILD, coord, xy } from './audience-engine.js?v=d3719c3773';
+import { AUTO_MODES } from './audience-bot.js?v=d3719c3773';
+import { GptEffects } from './audience-effects.js?v=d3719c3773';
+import { AudienceGun } from './audience-gun.js?v=d3719c3773';
+import { createHostVoice } from './audience-host.js?v=d3719c3773';
+import { MONEY_TIERS } from './audience-money.js?v=d3719c3773';
+import { readMeta, saveMeta, awardRun, unlockCatalog, DIFFICULTIES } from './audience-meta.js?v=d3719c3773';
+import { AudienceMetaView } from './audience-meta-view.js?v=d3719c3773';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.floor(n).toLocaleString('ru-RU');

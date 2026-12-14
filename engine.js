@@ -1,6 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=096e428dd7';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=096e428dd7';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=096e428dd7';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d3719c3773';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d3719c3773';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d3719c3773';
+import { V29_DRAFT_SIZE, V29_DRAFT_PICKS } from './merge-v29-data.js?v=d3719c3773';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1723,7 +1724,7 @@ export class Game {
     this.v24 = data.meta.engine?.mergeV24 ? newV24State() : null;
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
     this.v29 = data.meta.engine?.mergeV29 && this.data.sprints[opts.sprint || 'main_sprint']?.draftPools
-      ? { choices: [], roundComplete: false } : null;
+      ? { choices: [], picked: new Set(), roundComplete: false } : null;
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
@@ -2246,12 +2247,13 @@ export class Game {
 
   afterBall() {
     const r = this.roulette;
+    const preparingSpecial = this.v29 && !this.roundRules().length;
     this.roundEndBonusActivate();
     r.pushEvent({ type: 'RoundEnded' });
     if (this.v26 && this.state === STATE.Running) {
       const base = this.v26.spinMoney;
       const scoreBefore = r.moneyScore;
-      const clutch = !this.runnersDeck.length && scoreBefore + base < r.moneyQuota;
+      const clutch = !preparingSpecial && !this.runnersDeck.length && scoreBefore + base < r.moneyQuota;
       if (base || clutch) {
         const factor = base >= 0 ? this.comboMultiplier : 1;
         const value = Math.round(base * factor);
@@ -2277,8 +2279,8 @@ export class Game {
     roundStat.balls.push({ score: r.moneyScore });
     if (this.v24) this.comboMultiplier = 1;
     const quotaMet = r.moneyScore >= r.moneyQuota;
-    if (this.v29 && (this.runnersDeck.length || quotaMet)) {
-      this.offerV29Draft(quotaMet && (!this.runnersDeck.length || this.roundRules().length > 0));
+    if (this.v29 && (preparingSpecial || this.runnersDeck.length || quotaMet)) {
+      this.offerV29Draft(preparingSpecial ? !this.runnersDeck.length : quotaMet);
       return;
     }
     if (!quotaMet) {
@@ -2286,14 +2288,13 @@ export class Game {
         this.prepareNextSpin();
       } else {
         this.react('game_lose');
-        const label = this.v29 ? (this.roundRules().length ? 'спецраунда' : `этапа ${Math.floor(this.roundNumber / 2) + 1}`)
-          : `раунда ${this.roundNumber + 1}`;
+        const label = this.v29 ? `этапа ${Math.floor(this.roundNumber / 2) + 1}` : `раунда ${this.roundNumber + 1}`;
         this.endReason = `Квота ${label} не закрыта: ${r.moneyScore} из ${r.moneyQuota}`;
         if (this.v26) this.v26.quotaFailed = true;
         this.setState(STATE.Defeat);
       }
       this.ballUsed += 1;
-    } else this.completeQuota(roundStat);
+    } else this.completeRound(roundStat);
   }
 
   prepareNextSpin() {
@@ -2313,7 +2314,8 @@ export class Game {
       if (recipe.conditionItems.some(id => owned.has(id))) partners.add(recipe.itemToReplace);
     }
     const match = this.rng.pick(pool.filter(id => partners.has(id)));
-    const ids = [...(match ? [match] : []), ...pickN(pool.filter(id => id !== match), match ? 2 : 3, this.rng)];
+    const ids = match ? [match, ...pickN(pool.filter(id => id !== match), V29_DRAFT_SIZE - 1, this.rng)]
+      : pickN(pool, V29_DRAFT_SIZE, this.rng);
     this.v29.choices = ids.map(id => {
       const card = new Item(this, this.data.items[id]);
       card.initializeMainValue(this.rng);
@@ -2324,27 +2326,39 @@ export class Game {
   }
 
   chooseV29Card(card) {
-    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(card)) return false;
-    const { roundComplete } = this.v29;
-    this.v29.choices = [];
-    this.v29.roundComplete = false;
+    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(card) || this.v29.picked.has(card)) return false;
+    this.v29.picked.add(card);
     this.initializeTagColored(card);
     const deckItem = this.deckAdd(this.deckPacks, card);
     this.freshPackCards ??= new Map();
     this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + 1);
     this.onChelGained?.(card.id, 'pack');
     this.roulette.log(`В колоду: «${this.name(card.id)}»`, 'phase');
-    if (roundComplete) this.completeQuota(this.curRoundStat());
-    else {
-      this.prepareNextSpin();
-      this.ballUsed++;
+    if (this.v29.picked.size === V29_DRAFT_PICKS) {
+      const { roundComplete } = this.v29;
+      this.v29.choices = [];
+      this.v29.picked.clear();
+      this.v29.roundComplete = false;
+      if (roundComplete) this.completeRound(this.curRoundStat());
+      else {
+        this.prepareNextSpin();
+        this.ballUsed++;
+      }
     }
     this.flush();
     return true;
   }
 
-  completeQuota(roundStat) {
+  completeRound(roundStat) {
     const r = this.roulette;
+    if (this.v29 && !this.roundRules().length) {
+      roundStat.done = true;
+      roundStat.ballsLeft = this.runnersDeck.length;
+      this.ballUsed = 0;
+      this.endRoundReset();
+      this.setState(STATE.Rewarding);
+      return;
+    }
     if (this.ballUsed === 1) this.react('first_ball_quote_complete');
     this.ballUsed = 0;
     this.react('quote_complete');
@@ -2429,7 +2443,8 @@ export class Game {
     this.tempDeckPacks = null;
     this.roundNumber += 1;
     if (this.roundNumber >= this.sprint.quota.length) {
-      this.endReason = this.v24 ? `Все квоты закрыты (${this.sprint.quota.length}).` : `Спринт пройден: закрыты все раунды (${this.sprint.quota.length}). В билде игры здесь нет экрана победы, массивы спринта просто заканчиваются.`;
+      const quotas = this.v29 ? this.sprint.quota.length / 2 : this.sprint.quota.length;
+      this.endReason = this.v24 ? `Все квоты закрыты (${quotas}).` : `Спринт пройден: закрыты все раунды (${quotas}). В билде игры здесь нет экрана победы, массивы спринта просто заканчиваются.`;
       this.roundNumber = this.sprint.quota.length - 1;
       this.state = STATE.Victory;
       return;
@@ -2442,8 +2457,10 @@ export class Game {
     if (this.roundNumber > 0) {
       const q = this.quota(this.roundNumber - 1);
       // в игре излишек сверх квоты переносится; правило варианта resetScoreOnRound — сгорает
-      if (this.data.meta?.engine?.resetScoreOnRound) { r.log(`Очки сверх квоты сгорают: ${Math.max(0, r.moneyScore - q)}`, 'phase'); r.moneyScore = 0; }
-      else r.moneyScore = Math.max(0, r.moneyScore - q);
+      if (!(this.v29 && this.roundRules().length)) {
+        if (this.data.meta?.engine?.resetScoreOnRound) { r.log(`Очки сверх квоты сгорают: ${Math.max(0, r.moneyScore - q)}`, 'phase'); r.moneyScore = 0; }
+        else r.moneyScore = Math.max(0, r.moneyScore - q);
+      }
       this.shopPackHouses.replaceFromPack(this.shopHouses(this.sprint.shops[this.roundNumber - 1]));
       this.newRoundPacks();
     } else r.moneyScore = 0;

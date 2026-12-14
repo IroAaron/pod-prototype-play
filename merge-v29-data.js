@@ -1,15 +1,18 @@
 const spinsPerStage = 7;
+export const V29_DRAFT_SIZE = 5;
+export const V29_DRAFT_PICKS = 2;
 
-const quotas = [2150, 1900, 11500, 5400, 39000, 15500, 110000, 40500];
+const stageQuotas = [4600, 18500, 52000, 130000];
 const specialTickets = [7, 9, 11, 0];
 
 export function configureV29Sprint(data) {
   const sprint = data.sprints.main_sprint;
   const indices = [0, 3, 4, 7, 8, 11, 12, 15];
-  for (const key of ['stage', 'roundSettings', 'rewardPack', 'shops']) {
+  sprint.stage = indices.map((_, index) => sprint.stage[indices[index | 1]]);
+  for (const key of ['roundSettings', 'rewardPack', 'shops']) {
     sprint[key] = indices.map(index => sprint[key][index]);
   }
-  sprint.quota = quotas.slice();
+  sprint.quota = stageQuotas.flatMap(quota => [quota, quota]);
   sprint.rewardTickets = indices.map((_, index) => index % 2 ? specialTickets[index >> 1] : 0);
   sprint.rewardTicketsPerRunner = indices.map((_, index) => index % 2 && index < indices.length - 1 ? 2 : 0);
   sprint.rewardPack[sprint.rewardPack.length - 1] = null;
@@ -29,7 +32,7 @@ export function configureV29Sprint(data) {
   sprint.draftPools = sprint.shops.map(id => [...new Set(data.shops[id].packsInShop.flatMap(id =>
     data.packs[id].fillSources.flatMap(id => data.decks[id]?.settings ?? [])))].filter(id =>
     data.items[id]?.type === 'Card' && !data.items[id].isBlocked && id !== 'c_start_chel_1'));
-  if (sprint.draftPools.some(pool => pool.length < 3)) throw new Error('Merge v29 requires three distinct draft candidates per round.');
+  if (sprint.draftPools.some(pool => pool.length < V29_DRAFT_SIZE)) throw new Error('Merge v29 draft pool is too small.');
 }
 
 export function strengthenV29House([id, name, trigger, effect, rarity, options]) {
