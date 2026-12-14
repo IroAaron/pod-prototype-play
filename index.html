@@ -806,6 +806,8 @@ tr.cur td { background: var(--bulb-soft); }
 .deck-chel:hover .deck-kill, .deck-kill:focus-visible { opacity: 1; }
 .deck-kill:disabled { display: none; }
 /* магазин: удаление из колоды — персонажи крупнее, чем в колоде слева */
+.deck-removal-heading { flex-wrap: wrap; row-gap: 4px; }
+.deck-removal-price { font-size: calc(12px * var(--ui)); }
 .shop-deck .deck-grid { grid-template-columns: repeat(auto-fill, minmax(calc(78px * var(--ui)), 1fr)); gap: 8px; }
 .shop-deck .deck-chel { padding: 6px 4px 5px; border-radius: 11px; gap: 3px; }
 .shop-deck .deck-face img { width: calc(60px * var(--ui)); height: calc(60px * var(--ui)); }
@@ -1361,4 +1363,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=eecc35c6f1"></script>
+<script type="module" src="app.js?v=f79b1d0637"></script>

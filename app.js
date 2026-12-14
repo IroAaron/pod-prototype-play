@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=eecc35c6f1';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f79b1d0637';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=eecc35c6f1';
-import { playRun, botAct } from './bot.js?v=eecc35c6f1';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=eecc35c6f1';
-import { PokerGame } from './poker-engine.js?v=eecc35c6f1';
-import { PokerV2Game } from './poker-v2-engine.js?v=eecc35c6f1';
-import { PokerPresentation } from './poker-presentation.js?v=eecc35c6f1';
-import { GptEffects } from './audience-effects.js?v=eecc35c6f1';
-import { MONEY_TIERS } from './audience-money.js?v=eecc35c6f1';
-import { poweredValue } from './poker-data.js?v=eecc35c6f1';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=eecc35c6f1';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=eecc35c6f1';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=eecc35c6f1';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=f79b1d0637';
+import { playRun, botAct } from './bot.js?v=f79b1d0637';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f79b1d0637';
+import { PokerGame } from './poker-engine.js?v=f79b1d0637';
+import { PokerV2Game } from './poker-v2-engine.js?v=f79b1d0637';
+import { PokerPresentation } from './poker-presentation.js?v=f79b1d0637';
+import { GptEffects } from './audience-effects.js?v=f79b1d0637';
+import { MONEY_TIERS } from './audience-money.js?v=f79b1d0637';
+import { poweredValue } from './poker-data.js?v=f79b1d0637';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f79b1d0637';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f79b1d0637';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=f79b1d0637';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=eecc35c6f1');
+      const { mountAudience } = await import('./audience-app.js?v=f79b1d0637');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3323,8 +3323,16 @@ function shopPanel() {
   const delCost = g.requiredToKill ? 0 : g.deletionCost;
   // пока крутится слот-машина — колода как до крутки (выпавшие прилетят в неё, когда барабаны встанут)
   const shownDeck = ui.slotBusy && ui.slotDeckSnap ? ui.slotDeckSnap : g.deckPacks;
-  const deckSec = el('section', { class: 'shop-sec shop-deck' }, el('h3', {}, `Удаление из колоды · ${shownDeck.total()}`),
-    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} из колоды`, disabled: g.deckPacks.total() <= 3 || g.tickets < delCost, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
+  const atDeckMinimum = g.deckPacks.total() <= 3;
+  const canAffordDeletion = g.tickets >= delCost;
+  const deckHeading = el('h3', {}, `Удаление из колоды · ${shownDeck.total()}`);
+  const showDeletionPrice = data.meta.variant === 'merge_v26';
+  const deletionStatus = atDeckMinimum ? 'В колоде должно остаться 3 чела' : !canAffordDeletion ? 'Не хватает билетов' : '';
+  const deckSec = el('section', { class: 'shop-sec shop-deck' },
+    showDeletionPrice ? el('div', { class: 'spread deck-removal-heading' }, deckHeading,
+      el('span', { class: 'muted deck-removal-price' }, delCost ? ['За удаление ', tk(delCost)] : 'Первое удаление бесплатно',
+        deletionStatus ? ` · ${deletionStatus}` : null)) : deckHeading,
+    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} из колоды`, disabled: atDeckMinimum || !canAffordDeletion, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
       el('span', {}, 'Удалить'), delCost ? tk(delCost) : el('small', {}, 'бесплатно'))));
   if (data.meta.engine?.mergeV22 && !g.requiredToKill) {
     deckSec.append(el('button', {
