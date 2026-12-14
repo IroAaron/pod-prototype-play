@@ -1116,6 +1116,15 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
 .v26-spin-bank.clutch #v26-spin-money { text-shadow:0 0 24px #d4ffba, 0 4px 16px #000; }
 .merge-effects .v26-spin-flight { font-size:clamp(21px, 3vw, 40px); }
 .v26-right-content { display: grid; gap: 12px; }
+.v29-objectives { display:grid; gap:8px; padding:12px; }
+.v29-objectives ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.v29-objectives li { display:grid; gap:4px; padding:7px 9px; border-left:3px solid var(--objective-color, var(--rim));
+  border-radius:5px; background:var(--stage-2); font-weight:600; }
+.v29-objectives .rar-uncommon { --objective-color:#7bbfff; }
+.v29-objectives .rar-rare { --objective-color:#c791ff; }
+.v29-objective-reward, .v29-objective-earned { font-size:calc(11px * var(--ui)); }
+.v29-objective-reward { color:var(--objective-color, var(--muted)); }
+.v29-objective-earned { color:var(--ok); }
 .v26-wallet { padding:14px; text-align:center; }
 .v26-wallet .bignum { display:inline-block; min-width:clamp(44px, 5vw, 68px); }
 .bignum.v26-wallet-negative { color:#ff7988; }
@@ -1343,4 +1352,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=2df56fd96b"></script>
+<script type="module" src="app.js?v=579aae9a2c"></script>

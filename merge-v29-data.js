@@ -1,7 +1,12 @@
 const spinsPerStage = 7;
 export const V29_DRAFT_PACKS = 3;
+export const V29_HOUSE_OBJECTIVES = [
+  { metric: 'spinMerges', target: 1, rarity: 'Common' },
+  { metric: 'roundMerges', target: 9, rarity: 'Uncommon' },
+  { metric: 'spinIncome', target: 8000, rarity: 'Rare' },
+];
 
-const stageQuotas = [4600, 18500, 52000, 130000];
+const stageQuotas = [5700, 21800, 62000, 170000];
 const specialTickets = [7, 9, 11, 0];
 
 export function configureV29Sprint(data) {

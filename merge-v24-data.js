@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=2df56fd96b';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=2df56fd96b';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=2df56fd96b';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=2df56fd96b';
-import { strengthenV29House } from './merge-v29-data.js?v=2df56fd96b';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=579aae9a2c';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=579aae9a2c';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=579aae9a2c';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=579aae9a2c';
+import { strengthenV29House } from './merge-v29-data.js?v=579aae9a2c';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -155,12 +155,12 @@ export function mergeV24Bundle(data) {
     data.text.descs[id + '_desc'] = [description, ...extra.map(entry => entry.description)].join('[br]');
   }
   for (const [key, name, text, icon] of artifacts) {
-    if ((v26Balance && key === 'distance') || (mergeV29 && key === 'spin')) continue;
+    if ((v26Balance && key === 'distance') || (mergeV29 && ['ammo', 'spin'].includes(key))) continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;
     data.text.descs[id + '_desc'] = (compoundCombo ? compoundArtifactText[key] : null)
-      ?? (mergeV29 && key === 'curate' ? 'В магазине больше домиков под челов с поля и из зала.'
+      ?? (mergeV29 && key === 'curate' ? 'За задания в первую очередь выпадают домики под челов с поля и из колоды.'
         : fixedBoard && key === 'curate' ? 'В витрине приоритет у открытого домика под челов с поля и из зала.' : text);
     data.decks.artefact_deck_v21.settings.push(id);
   }

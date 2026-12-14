@@ -6,7 +6,7 @@ export function awakeningCandidates(g) {
   return g.deckPacks.items.filter(it => !it.awakened && it.settings.awakeningAbility && g.deckPacks.itemCount(it) > 0);
 }
 export function canAwaken(g) {
-  return !!g.data.meta.engine?.mergeV22 && g.state === 'Shopping' && !g.requiredToKill && !g.awakeningChoice
+  return !g.v29 && !!g.data.meta.engine?.mergeV22 && g.state === 'Shopping' && !g.requiredToKill && !g.awakeningChoice
     && !g.shopPack.canTake() && (g.shopAwakenings || 0) < g.data.awakening.perShop
     && g.tickets >= awakeningCost(g) && awakeningCandidates(g).length > 0;
 }

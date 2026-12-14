@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=2df56fd96b';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=579aae9a2c';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=2df56fd96b';
-import { playRun, botAct } from './bot.js?v=2df56fd96b';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2df56fd96b';
-import { PokerGame } from './poker-engine.js?v=2df56fd96b';
-import { PokerV2Game } from './poker-v2-engine.js?v=2df56fd96b';
-import { PokerPresentation } from './poker-presentation.js?v=2df56fd96b';
-import { GptEffects } from './audience-effects.js?v=2df56fd96b';
-import { MONEY_TIERS } from './audience-money.js?v=2df56fd96b';
-import { poweredValue } from './poker-data.js?v=2df56fd96b';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2df56fd96b';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2df56fd96b';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=2df56fd96b';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=579aae9a2c';
+import { playRun, botAct } from './bot.js?v=579aae9a2c';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=579aae9a2c';
+import { PokerGame } from './poker-engine.js?v=579aae9a2c';
+import { PokerV2Game } from './poker-v2-engine.js?v=579aae9a2c';
+import { PokerPresentation } from './poker-presentation.js?v=579aae9a2c';
+import { GptEffects } from './audience-effects.js?v=579aae9a2c';
+import { MONEY_TIERS } from './audience-money.js?v=579aae9a2c';
+import { poweredValue } from './poker-data.js?v=579aae9a2c';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=579aae9a2c';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=579aae9a2c';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=579aae9a2c';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=2df56fd96b');
+      const { mountAudience } = await import('./audience-app.js?v=579aae9a2c');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -692,7 +692,7 @@ function buildLayout() {
   const scene = el('section', { class: 'scene' }, el('div', { class: 'board-wrap' }, board, beams, ghost, ball, floaters, stage));
   const right = el('aside', { class: `right${game.v26 ? ' v26-right' : ''}`, id: 'right' }, game.v26 ? [
     el('div', { class: 'panel v26-wallet', id: 'v26-quota-panel' },
-      game.v29 ? el('span', { class: 'label', id: 'v29-quota-label' }, 'Осталось до квоты') : null,
+      game.v29 ? el('span', { class: 'label', id: 'v29-quota-label' }) : null,
       el('strong', { class: 'bignum v26-quota-value', id: 'v24-score-value', 'aria-label': 'Остаток до квоты' }, '$0')),
     el('div', { class: 'v26-right-content', id: 'v26-right-content' }),
   ] : null);
@@ -2606,7 +2606,8 @@ function renderV26Quota(g, score) {
   const label = remaining < 0 ? 'Остаток до квоты' : remaining > 0 ? 'Сверх квоты' : 'Квота закрыта';
   if (g.v29) {
     const caption = document.getElementById('v29-quota-label');
-    if (caption.textContent !== label) caption.textContent = label;
+    const text = remaining < 0 ? '' : label;
+    if (caption.textContent !== text) caption.textContent = text;
   }
   if (target.getAttribute('aria-label') !== label) target.setAttribute('aria-label', label);
 }
@@ -2859,7 +2860,7 @@ function renderRight() {
   const g = game;
   const openHouses = g.v25 ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
   const sig = [g.state, ui.hand?.uid, g.handDeck.items.map((i) => `${i.uid}:${g.handDeck.count.get(i)}`).join(), g.tickets, g.data.meta.engine.poker?.version===2 ? g.poker.serial : ''].join('|');
-  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}`;
+  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.v29?.roundMerges ?? ''}`;
   if (key === ui.rightSig) {
     if (g.v26 && !g.v29) paintExperienceJar(document.querySelector('#right .v26-house-xp'), visibleHouseXp(g), g.houseExperienceTarget());
     return;
@@ -2868,6 +2869,7 @@ function renderRight() {
   if (openHouses) {
     document.getElementById(g.v26 ? 'v26-right-content' : 'right').replaceChildren(
       ...(g.v26 && !g.v29 ? [houseExperiencePanel(g)] : []),
+      ...(g.v29 ? [v29ObjectivesPanel(g)] : []),
       el('div', { class: 'panel res-block tickets', title: 'Билеты — валюта магазина' }, tk(g.tickets)),
       el('div', { class: 'panel hand v25-active-panel' },
         el('div', { class: 'spread' }, el('h3', {}, 'Открытые домики'), el('span', { class: 'mono muted' }, openHouses.length)),
@@ -2884,6 +2886,24 @@ function renderRight() {
     g.autoPlaceHouses ? el('button', {class:'btn poker-autohouses',title:'Под текущую расстановку зрителей',disabled:!g.canAutoPlaceHouses()||!(hand.length||[...g.roulette.cells.values()].some(c=>c.mainItem?.type==='House')),onclick:()=>{ui.hand=null;clearHover();pin(null);g.autoPlaceHouses();ui.rightSig='';ui.screenSig='';}}, 'Расставить автоматом') : null,
     hand.length ? el('div', { class: 'cards' }, hand.map((h) => itemCard(h, { selected: ui.hand === h, count: g.handDeck.count.get(h), onclick: canPlace || data.meta.engine?.discardHand ? () => pickHand(h) : null })))
       : el('p', { class: 'empty' }, g.autoPlaceHouses&&[...g.roulette.cells.values()].some(c=>c.mainItem?.type==='House') ? 'Все домики на поле' : 'Зданий нет — их покупают в магазине')));
+}
+
+function v29ObjectivesPanel(g) {
+  const rarity = { Common: 'Обычный домик', Uncommon: 'Необычный домик', Rare: 'Редкий домик' };
+  const describe = {
+    spinMerges: () => 'Сделай мерж за крутку',
+    roundMerges: target => `Сделай ${target} мержей за раунд`,
+    spinIncome: target => `Заработай ${spinMoneyText(target)} за крутку`,
+  };
+  return el('section', { class: 'panel v29-objectives' }, el('h3', {}, 'Задания'),
+    el('ul', {}, g.v29.objectives.map(({ metric, target, rarity: tier, house }) => {
+      const status = house ? el('span', { class: 'v29-objective-earned' }, '✓ ', nm(house.id))
+        : el('span', { class: 'v29-objective-reward' }, rarity[tier]);
+      return el('li', { class: `rar-${tier.toLowerCase()}` },
+        el('span', {}, describe[metric](target)),
+        el('div', { class: 'spread' }, status,
+          metric === 'roundMerges' && !house ? el('small', { class: 'muted mono' }, `${Math.min(g.v29.roundMerges, target)} / ${target}`) : null));
+    })));
 }
 
 function houseExperiencePanel(g) {
@@ -3158,13 +3178,43 @@ function mustKillPanel() {
     deckGrid(g.deckPacks, (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} из колоды`, disabled: last, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
       el('span', {}, 'Удалить'))))];
 }
+function v25ShopPanel(g) {
+  const unlock = g.v25UnlockOffer();
+  const opened = unlock?.lastUnlocked;
+  const stocks = new Map(g.shopPackHouses.items.map(stock => [stock.id, stock]));
+  const houses = new Map(g.v25OpenHouses().map(house => [house.id, house]));
+  const ordered = new Set([...stocks.keys(), ...houses.keys()]);
+  return el('section', { class: 'shop-sec v25-shop' },
+    el('div', { class: 'spread' }, el('h3', {}, 'Прокачка домиков'),
+      unlock ? el('button', { class: 'btn primary v25-unlock-button', disabled: !unlock.count || g.tickets < unlock.cost, onclick: revealV25House },
+        unlock.count ? ['Открыть домик · ', tk(unlock.cost)] : 'Нет свободных мест') : null),
+    g.v26 && !houses.size ? el('p', { class: 'muted' }, g.v29
+      ? 'Выполни задание, чтобы открыть домик.' : 'Домики появляются за опыт сверх квоты.') : null,
+    opened ? el('div', { class: 'v25-unlocked' }, el('span', { role: 'status' }, 'Открылся домик '),
+      el('button', { class: 'btn small v25-unlock-result', onclick: () => pin(opened, opened.parent), ...hov(opened, opened.parent) },
+        el('span', { class: 'v25-unlock-art' }, portrait(opened)), nm(opened.id))) : null,
+    el('div', { class: 'cards big v25-shop-cards' },
+      [...ordered].map(id => {
+        const house = houses.get(id);
+        const stock = stocks.get(id);
+        const offer = stock ? g.houseOffer(stock) : null;
+        const card = offer ? itemCard(house, { cost: offer.cost, disabled: g.tickets < offer.cost,
+          onclick: () => { g.buyHouse(stock); ui.stageSig = ''; ui.rightSig = ''; },
+          footer: el('div', { class: 'v25-upgrade' }, `Ур. ${house.houseLevel} → ${house.houseLevel + 1} · ${fmt(house.mainValue)} → ${fmt(offer.nextValue)}`),
+          overlay: g.tickets < offer.cost ? 'Не хватает билетов' : ['Улучшить за ', tk(offer.cost)] })
+          : itemCard(house, { onclick: () => pin(house, house.parent), footer: el('div', { class: 'v25-upgrade' }, `Ур. ${house.houseLevel}`) });
+        return el('div', { class: 'v25-shop-entry' }, card, houseSaleButton(house));
+      })));
+}
+
 function shopPanel() {
   const g = game;
   const out = [];
   out.push(el('div', { class: 'stage-head' }, el('h2', {}, 'Магазин'),
     el('div', { class: 'row' }, el('span', { class: 'wallet', title: 'Билеты' }, tk(g.tickets)),
-      g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < g.rerollCost(), onclick: () => { g.reroll(); ui.stageSig = ''; } }, 'Обновить · ', tk(g.rerollCost())),
+      g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < g.rerollCost(), onclick: () => { g.reroll(); ui.stageSig = ''; } }, 'Обновить · ', tk(g.rerollCost())),
       el('button', { class: 'btn primary', disabled: g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
+  if (g.v29) return [...out, v25ShopPanel(g)];
   if (data.meta.engine?.mergeV22) {
     const pending = g.awakeningChoice;
     if(pending) {
@@ -3245,41 +3295,7 @@ function shopPanel() {
     const cityHead = game.city?.main ? el('div', { class: 'faint city-line' }, `★ ${game.cityName(game.city.main)} · ☆ ${game.cityName(game.city.second)} · закрыты: ${game.city.closed.map((k) => game.cityName(k)).join(', ')}`) : null;
     out.push(el('section', { class: 'shop-sec' }, el('h3', {}, game.pool ? `Персонажи · район «${game.poolName(game.pool)}»` : 'Персонажи'), cityHead, packs.length ? el('div', { class: 'packs' }, packs) : el('p', { class: 'empty' }, 'Паки разобраны — обновите магазин')));
   }
-  if (g.v25) {
-    const unlock = g.v25UnlockOffer();
-    const opened = unlock?.lastUnlocked;
-    const stocks = new Map(g.shopPackHouses.items.map(stock => [stock.id, stock]));
-    const houses = new Map(g.v25OpenHouses().map(house => [house.id, house]));
-    const ordered = new Set([...stocks.keys(), ...houses.keys()]);
-    const panel = el('section', { class: 'shop-sec v25-shop' },
-      el('div', { class: 'spread' }, el('h3', {}, g.v29 ? 'Домики' : 'Прокачка домиков'),
-        unlock ? el('button', { class: 'btn primary v25-unlock-button', disabled: !unlock.count || g.tickets < unlock.cost, onclick: revealV25House },
-          unlock.count ? ['Открыть домик · ', tk(unlock.cost)] : 'Нет свободных мест') : null),
-      g.v26 && !g.v29 && !houses.size ? el('p', { class: 'muted' }, 'Домики появляются за опыт сверх квоты.') : null,
-      opened ? el('div', { class: 'v25-unlocked' }, el('span', { role: 'status' }, 'Открылся домик '),
-        el('button', { class: 'btn small v25-unlock-result', onclick: () => pin(opened, opened.parent), ...hov(opened, opened.parent) },
-          el('span', { class: 'v25-unlock-art' }, portrait(opened)), nm(opened.id))) : null,
-      el('div', { class: 'cards big v25-shop-cards' },
-        [...ordered].map(id => {
-          const house = houses.get(id);
-          const stock = stocks.get(id);
-          const offer = stock ? g.houseOffer(stock) : null;
-          if (!house && offer) {
-            const disabled = !offer.slot || g.tickets < offer.cost;
-            return itemCard(stock, { cost: offer.cost, disabled,
-              onclick: () => { if (g.buyHouse(stock)) { ui.stageSig = ''; ui.rightSig = ''; } },
-              overlay: !offer.slot ? 'Нет места на поле' : disabled ? 'Не хватает билетов' : ['Купить за ', tk(offer.cost)] });
-          }
-          const card = offer ? itemCard(house, { cost: offer.cost, disabled: g.tickets < offer.cost,
-            onclick: () => { g.buyHouse(stock); ui.stageSig = ''; ui.rightSig = ''; },
-            footer: el('div', { class: 'v25-upgrade' }, `Ур. ${house.houseLevel} → ${house.houseLevel + 1} · ${fmt(house.mainValue)} → ${fmt(offer.nextValue)}`),
-            overlay: g.tickets < offer.cost ? 'Не хватает билетов' : ['Улучшить за ', tk(offer.cost)] })
-            : itemCard(house, { onclick: () => pin(house, house.parent), footer: el('div', { class: 'v25-upgrade' }, `Ур. ${house.houseLevel}`) });
-          return el('div', { class: 'v25-shop-entry' }, card, houseSaleButton(house));
-        })));
-    out.splice(g.v29 ? 1 : out.length, 0, panel);
-    return out;
-  }
+  if (g.v25) return [...out, v25ShopPanel(g)];
   out.push(el('section', { class: 'shop-sec' }, el('h3', {}, 'Здания'),
     el('div', { class: 'cards big' }, g.shopPackHouses.items.map((h) => {
       const { cost, installed, nextValue } = g.houseOffer(h);
