@@ -1,4 +1,4 @@
-import { gunAim } from './audience-aim.js?v=e6d5ea9e41';
+import { gunAim } from './audience-aim.js?v=f6f89b5103';
 // Lightweight renderer of the project's own glTF pistol, without a CDN/runtime dependency.
 const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const mul = (a, b) => Array.from({ length: 16 }, (_, i) => { const row = i % 4, col = Math.floor(i / 4); return a[row] * b[col * 4] + a[row + 4] * b[col * 4 + 1] + a[row + 8] * b[col * 4 + 2] + a[row + 12] * b[col * 4 + 3]; });
