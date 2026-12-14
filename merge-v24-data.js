@@ -1,11 +1,11 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=f8a0ee29bc';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=f8a0ee29bc';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=f8a0ee29bc';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=f8a0ee29bc';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=c9b78ebfe2';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=c9b78ebfe2';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=c9b78ebfe2';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=c9b78ebfe2';
 
 const v26Quotas = [
   170, 455, 735, 3060,
-  5000, 6000, 7800, 11500,
+  4500, 6000, 7800, 11500,
   14800, 19600, 25500, 35500,
   44500, 54000, 66500, 90000,
 ];
