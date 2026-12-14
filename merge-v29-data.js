@@ -1,6 +1,5 @@
 const spinsPerStage = 7;
-export const V29_DRAFT_SIZE = 5;
-export const V29_DRAFT_PICKS = 2;
+export const V29_DRAFT_PACKS = 5;
 
 const stageQuotas = [4600, 18500, 52000, 130000];
 const specialTickets = [7, 9, 11, 0];
@@ -28,11 +27,6 @@ export function configureV29Sprint(data) {
       return key;
     });
   }
-
-  sprint.draftPools = sprint.shops.map(id => [...new Set(data.shops[id].packsInShop.flatMap(id =>
-    data.packs[id].fillSources.flatMap(id => data.decks[id]?.settings ?? [])))].filter(id =>
-    data.items[id]?.type === 'Card' && !data.items[id].isBlocked && id !== 'c_start_chel_1'));
-  if (sprint.draftPools.some(pool => pool.length < V29_DRAFT_SIZE)) throw new Error('Merge v29 draft pool is too small.');
 }
 
 export function strengthenV29House([id, name, trigger, effect, rarity, options]) {

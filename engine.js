@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d3719c3773';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d3719c3773';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d3719c3773';
-import { V29_DRAFT_SIZE, V29_DRAFT_PICKS } from './merge-v29-data.js?v=d3719c3773';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=63827c55f1';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=63827c55f1';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=63827c55f1';
+import { V29_DRAFT_PACKS } from './merge-v29-data.js?v=63827c55f1';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1723,8 +1723,8 @@ export class Game {
     this.comboMultiplier = 1;
     this.v24 = data.meta.engine?.mergeV24 ? newV24State() : null;
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
-    this.v29 = data.meta.engine?.mergeV29 && this.data.sprints[opts.sprint || 'main_sprint']?.draftPools
-      ? { choices: [], picked: new Set(), roundComplete: false } : null;
+    this.v29 = data.meta.engine?.mergeV29 && (opts.sprint || 'main_sprint') === 'main_sprint'
+      ? { choices: [], roundComplete: false } : null;
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
@@ -2306,44 +2306,36 @@ export class Game {
   }
 
   offerV29Draft(roundComplete) {
-    const pool = this.sprint.draftPools[this.roundNumber];
-    const owned = this.ownedChelIds();
-    const partners = new Set();
-    for (const recipe of this.data.replaceItems) {
-      if (owned.has(recipe.itemToReplace)) for (const id of recipe.conditionItems) partners.add(id);
-      if (recipe.conditionItems.some(id => owned.has(id))) partners.add(recipe.itemToReplace);
-    }
-    const match = this.rng.pick(pool.filter(id => partners.has(id)));
-    const ids = match ? [match, ...pickN(pool.filter(id => id !== match), V29_DRAFT_SIZE - 1, this.rng)]
-      : pickN(pool, V29_DRAFT_SIZE, this.rng);
-    this.v29.choices = ids.map(id => {
-      const card = new Item(this, this.data.items[id]);
-      card.initializeMainValue(this.rng);
-      return card;
+    const shop = this.data.shops[this.sprint.shops[this.roundNumber]];
+    this.v29.choices = pickN(unique(shop.packsInShop), V29_DRAFT_PACKS, this.rng).map(id => {
+      const pack = new Pack(this, this.data.packs[id]);
+      pack.refill();
+      for (const card of pack.items) card.initializeMainValue(this.rng);
+      return pack;
     });
     this.v29.roundComplete = roundComplete;
     this.setState(STATE.Drafting);
   }
 
-  chooseV29Card(card) {
-    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(card) || this.v29.picked.has(card)) return false;
-    this.v29.picked.add(card);
-    this.initializeTagColored(card);
-    const deckItem = this.deckAdd(this.deckPacks, card);
+  chooseV29Pack(pack) {
+    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(pack)) return false;
+    const { roundComplete } = this.v29;
+    this.v29.choices = [];
+    this.v29.roundComplete = false;
     this.freshPackCards ??= new Map();
-    this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + 1);
-    this.onChelGained?.(card.id, 'pack');
-    this.roulette.log(`В колоду: «${this.name(card.id)}»`, 'phase');
-    if (this.v29.picked.size === V29_DRAFT_PICKS) {
-      const { roundComplete } = this.v29;
-      this.v29.choices = [];
-      this.v29.picked.clear();
-      this.v29.roundComplete = false;
-      if (roundComplete) this.completeRound(this.curRoundStat());
-      else {
-        this.prepareNextSpin();
-        this.ballUsed++;
-      }
+    for (const item of pack.items) {
+      const card = item.duplicate();
+      const count = pack.itemCount(item);
+      this.initializeTagColored(card);
+      const deckItem = this.deckAdd(this.deckPacks, card, count);
+      this.freshPackCards.set(deckItem, (this.freshPackCards.get(deckItem) ?? 0) + count);
+      this.onChelGained?.(card.id, 'pack');
+    }
+    this.roulette.log(`В колоду: пак «${this.name(pack.id)}»`, 'phase');
+    if (roundComplete) this.completeRound(this.curRoundStat());
+    else {
+      this.prepareNextSpin();
+      this.ballUsed++;
     }
     this.flush();
     return true;
@@ -2609,10 +2601,10 @@ export class Game {
   // Силуэт любого яруса (Силуэт+ и Силуэт++ — прокачка остановкой шара): заглушка, в колоду не уходит
   isSilhouette(id) { return this.upgradeRoot(id) === 'c_start_chel_1'; }
   // в колоду (deckPile): тот же персонаж с теми же деньгами — в стопку к такому же, иначе отдельно
-  deckAdd(deck, it) {
+  deckAdd(deck, it, count = 1) {
     const same = deck.items.find((x) => x.settings === it.settings && x.moneyValue === it.moneyValue && !!x.awakened === !!it.awakened);
-    if (same) deck.count.set(same, deck.count.get(same) + 1);
-    else deck.append(it, 1, false);
+    if (same) deck.count.set(same, deck.count.get(same) + count);
+    else deck.append(it, count, false);
     return same ?? it;
   }
   // невыстрелившие из очереди — обратно в колоду, из которой вынуты (deckPile)

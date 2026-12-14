@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d3719c3773';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=63827c55f1';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d3719c3773';
-import { playRun, botAct } from './bot.js?v=d3719c3773';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d3719c3773';
-import { PokerGame } from './poker-engine.js?v=d3719c3773';
-import { PokerV2Game } from './poker-v2-engine.js?v=d3719c3773';
-import { PokerPresentation } from './poker-presentation.js?v=d3719c3773';
-import { GptEffects } from './audience-effects.js?v=d3719c3773';
-import { MONEY_TIERS } from './audience-money.js?v=d3719c3773';
-import { poweredValue } from './poker-data.js?v=d3719c3773';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d3719c3773';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d3719c3773';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=d3719c3773';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=63827c55f1';
+import { playRun, botAct } from './bot.js?v=63827c55f1';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=63827c55f1';
+import { PokerGame } from './poker-engine.js?v=63827c55f1';
+import { PokerV2Game } from './poker-v2-engine.js?v=63827c55f1';
+import { PokerPresentation } from './poker-presentation.js?v=63827c55f1';
+import { GptEffects } from './audience-effects.js?v=63827c55f1';
+import { MONEY_TIERS } from './audience-money.js?v=63827c55f1';
+import { poweredValue } from './poker-data.js?v=63827c55f1';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=63827c55f1';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=63827c55f1';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=63827c55f1';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=d3719c3773');
+      const { mountAudience } = await import('./audience-app.js?v=63827c55f1');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2991,13 +2991,18 @@ function renderStage() {
   switch (g.state) {
     case STATE.Shopping: content = mustKill ? mustKillPanel() : shopPanel(); break;
     case STATE.Drafting:
-      content = [el('div', { class: 'stage-head' }, el('h2', {}, g.v29.picked.size ? 'Выберите ещё одного' : 'Выберите двух персонажей в колоду')),
-        el('div', { class: 'cards big pick v29-draft' }, g.v29.choices.map(card => {
-          const picked = g.v29.picked.has(card);
-          return itemCard(card, { showCombos: true, selected: picked, disabled: picked,
-            footer: picked ? el('span', { class: 'v29-picked' }, 'В колоде') : null,
-            onclick: () => { if (g.chooseV29Card(card)) { clearHover(); ui.stageSig = ''; ui.sideSig = ''; } } });
-        }))];
+      content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Выберите пак в колоду')),
+        el('div', { class: 'packs v29-draft' }, g.v29.choices.map(pack => el('button', {
+          class: 'pack', type: 'button',
+          onclick: () => { if (g.chooseV29Pack(pack)) { clearHover(); ui.stageSig = ''; ui.sideSig = ''; } },
+        }, el('span', { class: 'pack-name' }, prettyPack(pack.id)),
+        el('span', { class: 'pack-faces' }, pack.items.map(card => {
+          const count = pack.itemCount(card);
+          return el('span', { class: 'v29-draft-face', ...hov(card, null, { count }) },
+            spriteOf(card.settings) ? portrait(card) : null,
+            el('span', {}, nm(card.id), count > 1 ? ` ×${count}` : ''),
+            el('small', { class: 'pack-meta' }, `$${fmt(card.moneyValue)}`));
+        })))))];
       break;
     case STATE.RewardingArtefacts:
       content = [el('div', { class: 'stage-head' }, el('h2', {}, 'Награда за раунд'), el('button', { class: 'btn', onclick: () => { g.discardReward(); ui.stageSig = ''; } }, 'Пропустить')),
