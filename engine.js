@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=579aae9a2c';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=579aae9a2c';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=579aae9a2c';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES } from './merge-v29-data.js?v=579aae9a2c';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=54b879a20b';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=54b879a20b';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=54b879a20b';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES } from './merge-v29-data.js?v=54b879a20b';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1724,7 +1724,7 @@ export class Game {
     this.v24 = data.meta.engine?.mergeV24 ? newV24State() : null;
     this.v25 = data.meta.engine?.mergeV25 ? { houses: new Map(), lastUnlockRound: null } : null;
     this.v29 = data.meta.engine?.mergeV29 && (opts.sprint || 'main_sprint') === 'main_sprint'
-      ? { choices: [], roundComplete: false, spinMerges: 0, roundMerges: 0,
+      ? { choices: [], roundComplete: false, spinMerges: 0, roundMerges: 0, houseRewards: [],
           objectives: V29_HOUSE_OBJECTIVES.map(objective => ({ ...objective, house: null })) } : null;
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
@@ -1961,8 +1961,7 @@ export class Game {
   }
   recordCombo(item) {
     if (this.v29 && item.type === 'Card' && (this.state === STATE.Building || this.state === STATE.Running)) {
-      this.v29.spinMerges++;
-      this.v29.roundMerges++;
+      this.checkV29Objectives({ spinMerges: ++this.v29.spinMerges, roundMerges: ++this.v29.roundMerges });
     }
     if ((this.v24 || (this.originalComboRules && this.currentStage === 2)) && item.type === 'Card') {
       const value = this.v24 ? item.settings.comboValue : Math.round(item.settings.comboValue * 10) / 10;
@@ -2221,6 +2220,7 @@ export class Game {
 
   // --- физика (GameCycle._physics_process)
   step(realDelta, timeScale = 1) {
+    if (this.v29HouseReward) return;
     if (this.upgradeChoices.length) return; // ждём выбора варианта прокачки
     if (this.cityChoice) return; // Мерж v19: ждём выбора покровителей
     if (this.enemy && !this.enemy.spawned && this.state === STATE.Building) this.spawnEnemies();
@@ -2281,7 +2281,11 @@ export class Game {
       r.fx({ t: 'enemyPenalty', value: en.penalty });
       roundStat.enemyPenalty = en.penalty;
     }
-    if (this.v29) this.settleV29Objectives(r.moneyScore - (roundStat.balls.at(-1)?.score ?? roundStat.carry));
+    if (this.v29) {
+      const previousScore = roundStat.balls.at(-1)?.score ?? roundStat.carry;
+      this.checkV29Objectives({ spinIncome: r.moneyScore - previousScore });
+      this.v29.spinMerges = 0;
+    }
     roundStat.balls.push({ score: r.moneyScore });
     if (this.v24) this.comboMultiplier = 1;
     const quotaMet = r.moneyScore >= r.moneyQuota;
@@ -2325,7 +2329,7 @@ export class Game {
   }
 
   chooseV29Pack(pack) {
-    if (this.state !== STATE.Drafting || !this.v29?.choices.includes(pack)) return false;
+    if (this.v29HouseReward || this.state !== STATE.Drafting || !this.v29?.choices.includes(pack)) return false;
     const { roundComplete } = this.v29;
     this.v29.choices = [];
     this.v29.roundComplete = false;
@@ -2728,28 +2732,39 @@ export class Game {
     const lastUnlocked = this.v25.lastUnlockRound === this.roundNumber ? this.v25.lastUnlocked : null;
     return { count, cost: 6, lastUnlocked };
   }
-  settleV29Objectives(spinIncome) {
-    const progress = { spinMerges: this.v29.spinMerges, roundMerges: this.v29.roundMerges, spinIncome };
-    this.v29.spinMerges = 0;
+  checkV29Objectives(progress) {
     for (const objective of this.v29.objectives) {
-      if (objective.house || progress[objective.metric] < objective.target) continue;
+      const value = progress[objective.metric];
+      if (objective.house || value == null || value < objective.target) continue;
       const candidates = [...this.v25.houses.values()].filter(house => house.houseLocked && house.settings.rarity === objective.rarity);
       const owned = this.houseShopCharacters();
       const matching = candidates.filter(house => v24HouseFit(this, house.settings, owned));
       const pool = this.hasArtefact('a_v24_curate') && matching.length ? matching : [...candidates, ...matching];
       const house = this.rng.pick(pool);
-      const slot = house && this.v29HouseSlot(house);
-      if (!slot) continue;
+      if (!house) continue;
       objective.house = house;
       objective.completedRound = this.roundNumber + 1;
-      house.houseLocked = false;
-      slot.setMainItem(house);
-      this.roulette.fx({ t: 'v25HousePulse', coord: slot.coord });
-      this.roulette.log(`Задание выполнено. Открыт домик «${this.name(house.id)}»`, 'phase');
+      this.v29.houseRewards.push(house);
+      this.roulette.log(`Задание выполнено. Получен домик «${this.name(house.id)}»`, 'phase');
     }
   }
+  get v29HouseReward() { return this.v29?.houseRewards[0]; }
+  canPlaceV29House(cell) {
+    return !!this.v29HouseReward && !!cell && !cell.onRoad && !cell.mainItem && !cell.bonus
+      && this.roulette.cells.get(cell.coord) === cell;
+  }
+  placeV29House(cell) {
+    if (!this.canPlaceV29House(cell)) return false;
+    const house = this.v29.houseRewards.shift();
+    house.houseLocked = false;
+    cell.setMainItem(house);
+    this.roulette.fx({ t: 'v25HousePulse', coord: cell.coord });
+    this.roulette.log(`Домик «${this.name(house.id)}» поставлен`, 'place');
+    this.flush();
+    return true;
+  }
   v29HouseSlot(house) {
-    const slots = this.v25FreeHouseSlots();
+    const slots = this.v25FreeHouseSlots().filter(cell => this.canPlaceV29House(cell));
     const local = house.settings.mechanics.filter(m => [m.activator_place, m.target_place, m.bonus_target_place, m.condition_place]
       .some(place => ['Near', 'SameSide', 'OppositeSide', 'OppositeCell'].includes(place)));
     if (!local.length) return slots[0];
@@ -2923,7 +2938,7 @@ export class Game {
 
   // --- переходы
   stateBuildingToRunning() {
-    if (this.state !== STATE.Building || !this.allowedToRun) return false;
+    if (this.v29HouseReward || this.state !== STATE.Building || !this.allowedToRun) return false;
     this.spinSerial++;
     if (this.v26) {
       this.v26.spinMoney = 0;
@@ -3241,7 +3256,7 @@ export class Game {
   }
 
   canShootCell(cell) {
-    if (cell.mainItem?.settings.isBlocked || cell.mainItem?.settings.v25House) return false;
+    if (this.v29HouseReward || cell.mainItem?.settings.isBlocked || cell.mainItem?.settings.v25House) return false;
     if (this.canLoadEmptyShot() && !this.v25RoadCharacter(cell)) return false;
     if (!this.tutorial || this.fieldUnlock >= 2 || !cell.onRoad) return true;
     const x = KX(cell.coord), y = KY(cell.coord);

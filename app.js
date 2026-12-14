@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=579aae9a2c';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=54b879a20b';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=579aae9a2c';
-import { playRun, botAct } from './bot.js?v=579aae9a2c';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=579aae9a2c';
-import { PokerGame } from './poker-engine.js?v=579aae9a2c';
-import { PokerV2Game } from './poker-v2-engine.js?v=579aae9a2c';
-import { PokerPresentation } from './poker-presentation.js?v=579aae9a2c';
-import { GptEffects } from './audience-effects.js?v=579aae9a2c';
-import { MONEY_TIERS } from './audience-money.js?v=579aae9a2c';
-import { poweredValue } from './poker-data.js?v=579aae9a2c';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=579aae9a2c';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=579aae9a2c';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=579aae9a2c';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=54b879a20b';
+import { playRun, botAct } from './bot.js?v=54b879a20b';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=54b879a20b';
+import { PokerGame } from './poker-engine.js?v=54b879a20b';
+import { PokerV2Game } from './poker-v2-engine.js?v=54b879a20b';
+import { PokerPresentation } from './poker-presentation.js?v=54b879a20b';
+import { GptEffects } from './audience-effects.js?v=54b879a20b';
+import { MONEY_TIERS } from './audience-money.js?v=54b879a20b';
+import { poweredValue } from './poker-data.js?v=54b879a20b';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=54b879a20b';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=54b879a20b';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=54b879a20b';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -353,7 +353,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=579aae9a2c');
+      const { mountAudience } = await import('./audience-app.js?v=54b879a20b');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -375,8 +375,8 @@ window.pod = {
   get game() { return game; }, get data() { return data; },
   // шаг без анимации (вкладка в фоне не получает кадров): секунды игры, бот — если включён
   // играть ботом, пока не выполнится условие (проверка на каждом шаге), например pod.until(() => pod.game.state === 'Shopping')
-  until(cond, seconds = 600) { for (let i = 0; i < seconds / PHYSICS_DT && !cond(); i++) { game.step(PHYSICS_DT, 4); if (!cond() && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice)) botAct(game); } render(); return game.state; },
-  run(seconds = 1, bot = false) { for (let i = 0; i < seconds / PHYSICS_DT; i++) { game.step(PHYSICS_DT, 4); if (bot && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice)) botAct(game); } render(); return game.state; },
+  until(cond, seconds = 600) { for (let i = 0; i < seconds / PHYSICS_DT && !cond(); i++) { game.step(PHYSICS_DT, 4); if (!cond() && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward)) botAct(game); } render(); return game.state; },
+  run(seconds = 1, bot = false) { for (let i = 0; i < seconds / PHYSICS_DT; i++) { game.step(PHYSICS_DT, 4); if (bot && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward)) botAct(game); } render(); return game.state; },
 };
 function newGame(seed) {
   if (roundBoard.open) roundBoard.close();
@@ -465,7 +465,7 @@ function buildTopbar() {
     setV26HouseChoiceCollapsed(true);
   };
   window.addEventListener('keydown', (e) => {
-    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .v29-draft')) return;
+    if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .v29-draft, .v29-reward-slot')) return;
     if (e.code === 'Space' && !e.target.closest?.('.round-name')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
@@ -731,6 +731,13 @@ function onCellClick(cell, e) {
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
+  if (g.v29HouseReward) {
+    if (visibleV29HouseReward() && g.placeV29House(cell)) {
+      pin(null);
+      clearHover();
+    }
+    return;
+  }
   if (cell.mainItem?.settings.v25House) { pin(cell.mainItem, cell); return; }
   if (g.state === STATE.Building && ui.hand && !cell.onRoad) {
     g.placeHouse(ui.hand, cell);
@@ -900,6 +907,7 @@ function flyAbsorption(effect) {
 }
 
 function mainAction() {
+  if (game.v29HouseReward) return;
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || v26Settling() || ui.shotMerge || mergeCopiesPending || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) return;
   const g = game;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
@@ -934,7 +942,7 @@ function frame(now) {
     if (ui.bot && !ui.v25Reveal) {
       ui.botCooldown -= PHYSICS_DT;
       const running = game.state === STATE.Running;
-      if (running && !game.upgradeChoice ? game.roulette.isRunnersAnyRunning() : ui.botCooldown <= 0) {
+      if (running && !game.upgradeChoice && !game.v29HouseReward ? game.roulette.isRunnersAnyRunning() : ui.botCooldown <= 0) {
         botAct(game);
         if (!running) ui.botCooldown = 0.35;
       }
@@ -998,6 +1006,10 @@ function renderBeams() {
 function linkSource() {
   // в магазине и при выборе артефакта стрелок нет
   if (!data.meta.engine?.mechLinks || [STATE.Shopping, STATE.RewardingArtefacts].includes(game.state)) return null;
+  const reward = visibleV29HouseReward();
+  if (reward && game.canPlaceV29House(ui.hoverCell)) {
+    return { s: reward.settings, coord: ui.hoverCell.coord, placement: reward.settings };
+  }
   if ((ui.pinned ?? ui.hoverCell?.mainItem ?? ui.hover)?.houseLocked) return null;
   if (game.poker) return pokerLinkSource(game, ui);
   const onFieldCell = (it) => (it instanceof Item && it.parent?.coord != null && it.parent.mainItem === it ? it.parent : null);
@@ -1024,7 +1036,7 @@ function linkSource() {
 function renderLinks() {
   let svg = document.getElementById('mechlinks');
   const src = linkSource();
-  const links = src ? mechLinks(game, src.s.mechanics.filter((m) => !isLatent(m) || src.it?.hasTag(m.activator_tag)), src.coord, src.coord != null ? src.it : null) : null;
+  const links = src ? mechLinks(game, src.s.mechanics.filter((m) => !isLatent(m) || src.it?.hasTag(m.activator_tag)), src.coord, src.coord != null ? src.it : null, src.placement) : null;
   if(links&&game.pokerAuras&&['range','shield'].includes(src.s.pokerAura)) {
     links.targets=unique([...links.targets,...(game.bonusCellList||[]).filter(c=>bonusDef(c)?.pos===(src.s.pokerAura==='range')).map(c=>c.coord)]);
   }
@@ -1137,7 +1149,7 @@ function render() {
   renderHoverCard();
   pokerPresentation?.sync();
   const board = document.getElementById('board');
-  board.classList.toggle('shooting', game.state === STATE.Building && !v26SpinPending() && !v26IntroPending() && ui.gun && !ui.hand && (!game.poker || game.poker.phase === 'shoot'));
+  board.classList.toggle('shooting', game.state === STATE.Building && !game.v29HouseReward && !v26SpinPending() && !v26IntroPending() && ui.gun && !ui.hand && (!game.poker || game.poker.phase === 'shoot'));
   board.classList.toggle('placing', game.state === STATE.Building && !!ui.hand);
 }
 
@@ -1326,6 +1338,7 @@ function renderCells() {
   const wanted = wantedMap();
   const fakes = fakeCombos();
   const placingHand = game.state === STATE.Building && ui.hand && isMerge() ? ui.hand : null;
+  const reward = visibleV29HouseReward();
   const auraKey=game.pokerAuras?[...game.pokerAuras()].sort().join(','):'';
   for (const cell of game.roulette.cells.values()) {
     const d = ui.cells.get(cell.coord);
@@ -1336,6 +1349,7 @@ function renderCells() {
     const combo = gain ?? (aim === cell ? hint?.find(result => result.at === cell.coord) : null);
     const multiplier = game.v25 && combo && !combo.upgrade ? comboBonus(combo.to) : 0;
     const covered = houseCovered(it);
+    const rewardSlot = reward && game.canPlaceV29House(cell);
     // прицел: насколько $ у клетки станет больше или меньше, когда этого персонажа заменит следующий из очереди
     const swap = swapDelta(cell);
     const mark = wanted?.get(cell) || null;
@@ -1357,7 +1371,7 @@ function renderCells() {
       (revealSite || ui.v26Settlement?.revealedEarned === game.v26.earned);
     const airborne = d.absorbing ? [...d.absorbing].reduce((sum, effect) => effect.targetUid === it?.uid ? sum + effect.amount : sum, 0) : 0;
     const moneyShown = it ? payout ?? Math.trunc(it.moneyValue + extraIncome - airborne) : null;
-    const sig = [goal&&`${goal.label}:${goal.progress}`,moneyShown,auraKey,cell.bonus, cell.bonusTag, cell.bonus && game.roulette.runners[0]?.runDirection, zones.map((b) => b.bonus).join(), fake, forecast?.money, fitSlot, idle, skilled, spot, it?.uid, !!it?.awakened, it?.awakeningLevel, it?.houseLevel, covered, it?.id, colorOf(cell), it?.heat, it?.heatLimit, cell.mainValue, it === pinned, hint ? hint.map((x) => x.to).join() : '', gain ? `${gain.to}:${gain.gain}` : '', multiplier, swap ?? '', mark ?? '', paired, nextHouse, revealSite, highlightedSite].join('|');
+    const sig = [goal&&`${goal.label}:${goal.progress}`,moneyShown,auraKey,cell.bonus, cell.bonusTag, cell.bonus && game.roulette.runners[0]?.runDirection, zones.map((b) => b.bonus).join(), fake, forecast?.money, fitSlot, idle, skilled, spot, it?.uid, !!it?.awakened, it?.awakeningLevel, it?.houseLevel, covered, it?.id, colorOf(cell), it?.heat, it?.heatLimit, cell.mainValue, it === pinned, hint ? hint.map((x) => x.to).join() : '', gain ? `${gain.to}:${gain.gain}` : '', multiplier, swap ?? '', mark ?? '', paired, nextHouse, revealSite, highlightedSite, rewardSlot ? reward.uid : null].join('|');
     if (d.sig === sig) continue;
     const prevMoney = d.money;
     d.sig = sig;
@@ -1374,6 +1388,7 @@ function renderCells() {
     d.el.classList.toggle('v26-house-slot', nextHouse);
     d.el.classList.toggle('v26-site-reveal', revealSite);
     d.el.classList.toggle('v26-site-highlight', highlightedSite);
+    d.el.classList.toggle('v29-reward-slot', !!rewardSlot);
     d.el.inert = covered;
     d.el.classList.toggle('spot', spot);
     d.el.classList.toggle('paired', !!paired && !hint);
@@ -1450,6 +1465,9 @@ function renderCells() {
       if(!goal)kids.push(el('span', { class: 'bonus-range', title: `Действует на ${bonus.range} кл. вперёд по ходу шара` }, `»${bonus.range}`));
       if (cell.bonusTag && tagIcon(cell.bonusTag)) kids.push(el('img', { class: 'bonus-tag', src: tagIcon(cell.bonusTag), alt: BONUS_TAGS[cell.bonusTag] || cell.bonusTag }));
       d.el.setAttribute('aria-label', `Бонусная клетка «${bonus.name}»: ${bonusText(cell)}`);
+    } else if (rewardSlot) {
+      kids.push(el('span', { class: 'v26-slot-icon', 'aria-hidden': 'true' }, '⌂'));
+      d.el.setAttribute('aria-label', `Поставить домик «${nm(reward.id)}» сюда`);
     } else if (nextHouse) {
       kids.push(el('span', { class: 'v26-slot-icon', 'aria-hidden': 'true' }, '⌂'));
       d.el.setAttribute('aria-label', 'Место следующего домика');
@@ -1829,6 +1847,10 @@ function flyV24Combo(e) {
 function v26SpinPending() {
   const payout = game.v26?.spinPayout;
   return !!payout && ui.v26PaidSpin !== payout;
+}
+
+function visibleV29HouseReward() {
+  return !v26SpinPending() && !v26IntroPending() && !mergeCopiesPending && !ui.shotMerge ? game.v29HouseReward : null;
 }
 
 const spinMoneyText = value => `${value < 0 ? '−' : ''}$${big(Math.abs(value))}`;
@@ -2212,13 +2234,14 @@ function renderScreen() {
   const g = game;
   const r = g.roulette;
   const pendingSpin = v26SpinPending() ? g.v26.spinPayout : null;
+  const houseReward = visibleV29HouseReward();
   const spinAmount = pendingSpin?.base ?? g.v26?.spinMoney;
   const run = r.runners[0];
   const line = g.reactionLine && g.clock - g.reactionLine.at < 4 ? g.reactionLine : null;
   const banner = ui.bonusBanner && ui.bonusBanner.until > performance.now() ? ui.bonusBanner : null;
   const settlementPhase = ui.v26Settlement?.phase;
   const settlementView = ['celebrate', 'refill', 'transfer', 'impact'].includes(settlementPhase) ? 'payment' : settlementPhase;
-  const sig = [banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin].join('|');
+  const sig = [banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin, houseReward?.uid].join('|');
   if (sig === ui.screenSig || (pendingSpin && ui.v26SpinFlight === pendingSpin)) {
     if (!pendingSpin && g.state === STATE.Running && g.v26) {
       const money = document.getElementById('v26-spin-money');
@@ -2229,6 +2252,15 @@ function renderScreen() {
   }
   ui.screenSig = sig;
   const screen = document.getElementById('screen');
+  if (houseReward) {
+    screen.replaceChildren(el('section', { class: 'v29-house-placement' },
+      el('strong', { role: 'status' }, nm(houseReward.id)),
+      portrait(houseReward),
+      el('div', { class: 'desc', html: renderDesc(houseReward, null, { previewHouse: true }) }),
+      el('b', {}, 'Выберите свободный слот')));
+    document.querySelector('.v29-reward-slot')?.focus({ preventScroll: true });
+    return;
+  }
   const spinMoney = () => el('div', { class: `v26-spin-bank${pendingSpin?.clutch ? ' clutch' : ''}` },
     el('span', { class: 'v26-spin-label' }, 'За крутку'),
     el('strong', { id: 'v26-spin-money', class: spinAmount < 0 ? 'negative' : '', role: pendingSpin ? 'status' : null },
@@ -2860,7 +2892,7 @@ function renderRight() {
   const g = game;
   const openHouses = g.v25 ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
   const sig = [g.state, ui.hand?.uid, g.handDeck.items.map((i) => `${i.uid}:${g.handDeck.count.get(i)}`).join(), g.tickets, g.data.meta.engine.poker?.version===2 ? g.poker.serial : ''].join('|');
-  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.v29?.roundMerges ?? ''}`;
+  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.v29?.roundMerges ?? ''}|${g.v29HouseReward?.id ?? ''}`;
   if (key === ui.rightSig) {
     if (g.v26 && !g.v29) paintExperienceJar(document.querySelector('#right .v26-house-xp'), visibleHouseXp(g), g.houseExperienceTarget());
     return;
@@ -2986,7 +3018,7 @@ function revealV25House() {
 
 async function openV29Pack(pack) {
   const owner = game, fx = mergeEffects;
-  if (ui.v29PackOpening || owner.state !== STATE.Drafting || !owner.v29.choices.includes(pack)) return;
+  if (ui.v29PackOpening || owner.v29HouseReward || owner.state !== STATE.Drafting || !owner.v29.choices.includes(pack)) return;
   clearHover();
   let opening;
   try {
@@ -3062,7 +3094,7 @@ async function animateV29Pack(pack, opening, fx) {
 function renderStage() {
   const g = game;
   const box = document.getElementById('stage');
-  const on = !ui.v25Reveal && !ui.v29PackOpening && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
+  const on = !ui.v25Reveal && !ui.v29PackOpening && !g.v29HouseReward && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
   if (!on) { if (!box.hidden) { box.hidden = true; ui.stageSig = ''; } return; }
   const sig = [g.state, g.roundNumber, g.tickets, g.requiredToKill, g.deletionCost, g.shopPackHouses.items.map((i) => i.uid).join(), g.shopPacks.map((p) => p.id).join(), g.shopPack.items.map((i) => i.uid).join(), g.shopPack.itemsTaken,
     g.roundRewardPack.items.length, g.deckPacks.items.map((i) => `${i.uid}:${g.deckPacks.count.get(i)}`).join(), g.handDeck.total(), ui.hand?.uid, g.slot?.total, ui.slotDone, ui.slotBusy, ui.slotFlash?.at, ui.stageCollapsed, !!g.awakeningChoice, g.shopAwakenings,

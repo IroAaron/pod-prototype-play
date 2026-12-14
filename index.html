@@ -998,6 +998,12 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   font-size: calc(12px * var(--ui)); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .v29-draft .pack-preview-portrait { margin-bottom: calc(8px * var(--ui)); }
 .v29-draft .pack-preview-portrait img { display: block; }
+.v29-house-placement { grid-row:1 / -1; display:grid; justify-items:center; align-content:safe center; gap:5px; text-align:center; overflow:auto; }
+.v29-house-placement > img { width:clamp(36px, 9vw, 78px); aspect-ratio:1; object-fit:contain; }
+.v29-house-placement > strong { color:var(--bulb); font:800 clamp(12px, 2.4vw, 20px)/1.15 var(--display); }
+.v29-house-placement > .desc { font-size:clamp(10px, 1.8vw, 14px); }
+.cell.slot.v29-reward-slot .tile { display:grid; place-items:center; background:#483923; box-shadow:inset 0 0 0 2px var(--bulb); }
+.cell.slot.v29-reward-slot:hover .tile, .cell.slot.v29-reward-slot:focus-visible .tile { background:#795722; box-shadow:inset 0 0 0 2px #fff3bb, 0 0 16px #ffc94a88; }
 .v29-pack-opening { inset: 0; display: grid; place-items: center; background-color: #0805128c; transition: background-color .2s ease; }
 .v29-pack-opening.delivering { background-color: #08051226; }
 .v29-pack-wrapper { position: relative; width: clamp(130px, 30vw, 190px); aspect-ratio: 3 / 4; }
@@ -1352,4 +1358,4 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
   </div>
 </div>
 
-<script type="module" src="app.js?v=579aae9a2c"></script>
+<script type="module" src="app.js?v=54b879a20b"></script>

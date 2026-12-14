@@ -1,11 +1,11 @@
-import { v24HouseValue } from './merge-v24-engine.js?v=579aae9a2c';
+import { v24HouseValue } from './merge-v24-engine.js?v=54b879a20b';
 // Простой бот для массовой симуляции забегов. Играет «разумно-жадно», чтобы сравнивать варианты данных между собой,
 // а не чтобы играть идеально: стреляет в самых слабых персонажей, ставит домики к самым дорогим,
 // жмёт кнопку, когда шар по расчёту встанет на лучшего персонажа, в магазине берёт персонажей с большим $.
-import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=579aae9a2c';
-import { PokerGame } from './poker-engine.js?v=579aae9a2c';
-import { PokerV2Game } from './poker-v2-engine.js?v=579aae9a2c';
-import { pokerV2BotAct } from './poker-v2-bot.js?v=579aae9a2c';
+import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=54b879a20b';
+import { PokerGame } from './poker-engine.js?v=54b879a20b';
+import { PokerV2Game } from './poker-v2-engine.js?v=54b879a20b';
+import { pokerV2BotAct } from './poker-v2-bot.js?v=54b879a20b';
 
 const START_ID = 'c_start_chel_1';
 
@@ -66,6 +66,10 @@ function buyBotHouses(game) {
 
 export function botAct(game) {
   const r = game.roulette;
+  if (game.v29HouseReward) {
+    game.placeV29House(game.v29HouseSlot(game.v29HouseReward));
+    return;
+  }
   if (game.awakeningChoice) {
     const score = it => {
       const a=it.settings.awakeningAbility;
@@ -538,7 +542,7 @@ export function playRun(data, opts = {}) {
   while (![STATE.Defeat, STATE.Victory].includes(game.state) && steps++ < maxSteps) {
     game.step(PHYSICS_DT, opts.timeScale ?? 4);
     if (game.state !== prevState) { scan(); prevState = game.state; }
-    if (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice) botAct(game);
+    if (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward) botAct(game);
   }
   scan();
   const rounds = game.stats.perRound.filter(Boolean);
