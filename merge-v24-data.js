@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=c87c8585b8';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=c87c8585b8';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=c87c8585b8';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=c87c8585b8';
-import { strengthenV29House } from './merge-v29-data.js?v=c87c8585b8';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=ff44477098';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=ff44477098';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=ff44477098';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=ff44477098';
+import { strengthenV29House } from './merge-v29-data.js?v=ff44477098';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -89,6 +89,10 @@ export function mergeV24Bundle(data) {
   data.mergeV21.houseIds = [];
   data.mergeV21.directHouses = false;
   data.replaceItems = data.replaceItems.filter(r => ![r.itemToReplace, r.replacementItem, ...r.conditionItems].some(id => removed.has(id)));
+  if (isV26) {
+    data.items.c_chel_bonus_self_for_appear_show_business_near_1.moneyValue = 18;
+    data.items.c_chel_bonus_chel_opposite_side_for_activation_chief_or_cook_1.moneyValue = 18;
+  }
   for (const id of new Set(data.replaceItems.map(recipe => recipe.replacementItem))) {
     const result = data.items[id];
     if (!(result.comboValue > 0)) result.comboValue = 0.1;
