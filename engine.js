@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=f6f89b5103';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=f6f89b5103';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=f6f89b5103';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=f6f89b5103';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c2ce03042c';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c2ce03042c';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c2ce03042c';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c2ce03042c';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1993,7 +1993,8 @@ export class Game {
       this.deckPacks.append(copy, 1, false);
       this.roulette.fx({ t: 'mergeStopCopy', coord: cell.coord, id, money: copy.moneyValue });
       this.onChelGained?.(id, 'stop');
-      this.roulette.log(`Остановка: базовый «${this.name(id)}» ($${copy.moneyValue}) добавлен в колоду`, 'buff');
+      const destination = this.data.meta.variant === 'merge_v26' ? 'в зал' : 'в колоду';
+      this.roulette.log(`Остановка: базовый «${this.name(id)}» ($${copy.moneyValue}) добавлен ${destination}`, 'buff');
     }
     if (!this.hasArtefact('a_v21_merge_choice')) return;
     const ids = unique(this.data.replaceItems.filter(r => r.itemToReplace === id).map(r => r.replacementItem));
@@ -3822,7 +3823,8 @@ export class Game {
     if (item.deck === this.deckPacks && this.deckPacks.items.includes(item)) {
       if (this.deckPacks.total() <= 3) return false;
       this.deckPacks.erase(item, 1);
-      r.log(`«${this.name(item.id)}» удалён из колоды`, 'kill');
+      const source = this.data.meta.variant === 'merge_v26' ? 'из зала' : 'из колоды';
+      r.log(`«${this.name(item.id)}» удалён ${source}`, 'kill');
       this.refillField();
       return true;
     }

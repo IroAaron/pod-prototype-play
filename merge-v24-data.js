@@ -1,14 +1,14 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=f6f89b5103';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=f6f89b5103';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=f6f89b5103';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=f6f89b5103';
-import { strengthenV29House } from './merge-v29-data.js?v=f6f89b5103';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=c2ce03042c';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=c2ce03042c';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=c2ce03042c';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=c2ce03042c';
+import { strengthenV29House } from './merge-v29-data.js?v=c2ce03042c';
 
 const v26Quotas = [
   170, 455, 735, 3060,
   4500, 5650, 8150, 12000,
-  16500, 25200, 30000, 40200,
-  50000, 62500, 79000, 107000,
+  18200, 27800, 34500, 45500,
+  59000, 75000, 93000, 125000,
 ];
 
 const v26RecipeBonuses = new Map([[0.1, 0.2], [0.2, 0.3], [0.3, 0.5]]);
@@ -44,6 +44,12 @@ const artifacts = [
 const compoundArtifactText = {
   streak: 'Чел зарабатывает на $1 больше за каждого соседа в непрерывной цепочке своего цвета.',
   combo: '[color=#FFC94A]Завершение круга:[/color] +1 к комбо.',
+};
+const v26ArtifactText = {
+  pile: 'Застреленные челы возвращаются в зал',
+  absorb: 'Если чела на поле заменил такой же, он присваивает себе $ старого',
+  color: 'Завершение круга: срабатывают все челы случайного цвета',
+  hold: 'Невыстреленные челы возвращаются в зал только при завершении раунда',
 };
 
 export function mergeV24Bundle(data) {
@@ -160,10 +166,12 @@ export function mergeV24Bundle(data) {
   }
   for (const [key, name, text, icon] of artifacts) {
     if ((v26Balance && key === 'distance') || (mergeV29 && ['ammo', 'spin'].includes(key))) continue;
+    if (isV26 && ['streak', 'curate'].includes(key)) continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;
-    data.text.descs[id + '_desc'] = (compoundCombo ? compoundArtifactText[key] : null)
+    data.text.descs[id + '_desc'] = (isV26 ? v26ArtifactText[key] : null)
+      ?? (compoundCombo ? compoundArtifactText[key] : null)
       ?? (mergeV29 && key === 'curate' ? 'За задания в первую очередь выпадают домики под челов с поля и из колоды.'
         : fixedBoard && key === 'curate' ? 'В витрине приоритет у открытого домика под челов с поля и из зала.' : text);
     data.decks.artefact_deck_v21.settings.push(id);

@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f6f89b5103';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=c2ce03042c';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=f6f89b5103';
-import { playRun, botAct } from './bot.js?v=f6f89b5103';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f6f89b5103';
-import { PokerGame } from './poker-engine.js?v=f6f89b5103';
-import { PokerV2Game } from './poker-v2-engine.js?v=f6f89b5103';
-import { PokerPresentation } from './poker-presentation.js?v=f6f89b5103';
-import { GptEffects } from './audience-effects.js?v=f6f89b5103';
-import { MONEY_TIERS } from './audience-money.js?v=f6f89b5103';
-import { poweredValue } from './poker-data.js?v=f6f89b5103';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f6f89b5103';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f6f89b5103';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=f6f89b5103';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=c2ce03042c';
+import { playRun, botAct } from './bot.js?v=c2ce03042c';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=c2ce03042c';
+import { PokerGame } from './poker-engine.js?v=c2ce03042c';
+import { PokerV2Game } from './poker-v2-engine.js?v=c2ce03042c';
+import { PokerPresentation } from './poker-presentation.js?v=c2ce03042c';
+import { GptEffects } from './audience-effects.js?v=c2ce03042c';
+import { MONEY_TIERS } from './audience-money.js?v=c2ce03042c';
+import { poweredValue } from './poker-data.js?v=c2ce03042c';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=c2ce03042c';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=c2ce03042c';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=c2ce03042c';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -160,6 +160,9 @@ const tagName = tag => ({
 const TICKET_RES = 'res://roulette_interface/Icons_tags/ui_icon_ticket.svg';
 function tk(n) { const src = asset(TICKET_RES); return el('span', { class: 'tk' }, String(n), src ? el('img', { src, alt: 'билетов' }) : ' бил.'); }
 const nm = (id) => data.text.names[id] || id;
+const deckNames = { title: 'Колода', own: 'Ваша колода', round: 'Колода раунда', in: 'в колоде', from: 'из колоды', to: 'в колоду', empty: 'Колода пуста' };
+const hallNames = { title: 'Зал', own: 'Ваш зал', round: 'Зал раунда', in: 'в зале', from: 'из зала', to: 'в зал', empty: 'Зал пуст' };
+const deckLabels = () => data.meta.variant === 'merge_v26' ? hallNames : deckNames;
 const colorOf = (o) => o?.tagColored?.id || null;
 const cssColor = (id) => COLOR_CSS[id] || 'var(--gray)';
 function level(id) { const n = nm(id); const m = n.match(/\+{1,2}$/); return m ? m[0] : ''; }
@@ -238,7 +241,7 @@ function descImg(res, src, s) {
   }
   const own = where ? ` own-d ${where}` : '';
   const frame = (s.directHouse || s.v24House) && data.meta.engine?.mergeV23 ? ' house-character-frame' : '';
-  const title = name + (where ? ` — ${where === 'have-field' ? 'есть на поле' : where === 'have-combo' ? 'комбо' : 'есть в колоде'}` : '');
+  const title = name + (where ? ` — ${where === 'have-field' ? 'есть на поле' : where === 'have-combo' ? 'комбо' : `есть ${deckLabels().in}`}` : '');
   return name || own || frame ? `<span class="dn${own}${frame}" data-name="${name}" title="${title}">${img}</span>` : img;
 }
 function renderDesc(obj, text = null, { previewHouse = false } = {}) {
@@ -353,7 +356,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=f6f89b5103');
+      const { mountAudience } = await import('./audience-app.js?v=c2ce03042c');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -567,7 +570,7 @@ function discoverChel(id, how) {
   set.add(root);
   colSave();
   colMarkNew(root);
-  toast(root, 'Новый персонаж: ', how === 'pack' ? 'Взят в колоду — теперь он есть в «Коллекции»' : how === 'slot' ? 'Выпал в слот-машине — теперь он есть в «Коллекции»' : 'Собран комбинацией — теперь он есть в «Коллекции»');
+  toast(root, 'Новый персонаж: ', how === 'pack' ? `Взят ${deckLabels().to} — теперь он есть в «Коллекции»` : how === 'slot' ? 'Выпал в слот-машине — теперь он есть в «Коллекции»' : 'Собран комбинацией — теперь он есть в «Коллекции»');
   if (!document.getElementById('collection').hidden) renderCollection();
 }
 function toast(id, title, sub) {
@@ -587,7 +590,7 @@ function colTip(card, fam) {
   if (!card) return;
   const set = colSet();
   const tip = el('div', { class: 'col-tip', role: 'tooltip' }, !colSeen(fam, set)
-    ? el('div', {}, el('div', { class: 't' }, '???'), el('div', { class: 'lock' }, 'Ещё не встречался. Откроется, когда персонаж попадёт в колоду или выйдет на трек.'))
+    ? el('div', {}, el('div', { class: 't' }, '???'), el('div', { class: 'lock' }, `Ещё не встречался. Откроется, когда персонаж попадёт ${deckLabels().to} или выйдет на трек.`))
     // описание видно у открытых ярусов и у следующего за последним открытым: встречен базовый — видно «+», открыт «+» — «++»
     : fam.tiers.map((tid, k) => set.has(tid)
     ? el('div', {}, el('div', { class: 't' }, nm(tid)), colTierDesc(fam, k, 'desc'))
@@ -2103,7 +2106,7 @@ async function playV26SpecialDeal(overlay, fx, lineup, hand) {
   const incoming = compact ? hand.map(it => el('span', { class: 'qb queue-incoming' }, portrait(it))) : queue;
   for (const slot of incoming) slot.classList.add('queue-incoming');
   if (compact) {
-    deck = el('span', { class: 'v26-intro-receiver' }, 'Колода раунда');
+    deck = el('span', { class: 'v26-intro-receiver' }, deckLabels().round);
     overlay.append(el('div', { class: 'v26-intro-stops' }, deck,
       incoming.length ? el('div', { class: 'v26-intro-hand' }, el('span', {}, 'Очередь'), el('div', { class: 'row' }, incoming)) : null));
   }
@@ -2421,7 +2424,7 @@ function renderScreen() {
       // правило queueLayout (Мерж v13, v14): очередь — слева вместо патронов, по центру — подсказка того, кем стреляем
       if (data.meta.engine?.queueLayout) mid.append(next ? el('div', { class: 'center-card' }, el('div', { class: 'label' }, 'Стреляем'), ...hoverCardContent(next, null, { queue: 1 }).filter(Boolean))
         : g.canLoadEmptyShot() ? el('div', { class: 'empty-shots' }, el('b', {}, 'Пустой патрон'), el('div', {}, 'Выстрели в персонажа, чтобы взять его в очередь.'))
-        : g.emptyShots && !g.allowedToRun ? el('div', { class: 'empty-shots' }, el('b', {}, 'Колода пуста'), el('div', {}, `Все выстрелы обязательны (${g.bullets}). Стреляйте только в персонажей: застреленный удаляется — в колоду не уходит, на его месте встаёт Силуэт.`))
+        : g.emptyShots && !g.allowedToRun ? el('div', { class: 'empty-shots' }, el('b', {}, deckLabels().empty), el('div', {}, `Все выстрелы обязательны (${g.bullets}). Стреляйте только в персонажей: застреленный удаляется, на его месте встаёт Силуэт.`))
         : el('span', { class: 'faint' }, 'очередь пуста'));
       else mid.append(el('div', { class: 'label' }, 'Следующий на трек'),
         el('div', { class: 'queue' },
@@ -2958,12 +2961,13 @@ function deckPanel() {
         deckGrid(all)));
   }
   const packTarget = g.v29 || g.wholeShopPacks ? 'pack-deck-target' : null;
-  if (!g.tempDeckPacks?.items.length) return el('div', { class: 'panel deck-panel' }, el('div', { class: 'spread', id: packTarget }, head('Колода', inRound ? `${g.deckPacks.total()} · ${where} ${inRound}` : g.deckPacks.total())), deckGrid(g.deckPacks));
+  const labels = deckLabels();
+  if (!g.tempDeckPacks?.items.length) return el('div', { class: 'panel deck-panel' }, el('div', { class: 'spread', id: packTarget }, head(labels.title, inRound ? `${g.deckPacks.total()} · ${where} ${inRound}` : g.deckPacks.total())), deckGrid(g.deckPacks));
   return el('div', { class: 'panel deck-panel' },
-    el('div', { class: 'spread', id: g.v26 ? 'round-deck-target' : null }, head('Колода раунда', g.tempDeckPacks.total())),
+    el('div', { class: 'spread', id: g.v26 ? 'round-deck-target' : null }, head(labels.round, g.tempDeckPacks.total())),
     deckGrid(g.tempDeckPacks),
     el('details', { class: 'deck-drop', open: ui.ownDeckOpen, ontoggle: (e) => { ui.ownDeckOpen = e.currentTarget.open; } },
-      el('summary', { id: packTarget }, el('span', { class: 'spread' }, head('Ваша колода', g.deckPacks.total()))),
+      el('summary', { id: packTarget }, el('span', { class: 'spread' }, head(labels.own, g.deckPacks.total()))),
       deckGrid(g.deckPacks)));
 }
 // правило discardHand (Мерж v4): выбрали здание в руке → можно выбросить, билеты не возвращаются
@@ -3205,7 +3209,7 @@ async function animatePackOpening(pack, opening, fx) {
   let deck = document.getElementById('pack-deck-target');
   let bounds = deck?.getBoundingClientRect();
   if (!bounds?.width || bounds.top < 0 || bounds.bottom > innerHeight || bounds.left < 0 || bounds.right > innerWidth) {
-    deck = el('span', { class: 'pack-opening-receiver' }, 'Колода');
+    deck = el('span', { class: 'pack-opening-receiver' }, deckLabels().title);
     opening.append(deck);
     bounds = deck.getBoundingClientRect();
   }
@@ -3397,14 +3401,15 @@ function shopPanel() {
   const shownDeck = ui.slotBusy && ui.slotDeckSnap ? ui.slotDeckSnap : g.deckPacks;
   const atDeckMinimum = g.deckPacks.total() <= 3;
   const canAffordDeletion = g.tickets >= delCost;
-  const deckHeading = el('h3', {}, `Удаление из колоды · ${shownDeck.total()}`);
+  const labels = deckLabels();
+  const deckHeading = el('h3', {}, `Удаление ${labels.from} · ${shownDeck.total()}`);
   const showDeletionPrice = data.meta.variant === 'merge_v26';
-  const deletionStatus = atDeckMinimum ? 'В колоде должно остаться 3 чела' : !canAffordDeletion ? 'Не хватает билетов' : '';
+  const deletionStatus = atDeckMinimum ? 'Минимум 3 чела' : !canAffordDeletion ? 'Не хватает билетов' : '';
   const deckSec = el('section', { class: 'shop-sec shop-deck' },
     showDeletionPrice ? el('div', { class: 'spread deck-removal-heading' }, deckHeading,
       el('span', { class: 'muted deck-removal-price' }, delCost ? ['За удаление ', tk(delCost)] : 'Первое удаление бесплатно',
         deletionStatus ? ` · ${deletionStatus}` : null)) : deckHeading,
-    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} из колоды`, disabled: atDeckMinimum || !canAffordDeletion, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
+    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} ${labels.from}`, disabled: atDeckMinimum || !canAffordDeletion, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
       el('span', {}, 'Удалить'), delCost ? tk(delCost) : el('small', {}, 'бесплатно'))));
   if (data.meta.engine?.mergeV22 && !g.requiredToKill) {
     deckSec.append(el('button', {
@@ -3882,13 +3887,13 @@ function ownedFamilies() {
 function ownership(id, owned, includeCombo = true) {
   const f = famOf(id);
   if (owned.field.has(f)) return { cls: 'have-field', label: 'на поле', rank: 0 };
-  if (owned.deck.has(f)) return { cls: 'have-deck', label: 'в колоде', rank: 1 };
-  if (owned.hand.has(f)) return { cls: 'have-deck', label: data.meta.engine?.mergeV23 ? 'в колоде' : 'в руке', rank: 1 };
+  if (owned.deck.has(f)) return { cls: 'have-deck', label: deckLabels().in, rank: 1 };
+  if (owned.hand.has(f)) return { cls: 'have-deck', label: data.meta.engine?.mergeV23 ? deckLabels().in : 'в руке', rank: 1 };
   if (includeCombo && owned.combo.has(f)) return { cls: 'have-combo', label: 'комбо', rank: 2 };
   if (includeCombo && owned.link?.has(f)) return { cls: 'have-link', label: 'связь', rank: 3 };
   return null;
 }
-const ownershipLabel = own => ({'на поле':'поле', 'в колоде':'колода', 'в руке':'рука'})[own.label] || own.label;
+const ownershipLabel = own => ({'на поле':'поле', 'в колоде':'колода', 'в зале':'зал', 'в руке':'рука'})[own.label] || own.label;
 // Для кого домик: персонажи игрока (поле, колода), на которых срабатывает его талант (теги в фильтрах механик)
 // или которых он превращает как партнёр по рецепту. Общие теги (Man/Woman) не считаются.
 const BROAD_TAGS = new Set(['Man', 'Woman']);
@@ -4086,7 +4091,7 @@ function hoverCardContent(it, cell, extra) {
   if (s.overheat || inst?.heatLimit) stats.push(el('span', { class: 'stat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), el('b', {}, `${inst ? inst.heat : 0}/${inst ? inst.heatLimit : s.overheat}`)));
 
   if (extra.cost != null) stats.push(el('span', { class: 'stat' }, 'цена ', tk(extra.cost)));
-  if (extra.count) stats.push(el('span', { class: 'stat' }, `в колоде ×${extra.count}`));
+  if (extra.count) stats.push(el('span', { class: 'stat' }, `${deckLabels().in} ×${extra.count}`));
   if (inst?.settings.v25House) stats.push(el('span', { class: 'stat' }, `Уровень ${inst.houseLevel}`));
   if (inst?.enemy) stats.push(el('span', { class: 'stat enemy-stat' }, '🎯 враг раунда — денег не приносит'));
   if (extra.queue) stats.push(el('span', { class: 'stat' }, extra.queue === 1 ? 'следующий на трек' : `${extra.queue}-й в очереди`));
