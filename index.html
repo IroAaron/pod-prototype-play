@@ -170,6 +170,22 @@ body.v25-noir { --gray: #f4f4f4; --dark: #242129; }
 /* пустая клетка трека (Арендодатель) — без цвета: тёмная, пунктирная рамка */
 .cell.road.empty-road .tile { background: #120e1e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); outline: 1px dashed rgba(255,255,255,.12); outline-offset: -5px; }
 .cell img.spr { width: 90%; height: 90%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.character-tag-gains { position: absolute; inset: 0; z-index: 9; display: flex; justify-content: center; align-items: center; gap: 2px; padding: 2px; pointer-events: none; }
+.character-tag-gain {
+  display: grid; place-items: center; flex: 0 1 min(78%, calc(48px * var(--ui-b))); min-width: 0; aspect-ratio: 1;
+  border: 1px solid var(--bulb); border-radius: 22%; background: #211732f2; box-shadow: 0 2px 8px #000b;
+  color: var(--text); font: 800 calc(9px * var(--ui-b))/1.1 var(--body); text-align: center; overflow-wrap: anywhere;
+  animation: character-tag-gain 2s ease-out both;
+}
+.character-tag-gain img { display: block; width: 82%; height: 82%; object-fit: contain; }
+@keyframes character-tag-gain {
+  0%, 75% { transform: scale(1); opacity: 1; }
+  to { transform: scale(.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .character-tag-gain { animation-name: character-tag-gain-fade; }
+  @keyframes character-tag-gain-fade { 0%, 75% { opacity: 1; } to { opacity: 0; } }
+}
 .cell .mono-name { font: 700 calc(9.5px * var(--ui-b))/1.05 var(--body); text-align: center; padding: 2px; color: var(--text); overflow-wrap: anywhere; }
 .cell .money {
   position: absolute; left: 2px; bottom: 2px; font: 600 calc(10.5px * var(--ui-b))/1 var(--mono); padding: 2px 4px; border-radius: 5px;
@@ -1411,4 +1427,4 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   </div>
 </div>
 
-<script type="module" src="app.js?v=f44b17f56c"></script>
+<script type="module" src="app.js?v=c306959b60"></script>

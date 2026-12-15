@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f44b17f56c';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=c306959b60';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=f44b17f56c';
-import { playRun, botAct } from './bot.js?v=f44b17f56c';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f44b17f56c';
-import { PokerGame } from './poker-engine.js?v=f44b17f56c';
-import { PokerV2Game } from './poker-v2-engine.js?v=f44b17f56c';
-import { PokerPresentation } from './poker-presentation.js?v=f44b17f56c';
-import { GptEffects } from './audience-effects.js?v=f44b17f56c';
-import { MONEY_TIERS } from './audience-money.js?v=f44b17f56c';
-import { poweredValue } from './poker-data.js?v=f44b17f56c';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f44b17f56c';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f44b17f56c';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=f44b17f56c';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=c306959b60';
+import { playRun, botAct } from './bot.js?v=c306959b60';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=c306959b60';
+import { PokerGame } from './poker-engine.js?v=c306959b60';
+import { PokerV2Game } from './poker-v2-engine.js?v=c306959b60';
+import { PokerPresentation } from './poker-presentation.js?v=c306959b60';
+import { GptEffects } from './audience-effects.js?v=c306959b60';
+import { MONEY_TIERS } from './audience-money.js?v=c306959b60';
+import { poweredValue } from './poker-data.js?v=c306959b60';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=c306959b60';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=c306959b60';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=c306959b60';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -356,7 +356,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=f44b17f56c');
+      const { mountAudience } = await import('./audience-app.js?v=c306959b60');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1480,6 +1480,8 @@ function renderCells() {
     if (d.prevId !== it?.uid) {
       d.incomeBadge?.remove();
       d.incomeBadge = null;
+      d.tagGains?.remove();
+      d.tagGains = null;
     }
     d.prevId = it?.uid;
     d.tile.replaceChildren(...kids);
@@ -1604,6 +1606,31 @@ function floatAt(coord, text, cls = '') {
   const f = el('span', { class: `float ${cls}`, style: `left:${x}px;top:${y - 8}px` }, text);
   layer.append(f);
   setTimeout(() => f.remove(), 1150);
+}
+
+const isCharacterTagGain = e => e.t === 'tag' && !e.remove && e.item?.type === 'Card';
+
+function showCharacterTagGain({ coord, item, tags }) {
+  const d = ui.cells.get(coord);
+  if (!d || game.roulette.cells.get(coord)?.mainItem !== item) return;
+  for (const tag of tags) {
+    const src = tagIcon(tag);
+    if (!src && !data.tagIcons[tag]?.show) continue;
+    if (!d.tagGains) {
+      d.tagGains = el('span', { class: 'character-tag-gains', 'aria-hidden': 'true' });
+      d.el.append(d.tagGains);
+    }
+    const group = d.tagGains;
+    const badge = el('span', { class: 'character-tag-gain', 'data-tag': tag, onanimationend: () => {
+      badge.remove();
+      if (!group.childElementCount) {
+        group.remove();
+        if (d.tagGains === group) d.tagGains = null;
+      }
+    } }, src ? el('img', { src, alt: '' }) : tagName(tag));
+    group.querySelector(`[data-tag="${CSS.escape(tag)}"]`)?.remove();
+    group.append(badge);
+  }
 }
 
 function flyBoughtHouse(e, order) {
@@ -2285,7 +2312,7 @@ function drainFx() {
   }
   const keep = new Set(all.slice(-60));
   const fxOn = mechFxOn();
-  const batch = all.filter((e) => keep.has(e) || e.t === 'v24Combo' || e.t === 'swap' || e.t === 'pair' || e.t === 'mergeStopCopy'
+  const batch = all.filter((e) => keep.has(e) || isCharacterTagGain(e) || e.t === 'v24Combo' || e.t === 'swap' || e.t === 'pair' || e.t === 'mergeStopCopy'
     || (e.t === 'toQueue' && e.queueIndex != null)
     || (mergeEffects && e.value && ['cell', 'score'].includes(e.t)) || (fxOn && MECHANIC_FLIGHTS.has(e.t) && fxFrom(e) != null)
     || (game.poker && e.t.startsWith('poker')));
@@ -2293,6 +2320,7 @@ function drainFx() {
   let houseFlightIndex = 0;
   for (const e of batch) {
     if (pokerPresentation?.accept(e)) continue;
+    if (isCharacterTagGain(e)) { showCharacterTagGain(e); continue; }
     if (fxOn && mechFx(e)) continue;
     if (game.v24) {
       if (e.t === 'v24Combo') { flyV24Combo(e); continue; }

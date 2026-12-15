@@ -31,8 +31,9 @@ export class ProfessionBonuses {
     for (const op of ops.slice(applied)) {
       if (op.kind === 'tags') {
         const added = op.tags.filter(t => !it.tags.includes(t));
+        const gained = added.filter(t => !it.hasTag(t));
         it.tags.push(...added);
-        if (from && added.length && it.parent) this.game.roulette.fx({ t: 'tag', from, coord: it.parent.coord, tags: added });
+        if (from && gained.length && it.parent) this.game.roulette.fx({ t: 'tag', from, coord: it.parent.coord, item: it, tags: gained });
       } else {
         const key = op.money ? 'moneyValue' : 'mainValue', before = it[key];
         it[key] = change(before, op.amount, op.usage);

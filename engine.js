@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=f44b17f56c';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=f44b17f56c';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=f44b17f56c';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=f44b17f56c';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c306959b60';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c306959b60';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c306959b60';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c306959b60';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1526,14 +1526,24 @@ function mechAddTag(m, item) {
   let changed = false;
   for (const c of pickN(cs, m.target_count, g.rng)) {
     const cell = r.cells.get(c);
-    if (!cell.mainItem) continue;
+    const recipient = cell.mainItem;
+    if (!recipient) continue;
     if (m.tag_mech === 'дать') {
-      for (const t of tags) if (!cell.mainItem.tags.includes(t)) { cell.mainItem.tags.push(t); cell.tags.push(t); changed = true; g.onMechStat?.(item, 'tag', 1, m); }
-      r.log(`«${g.name(item.id)}» даёт тег ${tags.join(', ')} → «${g.name(cell.mainItem.id)}»`, 'tag');
+      const added = [];
+      for (const tag of tags) {
+        if (recipient.tags.includes(tag)) continue;
+        if (!recipient.hasTag(tag)) added.push(tag);
+        recipient.tags.push(tag);
+        cell.tags.push(tag);
+        changed = true;
+        g.onMechStat?.(item, 'tag', 1, m);
+      }
+      r.log(`«${g.name(item.id)}» даёт тег ${tags.join(', ')} → «${g.name(recipient.id)}»`, 'tag');
+      if (added.length) r.fx({ t: 'tag', from: item, coord: c, item: recipient, tags: added });
     } else if (m.tag_mech === 'удалить') {
-      for (const t of tags) { if (cell.mainItem.tags.includes(t)) g.onMechStat?.(item, 'untag', 1, m); cell.mainItem.tags = cell.mainItem.tags.filter((x) => x !== t); cell.tags = cell.tags.filter((x) => x !== t); }
+      for (const t of tags) { if (recipient.tags.includes(t)) g.onMechStat?.(item, 'untag', 1, m); recipient.tags = recipient.tags.filter((x) => x !== t); cell.tags = cell.tags.filter((x) => x !== t); }
+      r.fx({ t: 'tag', from: item, coord: c, tags, remove: true });
     }
-    r.fx({ t: 'tag', from: item, coord: c, tags, remove: m.tag_mech === 'удалить' });
   }
   return changed;
 }
@@ -3404,7 +3414,7 @@ export class Game {
     const targets = [...r.cells.values()].filter(cell => this.v25RoadCharacter(cell) && !cell.mainItem.hasTag('Criminal'));
     for (const cell of pickN(targets, 2, this.rng)) {
       cell.mainItem.tags.push('Criminal');
-      r.fx({ t: 'tag', coord: cell.coord, tags: ['Criminal'] });
+      r.fx({ t: 'tag', coord: cell.coord, item: cell.mainItem, tags: ['Criminal'] });
     }
   }
   shootFieldAction(cell) {
