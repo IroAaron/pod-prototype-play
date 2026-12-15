@@ -74,8 +74,12 @@ export function configureV25Rounds(data) {
   data.items[victim].v25SwapShot = true;
   const criminalDeath = yellow('Смерть ') + icon('Criminal') + yellow(':');
   const compoundCombo = data.meta.engine.compoundCombo;
-  row(sheriff, criminalDeath, compoundCombo ? '+1 к комбо.' : '+0,1 к множителю комбо.', {
+  const sheriffMultiplierBonus = data.meta.variant === 'merge_v26' ? 0.15 : 0.1;
+  const sheriffCombo = compoundCombo ? 1 : sheriffMultiplierBonus;
+  const comboLabel = compoundCombo ? 'комбо' : 'множителю комбо';
+  row(sheriff, criminalDeath, `+${String(sheriffCombo).replace('.', ',')} к ${comboLabel}.`, {
     kind: 'V25Combo', activator_type: 'ItemRemoved', activator_target_type: 'Card', activator_tag: 'Criminal',
+    value: sheriffCombo,
   });
   row(cowboy, passTag('Criminal'), 'Срабатывает случайный чел на противоположной стороне.', {
     ...activate(track, 'OppositeSide'), activator_type: 'BallPass', activator_tag: 'Criminal',

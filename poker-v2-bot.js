@@ -1,6 +1,6 @@
-import { STATE, comboPreview } from './engine.js?v=c306959b60';
-import { previewPokerShot } from './poker-preview.js?v=c306959b60';
-import { houseSlotValue } from './poker-houses.js?v=c306959b60';
+import { STATE, comboPreview } from './engine.js?v=c87c8585b8';
+import { previewPokerShot } from './poker-preview.js?v=c87c8585b8';
+import { houseSlotValue } from './poker-houses.js?v=c87c8585b8';
 
 const policy=g=>g.botPolicy||'effective';
 const cardScore=(g,it)=>{

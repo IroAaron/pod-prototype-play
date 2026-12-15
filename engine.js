@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c306959b60';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c306959b60';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c306959b60';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c306959b60';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c87c8585b8';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c87c8585b8';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c87c8585b8';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c87c8585b8';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1096,10 +1096,7 @@ export function runMechanic(m, item, event = null, house = null) {
 }
 const mechanicsByKind = {
   AddValue: mechAddValue, Activate: mechActivate, SetColored: mechSetColored, AddItem: mechAddItem, AddTag: mechAddTag,
-  V25Combo: (_, item, house) => {
-    const game = item.game;
-    game.addCombo(game.data.meta.engine?.compoundCombo ? 1 : .1, item.getCoord(), false, house ?? item);
-  },
+  V25Combo: (m, item, house) => item.game.addCombo(m.value, item.getCoord(), false, house ?? item),
   ComboGain: (m, item, house) => {
     if (!item.roulette || item.mainValue <= 0) return false;
     const bonus = m.bonus_counting_type ? activateBonus(m, item, item.mainValue, new Map()) : item.mainValue;
