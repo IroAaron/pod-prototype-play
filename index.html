@@ -626,8 +626,11 @@ tr.cur td { background: var(--bulb-soft); }
 
 .board { --ui: var(--ui-b); } /* всё внутри поля (клетки, очередь, кнопка) — по масштабу поля */
 .board .screen { --ui: var(--ui-s); }
-.uiscale { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: flex; align-items: center; gap: 4px;
+.view-controls { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: flex; align-items: stretch; gap: 8px; }
+.uiscale, .session-timer {
   padding: 4px 6px; border-radius: 999px; background: color-mix(in srgb, var(--stage) 92%, transparent); border: 1px solid var(--rim); box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+.uiscale { display: flex; align-items: center; gap: 4px; }
+.session-timer { display: grid; place-items: center; padding-inline: 10px; font: 600 calc(12px * var(--ui)) var(--mono); font-variant-numeric: tabular-nums; }
 .uiscale span { font: 600 calc(12px * var(--ui)) var(--mono); color: var(--muted); min-width: 4.2em; text-align: center; }
 .uiscale button { border: 0; background: var(--stage-2); color: var(--text); width: calc(26px * var(--ui)); height: calc(26px * var(--ui)); border-radius: 50%; cursor: pointer; font: 700 calc(14px * var(--ui)) var(--body); }
 .uiscale button:disabled { opacity: .4; cursor: default; }
@@ -1427,4 +1430,4 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   </div>
 </div>
 
-<script type="module" src="app.js?v=465667c513"></script>
+<script type="module" src="app.js?v=215af8d3f9"></script>

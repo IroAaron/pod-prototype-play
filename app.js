@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=465667c513';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=215af8d3f9';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=465667c513';
-import { playRun, botAct } from './bot.js?v=465667c513';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=465667c513';
-import { PokerGame } from './poker-engine.js?v=465667c513';
-import { PokerV2Game } from './poker-v2-engine.js?v=465667c513';
-import { PokerPresentation } from './poker-presentation.js?v=465667c513';
-import { GptEffects } from './audience-effects.js?v=465667c513';
-import { MONEY_TIERS } from './audience-money.js?v=465667c513';
-import { poweredValue } from './poker-data.js?v=465667c513';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=465667c513';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=465667c513';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=465667c513';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=215af8d3f9';
+import { playRun, botAct } from './bot.js?v=215af8d3f9';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=215af8d3f9';
+import { PokerGame } from './poker-engine.js?v=215af8d3f9';
+import { PokerV2Game } from './poker-v2-engine.js?v=215af8d3f9';
+import { PokerPresentation } from './poker-presentation.js?v=215af8d3f9';
+import { GptEffects } from './audience-effects.js?v=215af8d3f9';
+import { MONEY_TIERS } from './audience-money.js?v=215af8d3f9';
+import { poweredValue } from './poker-data.js?v=215af8d3f9';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=215af8d3f9';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=215af8d3f9';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=215af8d3f9';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -316,8 +316,21 @@ async function loadBundle(id) {
   return bundles[id];
 }
 
-// ---- масштаб текста и иконок (слева внизу) ----
+// ---- масштаб интерфейса и таймер забега ----
 const UI_SCALES = [0.9, 1, 1.15, 1.3, 1.45, 1.6];
+const sessionTimer = el('span', { class: 'session-timer', role: 'timer', 'aria-label': 'Время забега' }, '00:00');
+let sessionStartedAt = null;
+
+function updateSessionTimer(now) {
+  if (sessionStartedAt === null) return;
+  const elapsed = Math.max(0, Math.floor((now - sessionStartedAt) / 1000));
+  const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const seconds = String(elapsed % 60).padStart(2, '0');
+  const time = `${minutes}:${seconds}`;
+  if (sessionTimer.textContent !== time) sessionTimer.textContent = time;
+  if (game.state === STATE.Defeat || game.state === STATE.Victory) sessionStartedAt = null;
+}
+
 function applyUiScale() {
   if (!UI_SCALES.includes(prefs.uiScale)) prefs.uiScale = 1.15;
   document.documentElement.style.setProperty('--ui', String(prefs.uiScale));
@@ -336,10 +349,11 @@ function buildUiScale() {
     applyUiScale();
     ui.deskSig = ''; ui.sideSig = ''; ui.screenSig = ''; ui.hoverSig = '';
   };
-  document.body.append(el('div', { class: 'uiscale', id: 'uiscale', role: 'group', 'aria-label': 'Размер текста и иконок' },
+  const scale = el('div', { class: 'uiscale', id: 'uiscale', role: 'group', 'aria-label': 'Размер текста и иконок' },
     el('button', { 'data-d': '-1', onclick: () => step(-1), 'aria-label': 'Мельче', title: 'Мельче' }, 'A−'),
     el('span', { title: 'Размер текста и иконок' }),
-    el('button', { 'data-d': '1', onclick: () => step(1), 'aria-label': 'Крупнее', title: 'Крупнее' }, 'A+')));
+    el('button', { 'data-d': '1', onclick: () => step(1), 'aria-label': 'Крупнее', title: 'Крупнее' }, 'A+'));
+  document.body.append(el('div', { class: 'view-controls' }, scale, sessionTimer));
   applyUiScale();
 }
 applyUiScale();
@@ -356,7 +370,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=465667c513');
+      const { mountAudience } = await import('./audience-app.js?v=215af8d3f9');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -412,6 +426,8 @@ function newGame(seed) {
   const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
   const requestedSeed = new URLSearchParams(location.search).get('seed');
   game = new GameClass(data.__base || data, { seed: seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : Math.floor(Math.random() * 1e9)), quirks: prefs.quirks, quotaMult: prefs.quotaMult });
+  sessionStartedAt = performance.now();
+  sessionTimer.textContent = '00:00';
   data = game.data;
   if (data.meta.engine?.collection) { game.onUpgrade = (id) => unlockUpgrade(id); game.onChelGained = (id, how) => discoverChel(id, how); }
   ui.hand = null; pin(null); clearHover(); ui.deskSig = ''; ui.sideSig = ''; ui.screenSig = '';
@@ -955,6 +971,7 @@ function frame(now) {
     n++;
   }
   if (n === 10) acc = 0;
+  updateSessionTimer(now);
   try { render(); } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
 }
