@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=ff44477098';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=ff44477098';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=ff44477098';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=ff44477098';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=dd659ebdc5';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=dd659ebdc5';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=dd659ebdc5';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=dd659ebdc5';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -3350,14 +3350,18 @@ export class Game {
 
   canShootCell(cell) {
     if (this.v29HouseReward || cell.mainItem?.settings.isBlocked || cell.mainItem?.settings.v25House) return false;
-    if (this.canLoadEmptyShot() && !this.v25RoadCharacter(cell)) return false;
+    if (this.v25 && this.state === STATE.Building && !this.nextItem
+      && (!this.v25RoadCharacter(cell) || (!this.emptyShots && !this.canLoadEmptyShot()))) return false;
     if (!this.tutorial || this.fieldUnlock >= 2 || !cell.onRoad) return true;
     const x = KX(cell.coord), y = KY(cell.coord);
     const mid = (v) => v >= 4 && v <= 7;
     if (y === 2 && mid(x)) return true;
     return this.fieldUnlock >= 1 && ((y === 9 && mid(x)) || (x === 2 && mid(y)) || (x === 9 && mid(y)));
   }
-  canLoadEmptyShot() { return !!this.v25 && this.state === STATE.Building && this.bullets > 0 && !this.nextItem; }
+  canLoadEmptyShot() {
+    return !!this.v25 && this.state === STATE.Building && this.bullets > 0 && !this.nextItem
+      && (this.data.meta.variant !== 'merge_v26' || this.hasArtefact('a_v24_blank_shot'));
+  }
   exchangeV25Shot(cell) {
     const picked = cell.mainItem;
     const incoming = this.nextItem;
@@ -3417,7 +3421,7 @@ export class Game {
   shootFieldAction(cell) {
     if (!cell.mainItem || !this.canShootCell(cell)) return false;
     if (this.v25 && this.state === STATE.Building && this.bullets > 0 && this.v25RoadCharacter(cell)
-      && (!this.nextItem || this.nextItem.settings.v25SwapShot)) return this.exchangeV25Shot(cell);
+      && (this.nextItem?.settings.v25SwapShot || this.canLoadEmptyShot())) return this.exchangeV25Shot(cell);
     if (this.emptyShots && this.state === STATE.Building && !this.nextItem) return this.shootEmpty(cell);
     const it = cell.mainItem;
     if (it.type === 'House') {

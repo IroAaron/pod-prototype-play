@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=ff44477098';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=ff44477098';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=ff44477098';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=ff44477098';
-import { strengthenV29House } from './merge-v29-data.js?v=ff44477098';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=dd659ebdc5';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=dd659ebdc5';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=dd659ebdc5';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=dd659ebdc5';
+import { strengthenV29House } from './merge-v29-data.js?v=dd659ebdc5';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -40,6 +40,7 @@ const artifacts = [
   ['inherit', 'Наследство', 'При мерже новый чел получает доход того, кто превратился.', '♜'],
   ['spin', 'Запасной шар', 'В магазине можно купить одну дополнительную крутку на раунд.', '○'],
   ['curate', 'Агент по недвижимости', 'В магазине появляются домики под челов с поля и из зала.', '⌂'],
+  ['blank_shot', 'Холостой патрон', 'Пустой выстрел забирает чела с поля в очередь и сохраняет патрон.', '↥'],
 ];
 const compoundArtifactText = {
   streak: 'Чел зарабатывает на $1 больше за каждого соседа в непрерывной цепочке своего цвета.',
@@ -183,6 +184,7 @@ export function mergeV24Bundle(data) {
   for (const [key, name, text, icon] of artifacts) {
     if ((v26Balance && key === 'distance') || (mergeV29 && ['ammo', 'spin'].includes(key))) continue;
     if (isV26 && ['streak', 'curate'].includes(key)) continue;
+    if (key === 'blank_shot' && !isV26) continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;
