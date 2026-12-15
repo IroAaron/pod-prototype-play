@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=dd659ebdc5';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=dd659ebdc5';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=dd659ebdc5';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=dd659ebdc5';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=465667c513';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=465667c513';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=465667c513';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=465667c513';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -645,6 +645,7 @@ export class Runner extends RObject {
     const r = this.roulette;
     if (!r || !this.isRunning()) return;
     const road = this.road, N = road.length;
+    const activateOnStop = this.game.data.meta.variant !== 'merge_v26';
     let timeLeft = delta;
     let it = 0;
     while (timeLeft > 0) {
@@ -666,7 +667,7 @@ export class Runner extends RObject {
       const cell = r.cells.get(after);
       let n = 0;
       const stopped = timeLeft === 0 && !this.isRunning();
-      if ((cell && before !== after) || stopped) {
+      if (cell && (before !== after || (activateOnStop && stopped))) {
         n += 1;
         if (compareColor(cell.tagColored, this.tagColored, 'Same')) n += 1;
       }
@@ -677,14 +678,19 @@ export class Runner extends RObject {
           if (this.startDir === this.dir) { r.log('Шар завершил круг'); r.setLoopCounter(r.loopCounter + 1); }
           else r.log('Круг не засчитан: шар едет в обратную сторону');
         }
-        if (timeLeft === 0 && !this.isRunning()) {
-          if (cell.canActivate()) { r.log('Остановка шара активирует клетку'); cell.activate(); }
-          cell.runnerStopped(this);
-          if (cell.mainValueEnabled && this.mainValueEnabled) cell.mainValue += this.mainValue;
-        }
+        if (activateOnStop && timeLeft === 0 && !this.isRunning()) this.finishOnCell(cell, true);
       }
+      if (!activateOnStop && timeLeft === 0 && !this.isRunning()) this.finishOnCell(cell, false);
       if (it >= 10) break;
     }
+  }
+  finishOnCell(cell, activate) {
+    if (activate && cell.canActivate()) {
+      this.roulette.log('Остановка шара активирует клетку');
+      cell.activate();
+    }
+    cell.runnerStopped(this);
+    if (cell.mainValueEnabled && this.mainValueEnabled) cell.mainValue += this.mainValue;
   }
 }
 
