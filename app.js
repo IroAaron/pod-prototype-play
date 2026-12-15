@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=215af8d3f9';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=7dec802c94';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=215af8d3f9';
-import { playRun, botAct } from './bot.js?v=215af8d3f9';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=215af8d3f9';
-import { PokerGame } from './poker-engine.js?v=215af8d3f9';
-import { PokerV2Game } from './poker-v2-engine.js?v=215af8d3f9';
-import { PokerPresentation } from './poker-presentation.js?v=215af8d3f9';
-import { GptEffects } from './audience-effects.js?v=215af8d3f9';
-import { MONEY_TIERS } from './audience-money.js?v=215af8d3f9';
-import { poweredValue } from './poker-data.js?v=215af8d3f9';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=215af8d3f9';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=215af8d3f9';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=215af8d3f9';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=7dec802c94';
+import { playRun, botAct } from './bot.js?v=7dec802c94';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=7dec802c94';
+import { PokerGame } from './poker-engine.js?v=7dec802c94';
+import { PokerV2Game } from './poker-v2-engine.js?v=7dec802c94';
+import { PokerPresentation } from './poker-presentation.js?v=7dec802c94';
+import { GptEffects } from './audience-effects.js?v=7dec802c94';
+import { MONEY_TIERS } from './audience-money.js?v=7dec802c94';
+import { poweredValue } from './poker-data.js?v=7dec802c94';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=7dec802c94';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=7dec802c94';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=7dec802c94';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -185,6 +185,12 @@ function plusColors(it) {
 }
 const lvlBadge = (it, lv) => { const pc = plusColors(it); return el('span', { class: `lvl${pc ? ' colored' : ''}` }, pc ? [...lv].map((p, i) => el('span', { style: pc[i] ? `color:${pc[i]}` : '' }, p)) : lv); };
 function settingsOf(x) { return x instanceof Item ? x.settings : x; }
+
+function displayedHeatLimit(settings, item) {
+  const limit = item?.heatLimit ?? settings.overheat;
+  // Внешний эффект может нагреть персонажа без собственных механик.
+  return limit > 0 && (settings.mechanics.length > 0 || item?.heat > 0) ? limit : 0;
+}
 
 function formatKeys(obj) {
   const s = settingsOf(obj);
@@ -370,7 +376,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=215af8d3f9');
+      const { mountAudience } = await import('./audience-app.js?v=7dec802c94');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1459,7 +1465,8 @@ function renderCells() {
       } else if (cell.mainValue) kids.push(el('span', { class: 'val' }, fmt(cell.mainValue)));
       const lv = level(it.id);
       if (lv) kids.push(lvlBadge(it, lv));
-      if (it.heatLimit > 0) kids.push(el('span', { class: `heat${it.settings.v25House && it.isOverheated() ? ' overheated' : ''}` }, `${it.heat}/${it.heatLimit}`));
+      const heatLimit = displayedHeatLimit(it.settings, it);
+      if (heatLimit) kids.push(el('span', { class: `heat${it.settings.v25House && it.isOverheated() ? ' overheated' : ''}` }, `${it.heat}/${heatLimit}`));
       if (idle) kids.push(el('span', { class: 'idlebadge', title: 'За прошлую крутку домик не сработал ни разу' }, '0×'));
       if (spot) kids.push(el('span', { class: 'spotbadge', title: 'Прожектор: клетка платит ×3 в этот запуск' }, '×3'));
       // раунд-враг (Мерж v15): враг — мишень; свои носители нужного тега — тоже цели (рамка тоньше)
@@ -2893,7 +2900,7 @@ function renderDesk() {
   const tab = prefs.tab === 'turn' || !prefs.tab ? 'inspect' : prefs.tab;
   const inspected = ui.pinned || ui.hover;
   let sig = `${tab}|${g.state}|${g.roundNumber}`;
-  if (tab === 'inspect') sig += `|${inspected?.uid}|${inspected && [inspected.moneyValue, inspected.mainValue, inspected.houseLocked, inspected.heat, inspected.tags.length, colorOf(inspected), inspected.activateCount].join()}`;
+  if (tab === 'inspect') sig += `|${inspected?.uid}|${inspected && [inspected.moneyValue, inspected.mainValue, inspected.houseLocked, inspected.heat, inspected.heatLimit, inspected.tags.length, colorOf(inspected), inspected.activateCount].join()}`;
   if (tab === 'log') sig += `|${g.roulette.history.length}|${ui.logFilter}`;
   if (tab === 'sim') sig += `|${ui.simVersion || 0}`;
   if (tab === 'engine') sig += `|${ui.engineVersion || 0}`;
@@ -2928,6 +2935,7 @@ function itemCard(item, opts = {}) {
   const money = item instanceof Item ? item.moneyValue : s.moneyValue;
   const stripped = strippedNote(s);
   const description = stripped ? '' : renderDesc(item, null, { previewHouse: opts.previewHouse });
+  const heatLimit = s.v25House && displayedHeatLimit(s, item instanceof Item ? item : null);
   return el('button', {
     'data-uid': item instanceof Item ? item.uid : null,
     class: `card${opts.selected ? ' sel' : ''}${opts.wide ? ' wide' : ''} rar-${(s.rarity || 'none').toLowerCase()}`, style: `--c:${cssColor(color)}`, disabled: opts.disabled,
@@ -2941,7 +2949,7 @@ function itemCard(item, opts = {}) {
     el('div', { class: 'nm' }, nm(s.id)),
     s.pokerTier ? el('div', { class: 'poker-tier' }, `T${s.pokerTier}${s.pokerTier >= 4 ? ' · только мерж' : ''}`) : null,
     RARITY_RU[s.rarity] && s.rarity !== 'Common' ? el('div', { class: 'card-rar' }, RARITY_RU[s.rarity]) : null, // обычных и базовых не подписываем
-    s.v25House && s.overheat > 0 ? el('div', { class: 'card-heat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), `Перегрев ${s.overheat}`) : null,
+    heatLimit ? el('div', { class: 'card-heat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), `Перегрев ${heatLimit}`) : null,
     description ? el('div', { class: 'desc', html: description }) : null,
     houseTalentBlock(s),
     opts.awakenPreview ? el('div', { class: 'awakening-preview' }, el('div', { class: 'label' }, '★ После пробуждения'), awakeningIdentity(s), el('div', { class: 'desc', html: renderDesc(item, s.awakeningAbility.text) })) : null,
@@ -3673,6 +3681,7 @@ function deskInspect() {
   const inst = it instanceof Item ? it : null;
   const src = spriteOf(s);
   const tags = unique([...(inst?.tags || []), ...s.tags]).filter((t) => !/^Skill/.test(t));
+  const heatLimit = displayedHeatLimit(s, inst);
   const out = [el('section', {},
     el('div', { class: 'row' }, src ? el('img', { src, alt: '', style: 'width:calc(56px * var(--ui));height:calc(56px * var(--ui));object-fit:contain' }) : null,
       el('div', {}, el('h2', {}, nm(s.id)), el('div', { class: 'mono faint', style: 'font-size:calc(11.5px * var(--ui))' }, `${s.id} · ${s.type}${s.rarity ? ` · ${s.rarity}` : ''}${(ui.pinnedCell || ui.hoverCell) ? ` · ${cellPlace(ui.pinnedCell || ui.hoverCell)}` : ''}`))),
@@ -3687,7 +3696,7 @@ function deskInspect() {
       el('dt', {}, 'Цвет'), el('dd', {}, inst ? (COLOR_RU[colorOf(inst)] || '—') : '', el('span', { class: 'faint' }, ` из ${s.possibleColors.join(', ') || s.tagColoredIds.join(', ')}`)),
       el('dt', {}, 'Value'), el('dd', {}, inst ? `${fmt(inst.mainValue)} ` : '', el('span', { class: 'faint' }, `(${fmt(s.valueMin)}–${fmt(s.valueMax)}, ${s.usage || '—'})`)),
       el('dt', {}, 'MoneyValue'), el('dd', {}, inst ? `${fmt(inst.moneyValue)} ` : '', el('span', { class: 'faint' }, `(база ${fmt(s.moneyValue)})`)),
-      el('dt', {}, 'Перегрев'), el('dd', {}, s.overheat ? `${inst ? inst.heat : 0}/${inst ? inst.heatLimit : s.overheat}${s.indestructible ? ', не удаляется' : ''}` : 'нет'),
+      heatLimit ? [el('dt', {}, 'Перегрев'), el('dd', {}, `${inst?.heat ?? 0}/${heatLimit}${s.indestructible ? ', не удаляется' : ''}`)] : null,
       s.shopCost ? el('dt', {}, 'Цена') : null, s.shopCost ? el('dd', {}, s.shopCost) : null,
       inst ? el('dt', {}, 'За крутку') : null, inst ? el('dd', {}, `активаций ${inst.activateCount}, принёс ${fmt(inst.successAdd)}`) : null),
     tags.length ? el('div', { class: 'chips' }, tags.map((t) => el('span', { class: 'chip' }, tagIcon(t) ? el('img', { src: tagIcon(t), alt: '' }) : null, t, inst?.tags.includes(t) && !s.tags.includes(t) ? ' (выдан)' : ''))) : null)];
@@ -3844,7 +3853,7 @@ function tooltipTags(inst, s, cell) {
   const out = [...(inst?.tags || []), ...s.tags];
   if (cell) {
     out.push(...cell.tags);
-    for (const it of cell.items) { if (it.heatLimit !== 0) out.push('overheat'); out.push('activation'); }
+    for (const it of cell.items) { if (displayedHeatLimit(it.settings, it)) out.push('overheat'); out.push('activation'); }
     for (const t of game.roulette.field.coordTags(cell.coord)) {
       out.push(t);
       if (COORD_TAG[t]) out.push(COORD_TAG[t]);
@@ -4130,11 +4139,12 @@ function hoverCardContent(it, cell, extra) {
   const money = game.pokerCardPayout && onField ? pokerCellIncome(game, cell) : rawMoney + (game.v24 && onField ? v24Income(game, cell) : 0);
   const temp = (cell?.durations || []).filter((d) => d.money && d.mainItem && d.item === inst);
   const valueRange = s.valueMin === s.valueMax ? fmt(s.valueMin) : `${fmt(s.valueMin)}–${fmt(s.valueMax)}`;
+  const heatLimit = displayedHeatLimit(s, inst);
 
   const stats = [];
   if(money!==rawMoney)stats.push(el('span',{class:'stat'},`Базовый доход $${fmt(rawMoney)}`));
   if (s.type !== 'Card' && s.mainValueEnabled && !game.v24 && (s.valueMin || s.valueMax)) stats.push(el('span', { class: 'stat', title: 'Value' }, 'V ', el('b', {}, inst?.mainValueEnabled ? fmt(inst.mainValue) : valueRange)));
-  if (s.overheat || inst?.heatLimit) stats.push(el('span', { class: 'stat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), el('b', {}, `${inst ? inst.heat : 0}/${inst ? inst.heatLimit : s.overheat}`)));
+  if (heatLimit) stats.push(el('span', { class: 'stat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), el('b', {}, `${inst?.heat ?? 0}/${heatLimit}`)));
 
   if (extra.cost != null) stats.push(el('span', { class: 'stat' }, 'цена ', tk(extra.cost)));
   if (extra.count) stats.push(el('span', { class: 'stat' }, `${deckLabels().in} ×${extra.count}`));
