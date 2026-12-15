@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c2ce03042c';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c2ce03042c';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c2ce03042c';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c2ce03042c';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=6147e85a08';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=6147e85a08';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=6147e85a08';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=6147e85a08';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1800,6 +1800,22 @@ export class Game {
       }
       this.sprintRounds.push(pick);
     });
+    if (data.meta.variant === 'merge_v26' && this.sprint === data.sprints.main_sprint) {
+      const special = this.sprintRounds.flatMap((round, index) => round?.rules.length ? [index] : []);
+      if (special.length === 4) {
+        // Сохраняем первые два выбора и порядок бросков RNG для остального забега.
+        const [first, second, third, last] = special;
+        const firstRules = this.sprintRounds[first].rules;
+        const secondRules = this.sprintRounds[second].rules;
+        const optionsAt = index => this.sprint.roundSettings[index].map(id => data.rounds[id]).filter(round => round?.rules.length);
+        const remaining = optionsAt(third).find(round => !sameArr(round.rules, firstRules) && !sameArr(round.rules, secondRules));
+        const repeat = optionsAt(last).find(round => sameArr(round.rules, firstRules));
+        if (remaining && repeat) {
+          this.sprintRounds[third] = remaining;
+          this.sprintRounds[last] = repeat;
+        }
+      }
+    }
 
     this.shopPackHouses.replaceFromPack(this.shopHouses(this.sprint.shops[0]));
     this.newRoundPacks();
