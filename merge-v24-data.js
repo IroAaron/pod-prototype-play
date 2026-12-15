@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=7dec802c94';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=7dec802c94';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=7dec802c94';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=7dec802c94';
-import { strengthenV29House } from './merge-v29-data.js?v=7dec802c94';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=e30c4dd3f2';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=e30c4dd3f2';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=e30c4dd3f2';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=e30c4dd3f2';
+import { strengthenV29House } from './merge-v29-data.js?v=e30c4dd3f2';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -51,6 +51,7 @@ const v26ArtifactText = {
   absorb: 'Если чела на поле заменил такой же, он присваивает себе $ старого',
   color: 'Завершение круга: срабатывают все челы случайного цвета',
   hold: 'Невыстреленные челы возвращаются в зал только при завершении раунда',
+  spin: 'В магазине можно купить одну дополнительную крутку. В спецраундах не работает.[br][color=#FFA552]После использования разрушается[/color]',
 };
 
 export function mergeV24Bundle(data) {

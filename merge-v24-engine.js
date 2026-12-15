@@ -101,6 +101,13 @@ export function v24ArtifactEvent(game, event) {
 export function v24ShopOffer(game, key) {
   if (game.v29) return null;
   if (key === 'ammo' && game.hasArtefact('a_v24_ammo')) return { cost: 3, bought: game.v24.ammoBought };
-  if (key === 'spin' && game.hasArtefact('a_v24_spin') && !(game.v25 && game.roundRules().includes('Marathon'))) return { cost: 5, bought: game.v24.spinBought || !game.runnersDeck.length };
-  return null;
+  if (key !== 'spin') return null;
+  const isV26 = game.data.meta.variant === 'merge_v26';
+  const rules = game.roundRules();
+  if (isV26 ? rules.length > 0 : game.v25 && rules.includes('Marathon')) return null;
+  const artefact = game.artefactsDeck.items.find(item => item.id === 'a_v24_spin' && item.mainValueEnabled);
+  if (!artefact) return null;
+  const offer = { cost: 5, bought: game.v24.spinBought || !game.runnersDeck.length };
+  if (isV26) offer.consumable = artefact;
+  return offer;
 }

@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=7dec802c94';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=e30c4dd3f2';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=7dec802c94';
-import { playRun, botAct } from './bot.js?v=7dec802c94';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=7dec802c94';
-import { PokerGame } from './poker-engine.js?v=7dec802c94';
-import { PokerV2Game } from './poker-v2-engine.js?v=7dec802c94';
-import { PokerPresentation } from './poker-presentation.js?v=7dec802c94';
-import { GptEffects } from './audience-effects.js?v=7dec802c94';
-import { MONEY_TIERS } from './audience-money.js?v=7dec802c94';
-import { poweredValue } from './poker-data.js?v=7dec802c94';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=7dec802c94';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=7dec802c94';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=7dec802c94';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=e30c4dd3f2';
+import { playRun, botAct } from './bot.js?v=e30c4dd3f2';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=e30c4dd3f2';
+import { PokerGame } from './poker-engine.js?v=e30c4dd3f2';
+import { PokerV2Game } from './poker-v2-engine.js?v=e30c4dd3f2';
+import { PokerPresentation } from './poker-presentation.js?v=e30c4dd3f2';
+import { GptEffects } from './audience-effects.js?v=e30c4dd3f2';
+import { MONEY_TIERS } from './audience-money.js?v=e30c4dd3f2';
+import { poweredValue } from './poker-data.js?v=e30c4dd3f2';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=e30c4dd3f2';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=e30c4dd3f2';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=e30c4dd3f2';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -376,7 +376,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=7dec802c94');
+      const { mountAudience } = await import('./audience-app.js?v=e30c4dd3f2');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3479,7 +3479,14 @@ function shopPanel() {
     const offer = g.v24Offer(key);
     if (!offer) return [];
     return [el('button', { class: 'btn', disabled: offer.bought || g.tickets < offer.cost,
-      onclick: () => { if (g.buyV24Extra(key)) { ui.stageSig = ''; ui.sideSig = ''; } } },
+      onclick: () => {
+        if (!g.buyV24Extra(key)) return;
+        if (offer.consumable && !offer.consumable.deck) {
+          if (ui.pinned === offer.consumable) pin(null);
+          if (ui.hover === offer.consumable) clearHover();
+        }
+        ui.stageSig = ''; ui.sideSig = '';
+      } },
       offer.bought ? label + ' · куплено' : label + ' · ', offer.bought ? null : tk(offer.cost))];
   });
   if (extras.length) out.push(el('div', { class: 'shop-sec row v24-supplies' }, extras));
