@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=6147e85a08';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=6147e85a08';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=6147e85a08';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=6147e85a08';
-import { strengthenV29House } from './merge-v29-data.js?v=6147e85a08';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=f44b17f56c';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=f44b17f56c';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=f44b17f56c';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=f44b17f56c';
+import { strengthenV29House } from './merge-v29-data.js?v=f44b17f56c';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -116,6 +116,7 @@ export function mergeV24Bundle(data) {
   const limitStartDistance = v26Balance || compoundCombo;
   const buildMechanic = ([[event, trigger, activator], [sheet, value, effect, fields]], row, secondary = false) => {
     const once = limitStartDistance && event === 'BallStart' && fields.TargetType === 'RunRemained';
+    const heatLimited = isV26 && (once || fields.Once);
     const grantTo = fields.GrantTo ?? [];
     const mechanic = {
       kind: kindBySheet[sheet], sheet, row, chance: 1, activation_count: 0, target_count: 0,
@@ -123,25 +124,35 @@ export function mergeV24Bundle(data) {
       ...compile({ ActivatorType: event, ...activator, ...fields }),
       ...(once ? { once: true } : {}),
     };
+    if (heatLimited) delete mechanic.once;
     if (secondary) mechanic.v25Fixed = true;
     if (grantTo.length && sheet === 'MechAddValue' && (fields.TargetType !== 'PlayerScore' || fields.TargetValueType !== 'MoneyValue')) {
       mechanic.value ??= value;
     }
     const recipients = grantTo.length ? icons(grantTo.map(talentPortrait).join(' ')) + ' [br]' : '';
-    const label = secondary ? effect.replaceAll('{Value}', String(value)) : effect;
-    const description = recipients + icons(yellowTrigger(trigger) + ' ' + label.replace(/\.$/, '') + '.' + (once ? ' Раз за крутку.' : ''))
+    const effectText = heatLimited ? effect.replace(/\. Раз за крутку\.?$/, '') : effect;
+    const label = secondary ? effectText.replaceAll('{Value}', String(value)) : effectText;
+    const description = recipients + icons(yellowTrigger(trigger) + ' ' + label.replace(/\.$/, '') + '.' + (once && !heatLimited ? ' Раз за крутку.' : ''))
       + (fields.DurationType === 'Spin' ? '[br][color=#FFA552]До конца крутки[/color]' : '');
-    return { mechanic, grantTo, description };
+    return { mechanic, grantTo, description, heatLimited };
   };
-  const fixedHouses = (houseExperience || mergeV29) ? activeV25Houses(v26Balance) : nativeV25Houses;
+  const fixedHouses = (houseExperience || mergeV29) ? activeV25Houses({ rebalance: v26Balance, isV26 }) : nativeV25Houses;
   const catalog = compoundCombo ? fixedHouses.map(compoundHouse) : mergeV29 ? fixedHouses.map(strengthenV29House) : fixedBoard ? fixedHouses : nativeV24Houses;
-  for (const [i, [key, name, trigger, effect, rarity, options]] of catalog.entries()) {
+  const givesPermanentIncome = m => m.kind === 'AddValue' && m.target_type === 'Card' && m.target_value_type === 'MoneyValue' && !m.duration_type;
+  for (const [i, [key, name, trigger, effect, baseRarity, options]] of catalog.entries()) {
     const id = (fixedBoard ? 'h_v25_' : 'h_v24_') + key;
     const [event, , activator] = trigger;
     const [sheet, value, , fields] = effect;
-    const tier = tiers.indexOf(rarity);
-    const { mechanic, grantTo, description } = buildMechanic([trigger, effect], i + 1);
+    const primary = buildMechanic([trigger, effect], i + 1);
+    const { mechanic, grantTo, description } = primary;
     const extra = (options?.extra ?? []).map((pair, index) => buildMechanic(pair, 100 + i * 2 + index, true));
+    const abilities = [primary, ...extra];
+    const permanentIncome = abilities.map(entry => entry.mechanic).filter(givesPermanentIncome);
+    const extendRun = abilities.some(entry => entry.mechanic.target_type === 'RunRemained');
+    const rarity = isV26 && (permanentIncome.length || extendRun) ? 'Rare' : baseRarity;
+    const overheat = abilities.some(entry => entry.heatLimited) ? abilities.length
+      : isV26 && permanentIncome.some(m => !m.once_per_round) ? 2 : 0;
+    const tier = tiers.indexOf(rarity);
     const art = `card_home_v26_${key}_text.png`;
     const fixed = !fixedBoard && (grantTo.length || fields.Value || fields.ValueFromQuota || fields.ValueMultiplier || sheet === 'MechChangeColor' || fields.TargetType === 'Ticket');
     for (const card of grantTo) {
@@ -150,6 +161,7 @@ export function mergeV24Bundle(data) {
     }
     data.items[id] = { ...template, id, rarity, shopCost: (mergeV29 ? [4, 6, 8] : fixedBoard ? [2, 3, 4] : [3, 5, 8])[tier],
       mechanics: [...(grantTo.length ? [] : [mechanic]), ...extra.map(entry => entry.mechanic)], tags: [],
+      ...(overheat ? { overheat, indestructible: true } : {}),
       directHouse: undefined, mainValueEnabled: true, valueMin: value, valueMax: value,
       houseUpgradeValue: options?.upgrade ?? (fixed ? undefined : Math.max(1, Math.round(value * (sheet === 'MechActivate' ? 0.2 : 0.3)))),
       sprite: (houseExperience || mergeV29) && data.assets[`res://roulette_interface/mini houses/${art}`]

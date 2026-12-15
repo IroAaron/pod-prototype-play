@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=6147e85a08';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f44b17f56c';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=6147e85a08';
-import { playRun, botAct } from './bot.js?v=6147e85a08';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=6147e85a08';
-import { PokerGame } from './poker-engine.js?v=6147e85a08';
-import { PokerV2Game } from './poker-v2-engine.js?v=6147e85a08';
-import { PokerPresentation } from './poker-presentation.js?v=6147e85a08';
-import { GptEffects } from './audience-effects.js?v=6147e85a08';
-import { MONEY_TIERS } from './audience-money.js?v=6147e85a08';
-import { poweredValue } from './poker-data.js?v=6147e85a08';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=6147e85a08';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=6147e85a08';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=6147e85a08';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=f44b17f56c';
+import { playRun, botAct } from './bot.js?v=f44b17f56c';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f44b17f56c';
+import { PokerGame } from './poker-engine.js?v=f44b17f56c';
+import { PokerV2Game } from './poker-v2-engine.js?v=f44b17f56c';
+import { PokerPresentation } from './poker-presentation.js?v=f44b17f56c';
+import { GptEffects } from './audience-effects.js?v=f44b17f56c';
+import { MONEY_TIERS } from './audience-money.js?v=f44b17f56c';
+import { poweredValue } from './poker-data.js?v=f44b17f56c';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f44b17f56c';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f44b17f56c';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=f44b17f56c';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -356,7 +356,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=6147e85a08');
+      const { mountAudience } = await import('./audience-app.js?v=f44b17f56c');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1442,7 +1442,7 @@ function renderCells() {
       } else if (cell.mainValue) kids.push(el('span', { class: 'val' }, fmt(cell.mainValue)));
       const lv = level(it.id);
       if (lv) kids.push(lvlBadge(it, lv));
-      if (it.heatLimit > 0) kids.push(el('span', { class: 'heat' }, `${it.heat}/${it.heatLimit}`));
+      if (it.heatLimit > 0) kids.push(el('span', { class: `heat${it.settings.v25House && it.isOverheated() ? ' overheated' : ''}` }, `${it.heat}/${it.heatLimit}`));
       if (idle) kids.push(el('span', { class: 'idlebadge', title: 'За прошлую крутку домик не сработал ни разу' }, '0×'));
       if (spot) kids.push(el('span', { class: 'spotbadge', title: 'Прожектор: клетка платит ×3 в этот запуск' }, '×3'));
       // раунд-враг (Мерж v15): враг — мишень; свои носители нужного тега — тоже цели (рамка тоньше)
@@ -2896,6 +2896,7 @@ function itemCard(item, opts = {}) {
     el('div', { class: 'nm' }, nm(s.id)),
     s.pokerTier ? el('div', { class: 'poker-tier' }, `T${s.pokerTier}${s.pokerTier >= 4 ? ' · только мерж' : ''}`) : null,
     RARITY_RU[s.rarity] && s.rarity !== 'Common' ? el('div', { class: 'card-rar' }, RARITY_RU[s.rarity]) : null, // обычных и базовых не подписываем
+    s.v25House && s.overheat > 0 ? el('div', { class: 'card-heat', title: 'Перегрев' }, iconImg('ui_icon_energy.svg'), `Перегрев ${s.overheat}`) : null,
     description ? el('div', { class: 'desc', html: description }) : null,
     houseTalentBlock(s),
     opts.awakenPreview ? el('div', { class: 'awakening-preview' }, el('div', { class: 'label' }, '★ После пробуждения'), awakeningIdentity(s), el('div', { class: 'desc', html: renderDesc(item, s.awakeningAbility.text) })) : null,

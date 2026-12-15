@@ -1,4 +1,4 @@
-import { simulateSnapshot } from './engine.js?v=6147e85a08';
+import { simulateSnapshot } from './engine.js?v=f44b17f56c';
 
 // Same arithmetic as Cell.activate; this is the cell's payout, not the price of
 // the queue card or the sum of unrelated hypothetical shots.
