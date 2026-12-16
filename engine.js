@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=e30c4dd3f2';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=e30c4dd3f2';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=e30c4dd3f2';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=e30c4dd3f2';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=47eb09283f';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=47eb09283f';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=47eb09283f';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=47eb09283f';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -3144,7 +3144,7 @@ export class Game {
     this.shopRerolls = 0;
     this.slot.spins = 0; // цена рычага — заново с 1 в каждом магазине
     this.setState(STATE.Shopping);
-    if (this.requiredToKill && this.deckPacks.total() <= 3) {
+    if (this.requiredToKill && this.atDeckDeletionMinimum) {
       this.react('game_lose');
       this.endReason = 'В колоде 3 персонажа или меньше, а в этом раунде нужно обязательно убить одного.';
       this.setState(STATE.Defeat);
@@ -3825,11 +3825,14 @@ export class Game {
       && item?.type === 'Card' && target !== item && target.id === item.id && !this.isSilhouette(target.id)
       && !target.settings.isBlocked && !item.settings.isBlocked && !item.settings.v25SwapShot;
   }
+  get atDeckDeletionMinimum() {
+    return this.deckPacks.total() <= (this.data.meta.variant === 'merge_v26' ? 0 : 3);
+  }
   // пистолет в зале (колода): is_in_deck = true
   shootDeck(item) {
     if (this.v29 || this.awakeningChoice) return false;
     if (this.state !== STATE.Shopping) return false;
-    if (this.deckPacks.total() <= 3) { this.react('no_chels_in_deck'); return false; }
+    if (this.atDeckDeletionMinimum) { this.react('no_chels_in_deck'); return false; }
     if (this.tickets < this.deletionCost) return false;
     const ok = this.removeItem(item);
     if (!ok) return false;
@@ -3859,7 +3862,7 @@ export class Game {
       return true;
     }
     if (item.deck === this.deckPacks && this.deckPacks.items.includes(item)) {
-      if (this.deckPacks.total() <= 3) return false;
+      if (this.atDeckDeletionMinimum) return false;
       this.deckPacks.erase(item, 1);
       const source = this.data.meta.variant === 'merge_v26' ? 'из зала' : 'из колоды';
       r.log(`«${this.name(item.id)}» удалён ${source}`, 'kill');
