@@ -45,6 +45,9 @@ const removal = 'ItemRemoved';
 const rapper = 'c_v22_rapper';
 const gambler = face('c_chel_replace_into_bum_for_3_loops_1');
 const croupier = face('c_v22_croupier');
+const roulettePass = trigger('BallPass', `Шар прошёл по ${gambler} или ${croupier}`, { ActivatorTargetType: 'Card', ActivatorTag: 'Gambler' });
+const rouletteIncomeText = `всех ${gambler} и ${croupier}`;
+const rouletteIncomeFields = { Value: 14, TargetTag: 'Gambler', TargetCount: everyone };
 
 export const nativeV25Houses = [
   ['salvage', 'Авторазборка', trigger(removal, 'Убрали персонажа на стороне домика', { ActivatorTargetType: 'Road', ActivatorPlace: district }), cash(65),
@@ -87,8 +90,9 @@ export const nativeV25Houses = [
     cash(24), 'Common', { sprite: 'bar', upgrade: 12 }],
   ['roulette', 'Стол Крупье', stop,
     cash(420, '+${Value} с шансом 50%', { Chance: 0.5 }),
-    'Rare', { sprite: 'bank', upgrade: 160, extra: [[trigger('BallPass', `Шар прошёл по ${gambler} или ${croupier}`, { ActivatorTargetType: 'Card', ActivatorTag: 'Gambler' }),
-      temporary(14, `всех ${gambler} и ${croupier}. Раз за крутку`, { Value: 14, TargetTag: 'Gambler', TargetCount: everyone, Once: true })]] }],
+    'Rare', { sprite: 'bank', upgrade: 160,
+      extra: [[roulettePass, temporary(14, rouletteIncomeText + '. Раз за крутку', { ...rouletteIncomeFields, Once: true })]],
+      extraV26: [[roulettePass, temporary(14, rouletteIncomeText, rouletteIncomeFields)]] }],
   ['bulletin', 'Розыскная доска', start,
     cash(16, '+${Value} за каждого ' + icon('Criminal') + ' напротив', count('Criminal', otherSide)),
     'Common', { sprite: 'news', upgrade: 12 }],
@@ -239,6 +243,7 @@ export function activeV25Houses({ rebalance, isV26 }) {
     const [sheet, baseValue, text, fields] = mainEffect;
     const [amount, upgrade] = (rebalance && v26HouseStrength[key]) || [baseValue, baseUpgrade];
     const [activeEffect, activeUpgrade] = (isV26 && v26HouseEffects[key]) || [[sheet, amount, text, fields], upgrade];
-    return [key, name, trigger, activeEffect, rarity, { ...options, upgrade: activeUpgrade }];
+    const extra = (isV26 && options?.extraV26) || options?.extra;
+    return [key, name, trigger, activeEffect, rarity, { ...options, extra, upgrade: activeUpgrade }];
   });
 }
