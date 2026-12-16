@@ -225,7 +225,8 @@ const v26HouseStrength = {
   employment: [13, 6], bus_depot: [8, 3], laundromat: [20, 9], coffee_stand: [15, 8], pharmacy: [9, 5],
   news_kiosk: [10, 4], parking_lot: [10, 6],
 };
-const v26TemporaryIncome = {
+const v26HouseEffects = {
+  banquet: [repeat(2, 'случайных персонажей на стороне домика', { TargetPlace: district }), 1],
   diner: [temporary(42, 'до двух случайных персонажей на стороне домика', { TargetPlace: district, TargetCount: 2 }), 20],
   laundromat: [temporary(35, 'до двух беднейших персонажей', { TargetCount: 2, TargetGetter: 'Poorest' }), 17],
   coffee_stand: [temporary(22, 'до двух случайных персонажей', { TargetCount: 2 }), 13],
@@ -237,7 +238,7 @@ export function activeV25Houses({ rebalance, isV26 }) {
     const [mainEffect, baseUpgrade] = colorCountReplacements[key] ?? [effect, options?.upgrade];
     const [sheet, baseValue, text, fields] = mainEffect;
     const [amount, upgrade] = (rebalance && v26HouseStrength[key]) || [baseValue, baseUpgrade];
-    const [activeEffect, activeUpgrade] = (isV26 && v26TemporaryIncome[key]) || [[sheet, amount, text, fields], upgrade];
+    const [activeEffect, activeUpgrade] = (isV26 && v26HouseEffects[key]) || [[sheet, amount, text, fields], upgrade];
     return [key, name, trigger, activeEffect, rarity, { ...options, upgrade: activeUpgrade }];
   });
 }
