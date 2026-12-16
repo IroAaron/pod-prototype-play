@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=47eb09283f';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=47eb09283f';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=47eb09283f';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=47eb09283f';
-import { strengthenV29House } from './merge-v29-data.js?v=47eb09283f';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=3428816a37';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=3428816a37';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=3428816a37';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=3428816a37';
+import { strengthenV29House } from './merge-v29-data.js?v=3428816a37';
 
 const v26Quotas = [
   170, 455, 735, 3060,
@@ -41,6 +41,7 @@ const artifacts = [
   ['spin', 'Запасной шар', 'В магазине можно купить одну дополнительную крутку на раунд.', '○'],
   ['curate', 'Агент по недвижимости', 'В магазине появляются домики под челов с поля и из зала.', '⌂'],
   ['blank_shot', 'Холостой патрон', 'Пустой выстрел забирает чела с поля в очередь и сохраняет патрон.', '↥'],
+  ['free_reroll', 'Талон на обновление', 'Первое обновление в каждом магазине бесплатно.', '↻'],
 ];
 const compoundArtifactText = {
   streak: 'Чел зарабатывает на $1 больше за каждого соседа в непрерывной цепочке своего цвета.',
@@ -185,7 +186,7 @@ export function mergeV24Bundle(data) {
   for (const [key, name, text, icon] of artifacts) {
     if ((v26Balance && key === 'distance') || (mergeV29 && ['ammo', 'spin'].includes(key))) continue;
     if (isV26 && ['streak', 'curate'].includes(key)) continue;
-    if (key === 'blank_shot' && !isV26) continue;
+    if (!isV26 && ['blank_shot', 'free_reroll'].includes(key)) continue;
     const id = 'a_v24_' + key;
     data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
     data.text.names[id] = name;

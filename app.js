@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=47eb09283f';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=3428816a37';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=47eb09283f';
-import { playRun, botAct } from './bot.js?v=47eb09283f';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=47eb09283f';
-import { PokerGame } from './poker-engine.js?v=47eb09283f';
-import { PokerV2Game } from './poker-v2-engine.js?v=47eb09283f';
-import { PokerPresentation } from './poker-presentation.js?v=47eb09283f';
-import { GptEffects } from './audience-effects.js?v=47eb09283f';
-import { MONEY_TIERS } from './audience-money.js?v=47eb09283f';
-import { poweredValue } from './poker-data.js?v=47eb09283f';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=47eb09283f';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=47eb09283f';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=47eb09283f';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=3428816a37';
+import { playRun, botAct } from './bot.js?v=3428816a37';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=3428816a37';
+import { PokerGame } from './poker-engine.js?v=3428816a37';
+import { PokerV2Game } from './poker-v2-engine.js?v=3428816a37';
+import { PokerPresentation } from './poker-presentation.js?v=3428816a37';
+import { GptEffects } from './audience-effects.js?v=3428816a37';
+import { MONEY_TIERS } from './audience-money.js?v=3428816a37';
+import { poweredValue } from './poker-data.js?v=3428816a37';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=3428816a37';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=3428816a37';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=3428816a37';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -376,7 +376,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=47eb09283f');
+      const { mountAudience } = await import('./audience-app.js?v=3428816a37');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3434,9 +3434,11 @@ function v25ShopPanel(g) {
 function shopPanel() {
   const g = game;
   const out = [];
+  const rerollCost = g.rerollCost();
   out.push(el('div', { class: 'stage-head' }, el('h2', {}, 'Магазин'),
     el('div', { class: 'row' }, el('span', { class: 'wallet', title: 'Билеты' }, tk(g.tickets)),
-      g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < g.rerollCost(), onclick: () => { g.reroll(); ui.stageSig = ''; } }, 'Обновить · ', tk(g.rerollCost())),
+      g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < rerollCost, onclick: () => { g.reroll(); ui.stageSig = ''; } },
+        'Обновить · ', rerollCost === 0 && data.meta.variant === 'merge_v26' ? 'бесплатно' : tk(rerollCost)),
       el('button', { class: 'btn primary', disabled: g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
   if (g.v29) return [...out, v25ShopPanel(g)];
   if (data.meta.engine?.mergeV22) {

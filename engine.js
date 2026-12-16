@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=47eb09283f';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=47eb09283f';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=47eb09283f';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=47eb09283f';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=3428816a37';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=3428816a37';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=3428816a37';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=3428816a37';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -4161,8 +4161,12 @@ export class Game {
     return true;
   }
   rerollCost() {
+    const rerolls = this.shopRerolls ?? 0;
+    if (this.data.meta.variant === 'merge_v26') {
+      return rerolls === 0 && this.hasArtefact('a_v24_free_reroll') ? 0 : 2;
+    }
     if (this.artefactsDeck.items.some((a) => a.id === 'a_vip_ticket')) return 0;
-    return 4 + (this.data.meta?.engine?.shopTuning?.rerollStep || 0) * (this.shopRerolls || 0);
+    return 4 + (this.data.meta?.engine?.shopTuning?.rerollStep || 0) * rerolls;
   }
 
   // --- правила раунда и бонусы
