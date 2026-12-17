@@ -1,4 +1,5 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=a506759acf';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=61d84b86f3';
+import { availableComboParticipants } from './merge-availability.js?v=61d84b86f3';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -103,11 +104,25 @@ export class MergeTutorial {
   }
 
   deletionLesson(game) {
-    if (game.state === STATE.Shopping && game.roundNumber === 4 && this.retry?.round !== 4 &&
-      game.deletionCost === 0 && !game.atDeckDeletionMinimum && !game.awakeningChoice) {
-      return { title: 'Удали слабого чела из Зала', focus: 'deletion' };
+    if (game.state !== STATE.Shopping || game.roundNumber !== 4 || this.retry?.round === 4 ||
+      game.deletionCost !== 0 || game.atDeckDeletionMinimum || game.awakeningChoice) return null;
+
+    const counts = new Map();
+    const countChel = (item, count = 1) => {
+      if (item?.type !== 'Card' || item.settings.isBlocked || game.isSilhouette(item.id)) return;
+      counts.set(item.id, (counts.get(item.id) ?? 0) + count);
+    };
+    for (const item of game.deckPacks.items) countChel(item, game.deckPacks.itemCount(item));
+    for (const cell of game.roulette.cells.values()) if (cell.onRoad) countChel(cell.mainItem);
+    if (game.queueSrc === game.deckPacks) {
+      countChel(game.nextItem);
+      for (const item of game.nextItems) countChel(item);
     }
-    return null;
+    const participants = availableComboParticipants(game.data.replaceItems, counts);
+    const target = game.deckPacks.items.filter(item => counts.has(item.id) && !participants.has(item.id))
+      .sort((a, b) => a.moneyValue - b.moneyValue)[0];
+    if (target) return { title: `Удали «${game.name(target.id)}»`, text: 'У этого чела пока нет партнёра для комбо.', focus: 'deletionCard', target };
+    return { title: 'Выбери, кого удалить из Зала', focus: 'deletion' };
   }
 
   openingStep(game) {

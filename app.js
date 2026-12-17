@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=a506759acf';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=61d84b86f3';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=a506759acf';
-import { playRun, botAct } from './bot.js?v=a506759acf';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a506759acf';
-import { PokerGame } from './poker-engine.js?v=a506759acf';
-import { PokerV2Game } from './poker-v2-engine.js?v=a506759acf';
-import { PokerPresentation } from './poker-presentation.js?v=a506759acf';
-import { GptEffects } from './audience-effects.js?v=a506759acf';
-import { MONEY_TIERS } from './audience-money.js?v=a506759acf';
-import { poweredValue } from './poker-data.js?v=a506759acf';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a506759acf';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a506759acf';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=a506759acf';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a506759acf';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a506759acf';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=61d84b86f3';
+import { playRun, botAct } from './bot.js?v=61d84b86f3';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=61d84b86f3';
+import { PokerGame } from './poker-engine.js?v=61d84b86f3';
+import { PokerV2Game } from './poker-v2-engine.js?v=61d84b86f3';
+import { PokerPresentation } from './poker-presentation.js?v=61d84b86f3';
+import { GptEffects } from './audience-effects.js?v=61d84b86f3';
+import { MONEY_TIERS } from './audience-money.js?v=61d84b86f3';
+import { poweredValue } from './poker-data.js?v=61d84b86f3';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=61d84b86f3';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=61d84b86f3';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=61d84b86f3';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=61d84b86f3';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=61d84b86f3';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=a506759acf');
+      const { mountAudience } = await import('./audience-app.js?v=61d84b86f3');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -644,20 +644,32 @@ function closeCollection() {
   ui.colShortcutPoint = null;
   colTip(null);
 }
+let colTipDismiss = 0;
 function colTip(card, fam) {
+  clearTimeout(colTipDismiss);
   document.querySelector('.col-tip')?.remove();
   ui.colTipCard = card;
   if (!card) return;
   const base = data.items[fam.id];
-  const desc = renderDesc(base);
-  const tip = el('div', { class: 'col-tip', role: 'tooltip' },
-    el('div', {}, el('div', { class: 't' }, `${nm(fam.id)} · $${fmt(base.moneyValue)}`),
-      desc ? el('div', { class: 'desc', html: desc }) : null),
+  const full = !!data.meta.engine?.v26Rules;
+  const desc = full ? '' : renderDesc(base);
+  const tip = el('div', {
+    class: `col-tip${full ? ' col-tip-full' : ''}`, role: 'tooltip',
+    onmouseenter: full ? () => clearTimeout(colTipDismiss) : null,
+    onmouseleave: full ? (e) => { if (!card.contains(e.relatedTarget)) colTip(null); } : null,
+  },
+    full ? hoverCardContent(base, null, { collection: true }) :
+      el('div', {}, el('div', { class: 't' }, `${nm(fam.id)} · $${fmt(base.moneyValue)}`),
+        desc ? el('div', { class: 'desc', html: desc }) : null),
     fam.tiers.map((tid, k) => el('div', {}, el('div', { class: 't' }, nm(tid)), colTierDesc(fam, k))));
   document.body.append(tip);
-  const r = card.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const r = card.getBoundingClientRect(), w = tip.offsetWidth;
   const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-  const top = r.bottom + 6 + h > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6;
+  const below = window.innerHeight - r.bottom - 14;
+  const above = r.top - 14;
+  const fitsAbove = full ? tip.offsetHeight > below && above > below : r.bottom + 6 + tip.offsetHeight > window.innerHeight;
+  if (full) tip.style.maxHeight = `${Math.max(0, fitsAbove ? above : below)}px`;
+  const top = fitsAbove ? Math.max(8, r.top - tip.offsetHeight - 6) : r.bottom + 6;
   tip.style.left = `${left}px`; tip.style.top = `${top}px`;
 }
 // описание яруса в коллекции; с выбором прокачки (Мерж v11) — три варианта: у «+» — механики, у «++» — способы роста
@@ -699,7 +711,13 @@ function renderCollection() {
           colTip(card, f);
           if (colIsNew(f)) { colNew().delete(f.id); f.tiers.forEach((t) => colNew().delete(t)); colNewSave(); card.querySelector('.col-new')?.remove(); }
         };
-        const tipOff = () => { if (ui.colTipCard === card) colTip(null); };
+        const tipOff = (e) => {
+          if (ui.colTipCard !== card) return;
+          if (data.meta.engine?.v26Rules && e.type === 'mouseleave') {
+            clearTimeout(colTipDismiss);
+            colTipDismiss = setTimeout(() => colTip(null), 150);
+          } else colTip(null);
+        };
         const label = [f.id, ...f.tiers].map(nm).join(', ');
         const card = el('button', { class: `col-chel${target ? ' col-target' : ''}`, 'data-col-id': f.id, 'aria-label': label,
           onmouseenter: tipOn, onfocus: tipOn, onmouseleave: tipOff, onblur: tipOff },
@@ -1239,6 +1257,7 @@ const tutorialSelectors = {
   next: '.stage-head .btn.primary',
   upgrade: '.v25-shop-cards',
   deletion: '#stage .shop-deck .deck-grid',
+  deletionCard: '#stage .shop-deck .deck-chel:has([data-tutorial-delete])',
   experience: '#right .v26-house-xp',
   income: '#screen .v26-spin-bank',
   quota: '#v26-quota-panel',
@@ -3633,12 +3652,13 @@ function shopPanel() {
   const rerollCost = g.rerollCost();
   const guidedPack = tutorial?.guidedPack(g);
   const guidedShop = !!guidedPack || (g.packsBought > 0 && tutorial?.isGuidedShop(g));
-  const teachDeletion = !!tutorial?.deletionLesson(g);
+  const deletionLesson = tutorial?.deletionLesson(g);
+  const deleteTarget = deletionLesson?.target;
   out.push(el('div', { class: 'stage-head' }, el('h2', {}, 'Магазин'),
     el('div', { class: 'row' }, el('span', { class: 'wallet', title: 'Билеты' }, tk(g.tickets)),
       g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: guidedShop || !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < rerollCost, onclick: () => { g.reroll(); ui.stageSig = ''; } },
         'Обновить · ', rerollCost === 0 && data.meta.engine?.v26Rules ? 'бесплатно' : tk(rerollCost)),
-      el('button', { class: 'btn primary', disabled: !!guidedPack || teachDeletion || g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
+      el('button', { class: 'btn primary', disabled: !!guidedPack || !!deletionLesson || g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
   if (g.v29) return [...out, v25ShopPanel(g)];
   if (data.meta.engine?.mergeV22) {
     const pending = g.awakeningChoice;
@@ -3660,12 +3680,16 @@ function shopPanel() {
   const deckHeading = el('h3', {}, `Удаление ${labels.from} · ${shownDeck.total()}`);
   const showDeletionPrice = data.meta.engine?.v26Rules;
   const deletionStatus = shownDeck.total() > 0 && !canAffordDeletion ? ' · Не хватает билетов' : '';
-  const deckSec = el('section', { class: `shop-sec shop-deck${teachDeletion ? ' tutorial-deletion' : ''}` },
+  const deckSec = el('section', { class: `shop-sec shop-deck${deletionLesson ? ' tutorial-deletion' : ''}` },
     showDeletionPrice ? el('div', { class: 'spread deck-removal-heading' }, deckHeading,
       el('span', { class: 'muted deck-removal-price' }, delCost ? ['За удаление ', tk(delCost)] : 'Первое удаление бесплатно',
         deletionStatus)) : deckHeading,
-    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', { class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} ${labels.from}`, disabled: !canDelete, onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; } },
-      el('span', {}, 'Удалить'), delCost ? tk(delCost) : el('small', {}, 'бесплатно'))));
+    deckGrid(shownDeck, ui.slotBusy ? null : (it) => el('button', {
+      class: 'deck-kill', 'aria-label': `Удалить ${nm(it.id)} ${labels.from}`,
+      disabled: !canDelete || (!!deleteTarget && it !== deleteTarget),
+      'data-tutorial-delete': it === deleteTarget,
+      onclick: () => { g.shootDeck(it); ui.stageSig = ''; ui.sideSig = ''; },
+    }, el('span', {}, 'Удалить'), delCost ? tk(delCost) : deletionLesson ? null : el('small', {}, 'бесплатно'))));
   if (data.meta.engine?.mergeV22 && !g.requiredToKill) {
     deckSec.append(el('button', {
       class:'awakening-launch', disabled:guidedShop || !g.canAwaken(),
@@ -4399,8 +4423,9 @@ function hoverCardContent(it, cell, extra) {
   const highlight = queueHasSpecialAbility(it, cell, extra);
   const desc = (stripped && !inst?.awakened)||!descHtml ? null : el('div', { class: `desc hc-desc${highlight ? ' hc-fire' : ''}`, html: descHtml });
 
-  const recipes = !game.tutorialPlacement && data.meta.engine?.mergeV23 && s.type === 'Card' ? originalComboLines(s.id, true) : [];
-  const combos = game.tutorialPlacement ? [] : comboLines(s.id, inst);
+  const showRecipes = extra.collection || !game.tutorialPlacement;
+  const recipes = showRecipes && data.meta.engine?.mergeV23 && s.type === 'Card' ? originalComboLines(s.id, true) : [];
+  const combos = showRecipes ? comboLines(s.id, inst) : [];
 
   return [
     ui.pinned === it ? el('button', { class: 'hc-close', onclick: () => pin(null), 'aria-label': 'Открепить карточку' }, '×') : null,
