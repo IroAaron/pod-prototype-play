@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=81d310998f';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d90fdffcc4';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=81d310998f';
-import { playRun, botAct } from './bot.js?v=81d310998f';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=81d310998f';
-import { PokerGame } from './poker-engine.js?v=81d310998f';
-import { PokerV2Game } from './poker-v2-engine.js?v=81d310998f';
-import { PokerPresentation } from './poker-presentation.js?v=81d310998f';
-import { GptEffects } from './audience-effects.js?v=81d310998f';
-import { MONEY_TIERS } from './audience-money.js?v=81d310998f';
-import { poweredValue } from './poker-data.js?v=81d310998f';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=81d310998f';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=81d310998f';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=81d310998f';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=81d310998f';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=81d310998f';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d90fdffcc4';
+import { playRun, botAct } from './bot.js?v=d90fdffcc4';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d90fdffcc4';
+import { PokerGame } from './poker-engine.js?v=d90fdffcc4';
+import { PokerV2Game } from './poker-v2-engine.js?v=d90fdffcc4';
+import { PokerPresentation } from './poker-presentation.js?v=d90fdffcc4';
+import { GptEffects } from './audience-effects.js?v=d90fdffcc4';
+import { MONEY_TIERS } from './audience-money.js?v=d90fdffcc4';
+import { poweredValue } from './poker-data.js?v=d90fdffcc4';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d90fdffcc4';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d90fdffcc4';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=d90fdffcc4';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=d90fdffcc4';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=d90fdffcc4';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=81d310998f');
+      const { mountAudience } = await import('./audience-app.js?v=d90fdffcc4');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -796,6 +796,7 @@ function onCellClick(cell, e) {
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
   const guided = tutorial?.openingStep(g);
+  if (tutorial?.fieldNote(g)) return;
   if (guided && cell.onRoad && guided.coord !== cell.coord) return;
   if (g.v29HouseReward) {
     if (visibleV29HouseReward() && g.placeV29House(cell)) {
@@ -976,7 +977,7 @@ function mainAction() {
   if (ui.packOpening || game.v29HouseReward) return;
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || v26Settling() || ui.shotMerge || mergeCopiesPending || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) return;
   const g = game;
-  if (tutorial?.openingStep(g)?.coord != null) return;
+  if (tutorial?.openingStep(g)?.coord != null || tutorial?.fieldNote(g) || tutorial?.guidedPack(g)) return;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
   if (g.poker && g.state === STATE.Building && g.canPlay()) { ui.hand = null; g.stateBuildingToRunning(); ui.screenSig = ''; return; }
   if (g.upgradeChoice) return; // сначала выбор варианта прокачки
@@ -1008,7 +1009,8 @@ function frame(now) {
     game.step(PHYSICS_DT, prefs.speed);
     if (v26SpinPending() || v26IntroPending() || v26Settling() || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) { acc = 0; break; }
     tutorial?.observe(game);
-    if (ui.bot && !tutorial?.openingStep(game) && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
+    if (ui.bot && !tutorial?.openingStep(game) && !tutorial?.fieldNote(game) && !tutorial?.guidedPack(game)
+      && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
       ui.botCooldown -= PHYSICS_DT;
       const running = game.state === STATE.Running;
       if (running && !game.upgradeChoice && !game.v29HouseReward ? game.roulette.isRunnersAnyRunning() : ui.botCooldown <= 0) {
@@ -1232,10 +1234,12 @@ const tutorialSpotlight = createTutorialSpotlight();
 const tutorialSelectors = {
   house: '.v26-choice-cards',
   relic: '.cards.big',
-  packs: '.shop-sec .packs',
+  pack: '.whole-shop-pack[data-tutorial-pack]',
   next: '.stage-head .btn.primary',
   upgrade: '.v25-shop-cards',
   experience: '#right .v26-house-xp',
+  quota: '#v26-quota-panel',
+  combo: '#side .v26-combo',
 };
 function startStandardRun() {
   const url = new URL(location.href);
@@ -1243,10 +1247,6 @@ function startStandardRun() {
   location.assign(url.href);
 }
 const skipTutorial = el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: startStandardRun }, 'Пропустить обучение');
-const acknowledgeTutorial = el('button', { type: 'button', class: 'btn small primary tutorial-ack', onclick: () => {
-  tutorial.experienceSeen = true;
-  renderMergeTutorial();
-} }, 'Понятно');
 let tutorialTarget = null;
 let tutorialLaunch = null;
 let tutorialMessage = '';
@@ -1264,12 +1264,16 @@ function renderMergeTutorial() {
     : stageVisible && [STATE.Bumper, STATE.ProgressBoard].includes(game.state) ? 'progress' : 'field';
   const blocked = roundBoard.open || !document.getElementById('collection').hidden || ui.shotMerge ||
     ui.packOpening || v26SpinPending() || v26IntroPending() || (view === 'field' && game.state !== STATE.Building);
-  const lesson = blocked ? null : tutorial?.lesson(game, view);
+  const nextLesson = blocked ? null : tutorial?.lesson(game, view);
+  const quotaAnimating = nextLesson?.focus === 'quota' && mergeEffects && mergeEffects.displayed !== game.roulette.moneyScore;
+  const comboAnimating = nextLesson?.focus === 'combo' &&
+    (ui.v26ComboRoll?.started != null || [...ui.comboFlights].some(comboFlightCurrent));
+  const lesson = quotaAnimating || comboAnimating ? null : nextLesson;
   const guided = tutorial?.openingStep(game);
   const launch = guided ? document.querySelector('#screen .press.go') : null;
   const scope = view === 'house' ? house : view === 'field' ? null : stage;
-  const target = !lesson ? null : guided ? (guided.coord != null ? ui.cells.get(guided.coord)?.el : launch)
-    : lesson.focus ? (scope ?? document).querySelector(tutorialSelectors[lesson.focus]) : null;
+  const target = !lesson ? null : lesson.focus ? (scope ?? document).querySelector(tutorialSelectors[lesson.focus])
+    : guided ? (guided.coord != null ? ui.cells.get(guided.coord)?.el : launch) : null;
   if (target !== tutorialTarget) {
     tutorialTarget?.classList.remove('tutorial-target');
     target?.classList.add('tutorial-target');
@@ -1299,7 +1303,10 @@ function renderMergeTutorial() {
     tutorialCoach.replaceChildren(el('div', { class: 'tutorial-copy', role: 'status' },
       el('strong', {}, lesson.title),
       lesson.text ? el('p', {}, lesson.text) : null),
-    ...(lesson.acknowledge ? [acknowledgeTutorial] : []));
+    ...(lesson.acknowledge ? [el('button', { type: 'button', class: 'btn small primary tutorial-ack', onclick: () => {
+      tutorial.acknowledge(lesson.acknowledge);
+      renderMergeTutorial();
+    } }, 'Понятно')] : []));
   }
   if (target && tutorialSpotlight.show(target, scope, house.open ? house : document.body, tutorialCoach)) {
     tutorialHome.hidden = true;
@@ -3587,11 +3594,12 @@ function shopPanel() {
   const g = game;
   const out = [];
   const rerollCost = g.rerollCost();
+  const guidedPack = tutorial?.guidedPack(g);
   out.push(el('div', { class: 'stage-head' }, el('h2', {}, 'Магазин'),
     el('div', { class: 'row' }, el('span', { class: 'wallet', title: 'Билеты' }, tk(g.tickets)),
-      g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < rerollCost, onclick: () => { g.reroll(); ui.stageSig = ''; } },
+      g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!guidedPack || !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < rerollCost, onclick: () => { g.reroll(); ui.stageSig = ''; } },
         'Обновить · ', rerollCost === 0 && data.meta.engine?.v26Rules ? 'бесплатно' : tk(rerollCost)),
-      el('button', { class: 'btn primary', disabled: g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
+      el('button', { class: 'btn primary', disabled: !!guidedPack || g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
   if (g.v29) return [...out, v25ShopPanel(g)];
   if (data.meta.engine?.mergeV22) {
     const pending = g.awakeningChoice;
@@ -3608,7 +3616,7 @@ function shopPanel() {
   // пока крутится слот-машина — колода как до крутки (выпавшие прилетят в неё, когда барабаны встанут)
   const shownDeck = ui.slotBusy && ui.slotDeckSnap ? ui.slotDeckSnap : g.deckPacks;
   const canAffordDeletion = g.tickets >= delCost;
-  const canDelete = canAffordDeletion && !g.atDeckDeletionMinimum;
+  const canDelete = !guidedPack && canAffordDeletion && !g.atDeckDeletionMinimum;
   const labels = deckLabels();
   const deckHeading = el('h3', {}, `Удаление ${labels.from} · ${shownDeck.total()}`);
   const showDeletionPrice = data.meta.engine?.v26Rules;
@@ -3621,7 +3629,7 @@ function shopPanel() {
       el('span', {}, 'Удалить'), delCost ? tk(delCost) : el('small', {}, 'бесплатно'))));
   if (data.meta.engine?.mergeV22 && !g.requiredToKill) {
     deckSec.append(el('button', {
-      class:'awakening-launch', disabled:!g.canAwaken(),
+      class:'awakening-launch', disabled:!!guidedPack || !g.canAwaken(),
       title: g.shopPack.canTake() ? 'Сначала закончите выбор в паке' : (g.shopAwakenings||0) >= data.awakening.perShop ? 'В этом магазине уже использованы оба пробуждения' : g.tickets < g.awakeningCost() ? 'Не хватает билетов' : 'Выберите одну из трёх копий для пробуждения',
       onclick:()=>{if(g.beginAwakening()){clearHover();pin(null);ui.stageSig='';}}
     }, el('span',{class:'awakening-launch-star','aria-hidden':'true'},'★'), el('span',{},'Пробудить чела'), tk(g.awakeningCost())),
@@ -3662,10 +3670,11 @@ function shopPanel() {
       const faces = g.wholeShopPacks ? p.items.map(item => item.settings)
         : (original ? eligible : eligible.slice(0, 6)).map(id => data.items[id]).filter(Boolean);
       const price = g.packPrice(p);
-      const locked=g.shopPack.canTake() || (price > 0 && g.tickets < price);
+      const locked = (!!guidedPack && p !== guidedPack) || g.shopPack.canTake() || (price > 0 && g.tickets < price);
       return el('button', {
         class: `pack rar-${(packRarity(src) || 'mixed').toLowerCase()}${g.bonusStatus?' poker-preview-pack':''}${locked?' locked':''}${g.wholeShopPacks ? ' whole-shop-pack' : ''}`,
         disabled: !g.bonusStatus && locked, 'aria-disabled': locked ? 'true' : null,
+        'data-tutorial-pack': p === guidedPack ? '' : null,
         onclick: () => {
           if (locked) return;
           if (g.wholeShopPacks) void openWholePack(p);

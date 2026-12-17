@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=81d310998f';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=81d310998f';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=81d310998f';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=81d310998f';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d90fdffcc4';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d90fdffcc4';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d90fdffcc4';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d90fdffcc4';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2750,9 +2750,12 @@ export class Game {
       let extra = 0;
       for (const a of this.artefactsDeck.items) if (a.mainValueEnabled && a.id === 'a_ne_pridumal') extra += trunc(a.mainValue);
       const tiers = this.data.meta?.engine?.packTiers;
+      const firstPack = this.roundNumber === 1 && !this.packsBought && this.data.meta?.engine?.tutorialFirstPack;
+      const guidedPack = firstPack ? filtered.find(pack => pack.id === firstPack) : null;
+      const randomPacks = guidedPack && filtered.length > 1 ? filtered.filter(pack => pack !== guidedPack) : filtered;
       for (let i = 0; i < 3; i++) {
-        const src = this.nativePackWeights ? this.pickWeightedPack(filtered) :
-          this.city ? this.cityPickPack(filtered) : tiers ? this.tierPickPack(filtered, tiers) : this.rng.pick(filtered);
+        const src = (i === 0 && guidedPack) || (this.nativePackWeights ? this.pickWeightedPack(randomPacks) :
+          this.city ? this.cityPickPack(randomPacks) : tiers ? this.tierPickPack(randomPacks, tiers) : this.rng.pick(randomPacks));
         const pack = src.copy();
         pack.itemsToTake += extra;
         if (this.wholeShopPacks) pack.fillCount.fill(-1);

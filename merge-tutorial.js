@@ -1,4 +1,4 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=81d310998f';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=d90fdffcc4';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -14,7 +14,7 @@ const opening = [
     { coord: K(9, 2), title: 'Собери комбо', text: 'Рядом с Брокером Лоббист станет Адвокатом.' },
     { coord: K(2, 2), title: 'Поставь Афериста' },
     { coord: K(3, 2), title: 'Усиль поле' },
-    { title: 'Добери квоту', text: 'Комбо умножит доход за крутку.' },
+    { title: 'Добери квоту' },
   ],
 ];
 
@@ -25,9 +25,37 @@ const roundLessons = {
 };
 
 export class MergeTutorial {
-  experienceSeen = false;
+  seen = new Set();
   checkpoint = null;
   retry = null;
+
+  acknowledge(id) {
+    this.seen.add(id);
+  }
+
+  fieldNote(game) {
+    if (game.state !== STATE.Building) return null;
+    if (game.roundNumber === 0 && game.ballUsed === 1) {
+      if (!this.seen.has('quota')) {
+        const { moneyScore, moneyQuota } = game.roulette;
+        return { title: `До квоты $${moneyQuota - moneyScore}`, text: `+$${moneyScore} за крутку. Доход обеих круток складывается.`,
+          focus: 'quota', acknowledge: 'quota' };
+      }
+      if (game.comboMultiplier > 1 && !this.seen.has('combo')) {
+        return { title: 'Множитель комбо', text: 'Мержи повышают множитель дохода за крутку.',
+          focus: 'combo', acknowledge: 'combo' };
+      }
+    }
+    if (game.roundNumber === 1 && !this.seen.has('experience')) {
+      return { title: 'Банка опыта', text: 'Сюда идёт доход сверх квоты.', focus: 'experience', acknowledge: 'experience' };
+    }
+    return null;
+  }
+
+  guidedPack(game) {
+    if (game.state !== STATE.Shopping || game.roundNumber !== 1 || game.packsBought || this.retry?.round === 1) return null;
+    return game.shopPacks.find(pack => pack.id === game.data.meta.engine.tutorialFirstPack && game.canBuyPack(pack)) ?? null;
+  }
 
   openingStep(game) {
     if (game.roundNumber !== 0 || game.state !== STATE.Building) return null;
@@ -37,7 +65,7 @@ export class MergeTutorial {
   observe(game) {
     if (game.roundNumber === 1 && (game.state === STATE.Running ||
       (game.state === STATE.Building && (game.ballUsed || game.bullets < game.maxBullets)))) {
-      this.experienceSeen = true;
+      this.acknowledge('experience');
     }
     if (game.roundNumber >= TUTORIAL_ROUNDS) {
       this.checkpoint = null;
@@ -75,8 +103,8 @@ export class MergeTutorial {
       return { title: 'Впереди спецраунд', text: 'В очереди будут спецчелы из отдельного Зала.', focus: 'next' };
     }
     if (view === 'shop' && round === 2) {
-      return !game.packsBought && game.shopPacks.some(pack => game.canBuyPack(pack))
-        ? { title: 'Возьми бесплатный пак', text: 'Все челы из пака попадут в Зал.', focus: 'packs' }
+      return this.guidedPack(game)
+        ? { title: 'Открой бесплатный пак', text: 'Вор из пака мержится с Аферистом на поле.', focus: 'pack' }
         : { title: 'Начни раунд', focus: 'next' };
     }
     if (view === 'shop' && (round === 3 || round === 4)) {
@@ -87,9 +115,6 @@ export class MergeTutorial {
       if (round === 4) return { title: 'Начни спецраунд', text: 'Домики остаются на поле.', focus: 'next' };
     }
     if (view !== 'field' || game.state !== STATE.Building) return null;
-    if (round === 2 && !this.experienceSeen) {
-      return { title: 'Банка опыта', text: 'Сюда идёт доход сверх квоты.', focus: 'experience', acknowledge: true };
-    }
-    return this.openingStep(game) ?? roundLessons[round] ?? null;
+    return this.fieldNote(game) ?? this.openingStep(game) ?? roundLessons[round] ?? null;
   }
 }
