@@ -1140,6 +1140,7 @@ body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уве
 .v24-combo strong { display:inline-block; font-size:calc(31px * var(--ui)); color:#ffce82; line-height:1; font-variant-numeric:tabular-nums; }
 #v26-side-content { display:contents; }
 .side .v26-combo { grid-template-columns:auto minmax(0,1fr); min-block-size:calc(58px * var(--ui)); }
+.side .v26-combo[hidden] { display: none; }
 .v26-combo-forecast { border-color:#ffd17f; box-shadow:inset 0 0 18px #ffa72b35; }
 .v26-combo-rolling { border-color:#ffd17f; box-shadow:inset 0 0 20px #ffc44d57, 0 0 13px #ffc44d30; }
 .v26-combo-track { display:flex; align-items:center; justify-content:flex-end; gap:.3em; white-space:nowrap; }
@@ -1381,7 +1382,12 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
 .tutorial-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
 .tutorial-coach strong { font-size: calc(14px * var(--ui)); }
 .tutorial-coach p { margin: 0; color: var(--muted); font-size: calc(12px * var(--ui)); line-height: 1.35; }
-.tutorial-skip { pointer-events: auto; white-space: nowrap; }
+.tutorial-ack { pointer-events: auto; white-space: nowrap; }
+.tutorial-skip {
+  position: fixed; z-index: 115; right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); white-space: nowrap;
+}
+body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
 .tutorial-focus { position: fixed; inset: 0; z-index: 110; pointer-events: none; }
 .tutorial-focus .tutorial-coach {
   position: absolute; display: grid; width: max-content; max-width: var(--tutorial-width); justify-items: center;
@@ -1391,9 +1397,9 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
 .tutorial-focus .tutorial-copy { display: grid; justify-items: center; }
 .tutorial-focus strong { font-size: calc(14px * var(--ui) * var(--tutorial-scale)); }
 .tutorial-focus p { font-size: calc(12px * var(--ui) * var(--tutorial-scale)); }
-.tutorial-focus .tutorial-skip {
+.tutorial-focus .tutorial-ack {
   min-height: calc(24px * var(--tutorial-scale)); padding: 2px calc(7px * var(--tutorial-scale));
-  color: var(--muted); font-size: calc(11px * var(--ui) * var(--tutorial-scale));
+  font-size: calc(11px * var(--ui) * var(--tutorial-scale));
 }
 .tutorial-hole {
   position: absolute; border: 2px solid var(--bulb); border-radius: 12px;
@@ -1486,4 +1492,4 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   </div>
 </div>
 
-<script type="module" src="app.js?v=d4005d7d67"></script>
+<script type="module" src="app.js?v=81d310998f"></script>

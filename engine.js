@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d4005d7d67';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d4005d7d67';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d4005d7d67';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d4005d7d67';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=81d310998f';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=81d310998f';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=81d310998f';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=81d310998f';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -859,6 +859,7 @@ export class Roulette {
     else this.game.defer(apply);
   }
   replaceUpdate() {
+    if (this.game.tutorialPlacement) { this.changed.clear(); return; }
     // Мерж v13 (engine.shotCombos): «если рядом появился X — превращаюсь» — особая механика соседа: проверяются только
     // соседи клеток, где сменился персонаж, и только рецепты с появившимся. Сам появившийся по своему рецепту не
     // превращается (его превращает только выстрел по нему). Каскад — сменившийся сосед сам становится «появившимся».
@@ -2252,6 +2253,14 @@ export class Game {
   }
   setTickets(v) { if (v < 0) return; this.tickets = v; }
   roundRules() { return this.roundSettings?.rules || []; }
+  get tutorialPlacement() {
+    return !!this.data.meta.engine?.mergeTutorial && this.roundNumber === 0 &&
+      (this.spinSerial === 0 || (this.spinSerial === 1 && this.state === STATE.Running));
+  }
+  get houseExperienceAvailable() {
+    return !!this.v26 && !this.v29 && (!this.data.meta.engine?.mergeTutorial || this.roundNumber > 1 ||
+      (this.roundNumber === 1 && this.state !== STATE.ProgressBoard && this.state !== STATE.Shopping));
+  }
   react(signal) {
     const stage = this.currentStage;
     const hits = this.data.reactions.filter((r) => r.signal === signal && r.stage === stage && (r.host.length || r.people.length || r.assistant.length));
@@ -2312,7 +2321,7 @@ export class Game {
       if (base || clutch) {
         const factor = base >= 0 ? this.comboMultiplier : 1;
         const value = Math.round(base * factor);
-        this.v26.spinPayout = { base, factor, value, scoreBefore, clutch };
+        this.v26.spinPayout = { base, factor, value, scoreBefore, clutch, ...(this.tutorialPlacement ? { placementOnly: true } : {}) };
         r.addScore(value);
       }
       this.v26.spinMoney = 0;
@@ -2411,7 +2420,11 @@ export class Game {
     this.ballUsed = 0;
     this.react('quote_complete');
     roundStat.done = true;
-    if (this.v26 && !this.v29) this.gainHouseExperience(r.moneyScore - r.moneyQuota);
+    if (this.houseExperienceAvailable) {
+      const surplus = r.moneyScore - r.moneyQuota;
+      const firstTutorialHouse = this.data.meta.engine?.mergeTutorial && this.roundNumber === 1;
+      this.gainHouseExperience(firstTutorialHouse ? Math.max(this.houseExperienceTarget(), surplus) : surplus);
+    }
     this.endEnemyRound();
     this.endLocationRound();
     this.endLandlordRound();
@@ -2682,6 +2695,13 @@ export class Game {
   refillField(firstTime = false) {
     const r = this.roulette;
     if (this.landlord) return;
+    if (firstTime && this.tutorialPlacement) {
+      const silhouette = this.data.items.c_start_chel_1;
+      for (const cell of r.cells.values()) {
+        if (cell.onRoad && !cell.mainItem) cell.setMainItem(new Item(this, silhouette));
+      }
+      return;
+    }
     let src;
     if (this.nextItem === null && !firstTime) return;
     if (firstTime) {
@@ -3367,6 +3387,7 @@ export class Game {
 
   canShootCell(cell) {
     if (this.v29HouseReward || cell.mainItem?.settings.isBlocked || cell.mainItem?.settings.v25House) return false;
+    if (this.tutorialPlacement && cell.onRoad) return this.isSilhouette(cell.mainItem?.id);
     if (this.v25 && this.state === STATE.Building && !this.nextItem
       && (!this.v25RoadCharacter(cell) || (!this.emptyShots && !this.canLoadEmptyShot()))) return false;
     if (!this.tutorial || this.fieldUnlock >= 2 || !cell.onRoad) return true;
@@ -4420,7 +4441,7 @@ export function previewV26ShotCombo(game, cell) {
 }
 
 export function comboPreview(game, cell, item) {
-  if (!cell || !item || !cell.onRoad) return [];
+  if (game.tutorialPlacement || !cell || !item || !cell.onRoad) return [];
   const r = game.roulette;
   const rules = game.data.replaceItems.filter((x) => x.conditionTerm === 'Near' || x.conditionTerm === 'Anywhere');
   const near = (coord) => r.field.relative(coord, 'Near').map((c) => r.cells.get(c)).filter(Boolean);

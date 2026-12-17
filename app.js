@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d4005d7d67';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=81d310998f';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d4005d7d67';
-import { playRun, botAct } from './bot.js?v=d4005d7d67';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d4005d7d67';
-import { PokerGame } from './poker-engine.js?v=d4005d7d67';
-import { PokerV2Game } from './poker-v2-engine.js?v=d4005d7d67';
-import { PokerPresentation } from './poker-presentation.js?v=d4005d7d67';
-import { GptEffects } from './audience-effects.js?v=d4005d7d67';
-import { MONEY_TIERS } from './audience-money.js?v=d4005d7d67';
-import { poweredValue } from './poker-data.js?v=d4005d7d67';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d4005d7d67';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d4005d7d67';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=d4005d7d67';
-import { MergeTutorial, TUTORIAL_ROUNDS, TUTORIAL_SEED } from './merge-tutorial.js?v=d4005d7d67';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=d4005d7d67';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=81d310998f';
+import { playRun, botAct } from './bot.js?v=81d310998f';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=81d310998f';
+import { PokerGame } from './poker-engine.js?v=81d310998f';
+import { PokerV2Game } from './poker-v2-engine.js?v=81d310998f';
+import { PokerPresentation } from './poker-presentation.js?v=81d310998f';
+import { GptEffects } from './audience-effects.js?v=81d310998f';
+import { MONEY_TIERS } from './audience-money.js?v=81d310998f';
+import { poweredValue } from './poker-data.js?v=81d310998f';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=81d310998f';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=81d310998f';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=81d310998f';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=81d310998f';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=81d310998f';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=d4005d7d67');
+      const { mountAudience } = await import('./audience-app.js?v=81d310998f');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -408,6 +408,7 @@ function newGame(seed) {
   const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
   const requestedSeed = new URLSearchParams(location.search).get('seed');
   tutorial = data.meta.engine?.mergeTutorial ? new MergeTutorial() : null;
+  if (tutorial) document.getElementById('toasts').replaceChildren();
   const runSeed = tutorial ? TUTORIAL_SEED : seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : undefined);
   sessionStartedAt = performance.now();
   sessionTimer.textContent = '00:00';
@@ -507,7 +508,7 @@ function buildTopbar() {
       return;
     }
     if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .whole-shop-pack, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
-    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link, .tutorial-target, .tutorial-skip')) { e.preventDefault(); mainAction(); }
+    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link, .tutorial-target, .tutorial-skip, .tutorial-ack')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
     if (k && game?.upgradeChoice?.options[k - 1]) { if (ui.pinnedLinkCoord != null) pin(null); game.chooseUpgrade(game.upgradeChoice.options[k - 1].id); ui.screenSig = ''; ui.deskSig = ''; }
@@ -609,6 +610,7 @@ function discoverChel(id, how) {
   if (!document.getElementById('collection').hidden) renderCollection();
 }
 function toast(id, title, sub) {
+  if (tutorial) return;
   const box = document.getElementById('toasts');
   const src = spriteOf(data.items[id]);
   const t = el('button', { class: 'toast', onclick: () => { t.remove(); openCollection(); } },
@@ -985,7 +987,8 @@ function mainAction() {
     case STATE.Bumper: g.bumperContinue(); break;
     case STATE.ProgressBoard: g.progressBoardContinue(); break;
     case STATE.Shopping: g.shopExit(); break;
-    case STATE.Defeat: case STATE.Victory: newGame(); break;
+    case STATE.Defeat: newGame(); break;
+    case STATE.Victory: tutorial ? startStandardRun() : newGame(); break;
     default: break;
   }
   ui.deskSig = '';
@@ -1214,7 +1217,7 @@ function render() {
   renderStage();
   renderV26HouseChoice();
   renderV26RoundIntro();
-  if (tutorial || tutorialCoach.isConnected) renderMergeTutorial();
+  if (tutorial || tutorialCoach.isConnected || skipTutorial.isConnected) renderMergeTutorial();
   if (ui.drawer) renderDesk();
   renderHoverCard();
   pokerPresentation?.sync();
@@ -1232,11 +1235,18 @@ const tutorialSelectors = {
   packs: '.shop-sec .packs',
   next: '.stage-head .btn.primary',
   upgrade: '.v25-shop-cards',
+  experience: '#right .v26-house-xp',
 };
-const skipTutorial = el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: () => {
-  tutorial.skipped = true;
+function startStandardRun() {
+  const url = new URL(location.href);
+  url.searchParams.set('variant', 'merge_v26');
+  location.assign(url.href);
+}
+const skipTutorial = el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: startStandardRun }, 'Пропустить обучение');
+const acknowledgeTutorial = el('button', { type: 'button', class: 'btn small primary tutorial-ack', onclick: () => {
+  tutorial.experienceSeen = true;
   renderMergeTutorial();
-} }, 'Пропустить обучение');
+} }, 'Понятно');
 let tutorialTarget = null;
 let tutorialLaunch = null;
 let tutorialMessage = '';
@@ -1244,6 +1254,10 @@ let tutorialMessage = '';
 function renderMergeTutorial() {
   const stage = document.getElementById('stage');
   const house = document.getElementById('v26-house-choice');
+  if (tutorial && game.state !== STATE.Victory) {
+    const host = house.open ? house : roundBoard.open ? roundBoard : document.body;
+    if (skipTutorial.parentElement !== host) host.append(skipTutorial);
+  } else skipTutorial.remove();
   const stageVisible = stage && !stage.hidden && !stage.classList.contains('collapsed');
   const view = house.open ? 'house' : stageVisible && game.state === STATE.Shopping ? 'shop'
     : stageVisible && game.state === STATE.RewardingArtefacts ? 'relic'
@@ -1255,7 +1269,7 @@ function renderMergeTutorial() {
   const launch = guided ? document.querySelector('#screen .press.go') : null;
   const scope = view === 'house' ? house : view === 'field' ? null : stage;
   const target = !lesson ? null : guided ? (guided.coord != null ? ui.cells.get(guided.coord)?.el : launch)
-    : lesson.focus ? scope?.querySelector(tutorialSelectors[lesson.focus]) : null;
+    : lesson.focus ? (scope ?? document).querySelector(tutorialSelectors[lesson.focus]) : null;
   if (target !== tutorialTarget) {
     tutorialTarget?.classList.remove('tutorial-target');
     target?.classList.add('tutorial-target');
@@ -1279,14 +1293,13 @@ function renderMergeTutorial() {
     tutorialHome.hidden = true;
     return;
   }
-  const canSkip = !tutorial.skipped && game.roundNumber < TUTORIAL_ROUNDS;
-  const message = [lesson.title, lesson.text, canSkip].join('|');
+  const message = [lesson.title, lesson.text, lesson.acknowledge].join('|');
   if (message !== tutorialMessage) {
     tutorialMessage = message;
     tutorialCoach.replaceChildren(el('div', { class: 'tutorial-copy', role: 'status' },
       el('strong', {}, lesson.title),
       lesson.text ? el('p', {}, lesson.text) : null),
-    ...(canSkip ? [skipTutorial] : []));
+    ...(lesson.acknowledge ? [acknowledgeTutorial] : []));
   }
   if (target && tutorialSpotlight.show(target, scope, house.open ? house : document.body, tutorialCoach)) {
     tutorialHome.hidden = true;
@@ -1361,6 +1374,7 @@ function renderBoardTags() {
 // Где выстрел даст комбинацию: следующий из очереди встанет на место убитого
 function comboHints() {
   const g = game;
+  if (g.tutorialPlacement) return null;
   if (g.poker && g.poker.phase !== 'shoot') return null;
   if (g.state !== STATE.Building || !g.nextItem || !ui.gun || ui.hand) return null;
   if (g.poker) {
@@ -1403,6 +1417,7 @@ function pokerAim() {
 // Мигающий будущий персонаж (как в gun2): пока целишься в клетку трека, клетки, которые превратятся, показывают результат
 function fakeCombos() {
   const g = game;
+  if (g.tutorialPlacement) return null;
   if (g.poker) return new Map([...(pokerAim()?.changes || [])].filter(([, c]) => c.to && c.to !== c.from).map(([at, c]) => [at, c.to]));
   const aim = ui.hoverCell;
   if (!aim || !aim.onRoad || g.state !== STATE.Building || !g.nextItem || !ui.gun || ui.hand || g.bullets <= 0) return null;
@@ -1443,6 +1458,7 @@ function wantedMap() {
 }
 function swapDelta(cell) {
   const g = game;
+  if (g.tutorialPlacement) return null;
   if (g.poker) return pokerAim()?.changes.get(cell.coord)?.gain ?? null;
   if (cell !== ui.hoverCell || !cell.onRoad || !cell.mainItem || cell.mainItem.type !== 'Card') return null;
   if (g.state !== STATE.Building || !g.nextItem || !ui.gun || ui.hand || g.bullets <= 0 || !g.canShootCell(cell)) return null;
@@ -1473,7 +1489,7 @@ function renderCells() {
   const hints = comboHints();
   const hoveredCell = ui.hoverEl?.isConnected && !ui.shotMerge ? ui.hoverCell : null;
   const hovered = hoveredCell?.onRoad ? hoveredCell.mainItem : null;
-  const partners = hovered?.type === 'Card' && !hovered.settings.isBlocked && !game.isSilhouette(hovered.id) && isMerge() && !game.poker
+  const partners = !game.tutorialPlacement && hovered?.type === 'Card' && !hovered.settings.isBlocked && !game.isSilhouette(hovered.id) && isMerge() && !game.poker
     ? linkedComboPartners(data.replaceItems, new Map([[hovered.id, 1]]))
     : null;
   // Poker uses one complete forecast for the chosen target. Its availability
@@ -1521,7 +1537,7 @@ function renderCells() {
     const forecast = game.poker ? pokerAim()?.changes.get(cell.coord) : null;
     const goal=game.bonusStatus?.(cell),payout=game.pokerCardPayout&&it&&cell.onRoad?pokerCellIncome(game,cell):null;
     const extraIncome = game.v24 && cell.onRoad ? v24Income(game, cell) : 0;
-    const nextHouse = game.v26?.slot === cell;
+    const nextHouse = game.v26?.slot === cell && (!tutorial || (game.houseExperienceAvailable && (game.v26.earned > 0 || game.v26.choices.length > 0)));
     const revealSite = nextHouse && ui.v26Settlement?.phase === 'site';
     const highlightedSite = nextHouse && game.v26.choices.length > 0 &&
       (revealSite || ui.v26Settlement?.revealedEarned === game.v26.earned);
@@ -2101,7 +2117,7 @@ function renderV26Spin() {
   const combo = comboCounter();
   const wallet = document.getElementById('v24-score-value');
   const fx = mergeEffects;
-  if (reducedMotion() || !fx || !money || !combo || !wallet) {
+  if (payout.placementOnly || reducedMotion() || !fx || !money || !combo || !wallet) {
     ui.v26PaidSpin = payout;
     return;
   }
@@ -2185,7 +2201,8 @@ function updateV26Settlement() {
     fx.phase = 'done';
   } else if ((fx.phase === 'celebrate' && (!motion || now - fx.at >= 1100))
     || (fx.phase === 'refill' && (!motion || now - fx.at >= 240))) {
-    flyV26Experience(fx);
+    if (game.houseExperienceAvailable) flyV26Experience(fx);
+    else fx.phase = 'done';
   } else if (fx.phase === 'impact' && (!motion || now - fx.at >= 220)) {
     fx.phase = game.v26.choices.length ? 'jar' : 'done'; fx.at = now;
   } else if (fx.phase === 'jar' && (!motion || now - fx.at >= 560)) {
@@ -2948,6 +2965,7 @@ function renderV26Quota(g, score) {
 function renderV26Combo(combo, pendingCombo) {
   const counter = comboCounter();
   const panel = counter.closest('.v26-combo');
+  panel.hidden = game.tutorialPlacement || (v26SpinPending() && !!game.v26.spinPayout.placementOnly);
   const prefix = panel.querySelector('.v26-combo-prefix');
   const now = performance.now();
   const roll = ui.v26ComboRoll ??= { target: combo, value: combo, from: combo, started: null };
@@ -3197,7 +3215,7 @@ function renderRight() {
   const openHouses = g.v25 ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
   const sig = [g.state, ui.hand?.uid, g.handDeck.items.map((i) => `${i.uid}:${g.handDeck.count.get(i)}`).join(), g.tickets, g.data.meta.engine.poker?.version===2 ? g.poker.serial : ''].join('|');
   const objectives = g.v29?.objectives.map(({ id, progress, house }) => `${id}:${progress}:${house?.id ?? ''}`).join(',');
-  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${objectives ?? ''}|${g.v29HouseReward?.id ?? ''}`;
+  const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.houseExperienceAvailable}|${objectives ?? ''}|${g.v29HouseReward?.id ?? ''}`;
   if (key === ui.rightSig) {
     if (g.v26 && !g.v29) paintExperienceJar(document.querySelector('#right .v26-house-xp'), visibleHouseXp(g), g.houseExperienceTarget());
     return;
@@ -3205,13 +3223,13 @@ function renderRight() {
   ui.rightSig = key;
   if (openHouses) {
     document.getElementById(g.v26 ? 'v26-right-content' : 'right').replaceChildren(
-      ...(g.v26 && !g.v29 ? [houseExperiencePanel(g)] : []),
+      ...(g.houseExperienceAvailable ? [houseExperiencePanel(g)] : []),
       ...(g.v29 ? [v29ObjectivesPanel(g)] : []),
       el('div', { class: 'panel res-block tickets', title: 'Билеты — валюта магазина' }, tk(g.tickets)),
-      el('div', { class: 'panel hand v25-active-panel' },
+      ...(tutorial && !openHouses.length ? [] : [el('div', { class: 'panel hand v25-active-panel' },
         el('div', { class: 'spread' }, el('h3', {}, 'Открытые домики'), el('span', { class: 'mono muted' }, openHouses.length)),
         openHouses.map(h => el('button', { class: 'v25-active-row', onclick: () => pin(h, h.parent), ...hov(h, h.parent) },
-          portrait(h), el('span', {}, nm(h.id)), el('small', {}, `Ур. ${h.houseLevel}`)))));
+          portrait(h), el('span', {}, nm(h.id)), el('small', {}, `Ур. ${h.houseLevel}`))))]));
     return;
   }
   const hand = g.handDeck.items;
@@ -3464,11 +3482,15 @@ function renderStage() {
         el('div', { class: 'cards big' }, g.roundRewardPack.items.map((a) => itemCard(a, { onclick: () => { g.chooseReward(a); ui.stageSig = ''; } })))];
       break;
     case STATE.Bumper: case STATE.ProgressBoard: content = progressBoard(); break;
-    case STATE.Defeat: case STATE.Victory:
-      content = [el('div', { class: 'stage-head' }, el('h2', { class: g.state === STATE.Victory ? 'win' : 'lose' }, g.playtestCompleted ? 'Плейтест завершён' : g.state === STATE.Victory ? 'Победа!' : 'Забег окончен'),
-        el('button', { class: 'btn primary danger', onclick: mainAction }, 'Новый забег')),
+    case STATE.Defeat: case STATE.Victory: {
+      const trainingComplete = tutorial && g.state === STATE.Victory;
+      content = [el('div', { class: 'stage-head' }, el('h2', { class: g.state === STATE.Victory ? 'win' : 'lose' },
+        g.playtestCompleted ? 'Плейтест завершён' : g.state === STATE.Victory ? (trainingComplete ? 'Обучение пройдено' : 'Победа!') : 'Забег окончен'),
+        el('button', { class: 'btn primary danger', onclick: mainAction },
+          trainingComplete ? 'Начать обычный забег' : 'Новый забег')),
         el('p', { class: 'muted' }, g.endReason), roundsTable()];
       break;
+    }
     default: content = [];
   }
   box.replaceChildren(el('div', { class: 'stage-in' }, collapseBtn, content));
@@ -3676,7 +3698,7 @@ function shopPanel() {
     const cityHead = game.city?.main ? el('div', { class: 'faint city-line' }, `★ ${game.cityName(game.city.main)} · ☆ ${game.cityName(game.city.second)} · закрыты: ${game.city.closed.map((k) => game.cityName(k)).join(', ')}`) : null;
     out.push(el('section', { class: 'shop-sec' }, el('h3', {}, game.pool ? `Персонажи · район «${game.poolName(game.pool)}»` : 'Персонажи'), cityHead, packs.length ? el('div', { class: 'packs' }, packs) : el('p', { class: 'empty' }, 'Паки разобраны — обновите магазин')));
   }
-  if (g.v25) return [...out, v25ShopPanel(g)];
+  if (g.v25) return tutorial && !g.houseExperienceAvailable ? out : [...out, v25ShopPanel(g)];
   out.push(el('section', { class: 'shop-sec' }, el('h3', {}, 'Здания'),
     el('div', { class: 'cards big' }, g.shopPackHouses.items.map((h) => {
       const { cost, installed, nextValue } = g.houseOffer(h);
@@ -4318,8 +4340,8 @@ function hoverCardContent(it, cell, extra) {
   const highlight = queueHasSpecialAbility(it, cell, extra);
   const desc = (stripped && !inst?.awakened)||!descHtml ? null : el('div', { class: `desc hc-desc${highlight ? ' hc-fire' : ''}`, html: descHtml });
 
-  const recipes = data.meta.engine?.mergeV23 && s.type === 'Card' ? originalComboLines(s.id, true) : [];
-  const combos = comboLines(s.id, inst); // прокачка остановкой шара — базовая механика, в комбинациях не показывается
+  const recipes = !game.tutorialPlacement && data.meta.engine?.mergeV23 && s.type === 'Card' ? originalComboLines(s.id, true) : [];
+  const combos = game.tutorialPlacement ? [] : comboLines(s.id, inst);
 
   return [
     ui.pinned === it ? el('button', { class: 'hc-close', onclick: () => pin(null), 'aria-label': 'Открепить карточку' }, '×') : null,

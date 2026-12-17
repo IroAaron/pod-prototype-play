@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=d4005d7d67';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=d4005d7d67';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=d4005d7d67';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=d4005d7d67';
-import { strengthenV29House } from './merge-v29-data.js?v=d4005d7d67';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=81d310998f';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=81d310998f';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=81d310998f';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=81d310998f';
+import { strengthenV29House } from './merge-v29-data.js?v=81d310998f';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -10,7 +10,7 @@ const v26Quotas = [
   18200, 27800, 34500, 45500,
   59000, 75000, 93000, 125000,
 ];
-const tutorialQuotas = [170, 420, 680, 2450, 3500, 4100, 6000, 9000];
+const tutorialQuotas = [170, 390, 680, 2450, 3500, 4100, 6000, 9000];
 
 const v26RecipeBonuses = new Map([[0.1, 0.2], [0.2, 0.3], [0.3, 0.5]]);
 
@@ -61,12 +61,12 @@ export function mergeV24Bundle(data) {
   const isV26 = data.meta.engine?.v26Rules;
   const v26Balance = isV26 || mergeV29;
   if (fixedBoard) configureV25Rounds(data);
-  const quotas = fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : v26Balance ? v26Quotas : v25Quotas)] : [
+  const quotas = data.meta.engine.mergeTutorial ? [...tutorialQuotas]
+    : fixedBoard ? [...(compoundCombo ? v28Quotas : compactRoster ? v27Quotas : v26Balance ? v26Quotas : v25Quotas)] : [
     160, 390, 600, 1160, 1790, 2300,
     3350, 4510, 5500, 7600, 10300, 13200,
     16500, 22700, 26900, 34500, 48500, 71500,
   ];
-  if (data.meta.engine.mergeTutorial) quotas.splice(0, tutorialQuotas.length, ...tutorialQuotas);
   const sprint = data.sprints.main_sprint;
   const roundRuleItems = new Set(sprint.roundSettings.slice(0, quotas.length).flatMap(pool =>
     pool.flatMap(id => data.rounds[id]?.invisibleArtefacts ?? [])));
