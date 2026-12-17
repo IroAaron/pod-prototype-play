@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=74f83f4b56';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=74f83f4b56';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=74f83f4b56';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=74f83f4b56';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=55b174a365';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=55b174a365';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=55b174a365';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=55b174a365';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2254,12 +2254,11 @@ export class Game {
   setTickets(v) { if (v < 0) return; this.tickets = v; }
   roundRules() { return this.roundSettings?.rules || []; }
   get tutorialPlacement() {
-    return !!this.data.meta.engine?.mergeTutorial && this.roundNumber === 0 &&
-      (this.spinSerial === 0 || (this.spinSerial === 1 && this.state === STATE.Running));
+    return !!this.data.meta.engine?.mergeTutorial && this.roundNumber === 0;
   }
   get houseExperienceAvailable() {
-    return !!this.v26 && !this.v29 && (!this.data.meta.engine?.mergeTutorial || this.roundNumber > 1 ||
-      (this.roundNumber === 1 && this.state !== STATE.ProgressBoard && this.state !== STATE.Shopping));
+    return !!this.v26 && !this.v29 && (!this.data.meta.engine?.mergeTutorial || this.roundNumber > 2 ||
+      (this.roundNumber === 2 && this.state !== STATE.ProgressBoard && this.state !== STATE.Shopping));
   }
   react(signal) {
     const stage = this.currentStage;
@@ -2423,7 +2422,7 @@ export class Game {
     roundStat.done = true;
     if (this.houseExperienceAvailable) {
       const surplus = r.moneyScore - r.moneyQuota;
-      const firstTutorialHouse = this.data.meta.engine?.mergeTutorial && this.roundNumber === 1;
+      const firstTutorialHouse = this.data.meta.engine?.mergeTutorial && this.roundNumber === 2;
       this.gainHouseExperience(firstTutorialHouse ? Math.max(this.houseExperienceTarget(), surplus) : surplus);
     }
     this.endEnemyRound();

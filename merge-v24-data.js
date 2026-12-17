@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=74f83f4b56';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=74f83f4b56';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=74f83f4b56';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=74f83f4b56';
-import { strengthenV29House } from './merge-v29-data.js?v=74f83f4b56';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=55b174a365';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=55b174a365';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=55b174a365';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=55b174a365';
+import { strengthenV29House } from './merge-v29-data.js?v=55b174a365';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -10,7 +10,7 @@ const v26Quotas = [
   18200, 27800, 34500, 45500,
   59000, 75000, 93000, 125000,
 ];
-const tutorialQuotas = [170, 390, 680, 2450, 3500, 4100, 6000, 9000];
+const tutorialQuotas = [120, 390, 560, 2450, 3500, 4100, 6000, 9000];
 
 const v26RecipeBonuses = new Map([[0.1, 0.2], [0.2, 0.3], [0.3, 0.5]]);
 
