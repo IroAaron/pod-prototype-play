@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=5814c45999';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=5814c45999';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=5814c45999';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=5814c45999';
-import { strengthenV29House } from './merge-v29-data.js?v=5814c45999';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=2bbe684181';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=2bbe684181';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=2bbe684181';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=2bbe684181';
+import { strengthenV29House } from './merge-v29-data.js?v=2bbe684181';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -157,8 +157,8 @@ export function mergeV24Bundle(data) {
     const permanentIncome = abilities.map(entry => entry.mechanic).filter(givesPermanentIncome);
     const extendRun = abilities.some(entry => entry.mechanic.target_type === 'RunRemained');
     const rarity = isV26 && (permanentIncome.length || extendRun) ? 'Rare' : baseRarity;
-    const overheat = abilities.some(entry => entry.heatLimited) ? abilities.length
-      : isV26 && permanentIncome.some(m => !m.once_per_round) ? 2 : 0;
+    const overheat = options?.overheat ?? (abilities.some(entry => entry.heatLimited) ? abilities.length
+      : isV26 && permanentIncome.some(m => !m.once_per_round) ? 2 : 0);
     const tier = tiers.indexOf(rarity);
     const art = `card_home_v26_${key}_text.png`;
     const fixed = !fixedBoard && (grantTo.length || fields.Value || fields.ValueFromQuota || fields.ValueMultiplier || sheet === 'MechChangeColor' || fields.TargetType === 'Ticket');

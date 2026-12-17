@@ -171,7 +171,7 @@ export const nativeV25Houses = [
     'Common', { sprite: 'plane', upgrade: 1 }],
   ['pharmacy', 'Дежурная аптека', near('BallPass', 'Шар проехал рядом'),
     income(7, 'соседа навсегда', { TargetPlace: neighbors }),
-    'Common', { sprite: 'news', upgrade: 4 }],
+    'Common', { sprite: 'news', upgrade: 4, overheat: 0 }],
   ['pool_hall', 'Бильярдная', lap,
     repeat(2, 'случайных персонажей на стороне домика', { TargetPlace: district }),
     'Uncommon', { sprite: 'bar', upgrade: 1 }],
