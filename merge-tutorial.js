@@ -1,4 +1,4 @@
-import { comboPreview, copyGameCheckpoint, K, STATE } from './engine.js?v=55b174a365';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=2a20add2ae';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -18,15 +18,20 @@ const opening = [
   ],
 ];
 
-const thiefId = 'c_start_bandit_1_1';
-const swindlerId = 'c_chel_money_per_rich_for_ball_pass_1';
-const firstCombo = { coord: K(2, 3), title: 'Собери комбо', text: 'Поставь Вора рядом с Аферистом.' };
-
-const roundLessons = {
-  2: { title: 'Попробуй сам', text: 'Наведи на клетку, чтобы проверить комбо.' },
-  3: { title: 'Твой ход' },
-  4: { title: 'Играй спецчелами', text: 'Прочитай правило над очередью.' },
-};
+const comboRound = [
+  [
+    { coord: K(2, 3), title: 'Собери комбо', text: 'Поставь Вора рядом с Аферистом.' },
+    { coord: K(5, 2), title: 'Поставь Должника' },
+    { coord: K(7, 2), title: 'Поставь Лоббиста рядом с Брокером' },
+    { title: 'Нажми «Пуск»' },
+  ],
+  [
+    { coord: K(9, 3), title: 'Поставь чела' },
+    { coord: K(9, 2), title: 'Собери комбо', text: 'Лоббист рядом с Брокером станет Адвокатом.' },
+    { coord: K(9, 5), title: 'Поставь Афериста' },
+    { title: 'Закрой квоту с комбо' },
+  ],
+];
 
 export class MergeTutorial {
   seen = new Set();
@@ -39,6 +44,13 @@ export class MergeTutorial {
 
   quotaVisible(game) {
     return game.roundNumber > 0 || this.seen.has('income');
+  }
+
+  specialRuleNote(game) {
+    if (game.state === STATE.Building && game.roundNumber === 3 && game.roundRules().length && !this.seen.has('specialRule')) {
+      return { focus: 'specialRule', acknowledge: 'specialRule' };
+    }
+    return null;
   }
 
   fieldNote(game) {
@@ -60,23 +72,34 @@ export class MergeTutorial {
     if (game.roundNumber === 2 && !this.seen.has('experience')) {
       return { title: 'Банка опыта', text: 'Сюда идёт доход сверх квоты.', focus: 'experience', acknowledge: 'experience' };
     }
+    if (game.roundNumber === 3 && this.seen.has('specialRule') && !this.seen.has('specialAbility') &&
+      game.tempDeckPacks && game.queueSrc === game.tempDeckPacks && game.data.text.descs[`${game.nextItem?.id}_desc`]) {
+      return { focus: 'specialAbility', acknowledge: 'specialAbility' };
+    }
     return null;
   }
 
+  isGuidedShop(game) {
+    return game.state === STATE.Shopping && game.roundNumber === 1 && this.retry?.round !== 1;
+  }
+
   guidedPack(game) {
-    if (game.state !== STATE.Shopping || game.roundNumber !== 1 || game.packsBought || this.retry?.round === 1) return null;
+    if (!this.isGuidedShop(game) || game.packsBought) return null;
     return game.shopPacks.find(pack => pack.id === game.data.meta.engine.tutorialFirstPack && game.canBuyPack(pack)) ?? null;
+  }
+
+  deletionLesson(game) {
+    if (game.state === STATE.Shopping && game.roundNumber === 4 && this.retry?.round !== 4 &&
+      game.deletionCost === 0 && !game.atDeckDeletionMinimum && !game.awakeningChoice) {
+      return { title: 'Удали слабого чела из Зала', focus: 'deletion' };
+    }
+    return null;
   }
 
   openingStep(game) {
     if (game.state !== STATE.Building) return null;
-    if (game.roundNumber === 0) return opening[game.ballUsed]?.[game.maxBullets - game.bullets] ?? null;
-    if (game.roundNumber !== 1 || game.ballUsed || this.seen.has('combo') ||
-      game.comboMultiplier > 1 || game.nextItem?.id !== thiefId) return null;
-    const cell = game.roulette.cells.get(firstCombo.coord);
-    if (cell && game.isSilhouette(cell.mainItem?.id) &&
-      comboPreview(game, cell, game.nextItem).some(recipe => recipe.from === thiefId && recipe.with === swindlerId)) return firstCombo;
-    return null;
+    const steps = game.roundNumber === 0 ? opening : game.roundNumber === 1 && this.retry?.round !== 1 ? comboRound : null;
+    return steps?.[game.ballUsed]?.[game.maxBullets - game.bullets] ?? null;
   }
 
   observe(game) {
@@ -107,10 +130,8 @@ export class MergeTutorial {
 
   lesson(game, view) {
     const retry = this.retry;
-    if (retry?.round === game.roundNumber && view === (game.roundNumber ? 'shop' : 'field')) {
-      return { title: game.roundNumber ? 'Вернулись в магазин' : 'Снова перед первой круткой',
-        text: retry.reason,
-        notice: true };
+    if (retry?.round === game.roundNumber && view === 'shop') {
+      return { title: 'Вернулись в магазин', text: retry.reason, notice: true };
     }
     if (game.roundNumber < 0 || game.roundNumber >= TUTORIAL_ROUNDS) return null;
     const round = game.roundNumber + 1;
@@ -135,7 +156,8 @@ export class MergeTutorial {
         text: 'Домик поможет в спецраунде.', focus: 'upgrade' };
       return { title: 'Начни спецраунд', text: 'Домики остаются на поле.', focus: 'next' };
     }
+    if (view === 'shop') return this.deletionLesson(game);
     if (view !== 'field' || game.state !== STATE.Building) return null;
-    return this.fieldNote(game) ?? this.openingStep(game) ?? roundLessons[round] ?? null;
+    return this.fieldNote(game) ?? this.openingStep(game);
   }
 }

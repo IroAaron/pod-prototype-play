@@ -858,6 +858,10 @@ tr.cur td { background: var(--bulb-soft); }
 .shop-deck .deck-chel .cnt { font-size: calc(11.5px * var(--ui)); right: 4px; top: 3px; }
 .shop-deck .deck-kill { border-radius: 11px; font-size: calc(13px * var(--ui)); }
 .shop-deck .deck-kill .tk { font-size: calc(14px * var(--ui)); }
+.tutorial-deletion .deck-chel { padding-bottom: calc(29px * var(--ui)); }
+.tutorial-deletion .deck-kill:not(:disabled) {
+  display: flex; justify-content: center; inset: auto 0 0; border-radius: 0 0 9px 9px; opacity: 1;
+}
 @media (hover: none) { .deck-kill { opacity: 1; inset: auto 0 0 0; border-radius: 0 0 9px 9px; padding: 3px; } }
 table.rounds tr.past td { color: var(--faint); }
 .special-name { color: var(--combo); font-weight: 700; }
@@ -1372,12 +1376,14 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
 .merge-effects .gpt-money-flight { color:#91ffc7; --money-glow:#45ff9585; }
 .merge-effects .gpt-money-multiplier { color:#ffe17b; --money-glow:#ffd95a85; }
 .v24-supplies { flex-wrap:wrap; }
-.tutorial-home[hidden] { display: none; }
-.app:has(.tutorial-home:not([hidden])) { grid-template-rows: auto auto 1fr; }
 .tutorial-coach {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
   padding: 7px 10px; border: 1px solid var(--rim); border-left: 3px solid var(--bulb);
   border-radius: 12px; background: var(--stage);
+}
+.tutorial-coach-docked {
+  position: fixed; z-index: 110; left: 50%; bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%);
 }
 .tutorial-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
 .tutorial-coach strong { font-size: calc(14px * var(--ui)); }
@@ -1441,7 +1447,6 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
       <button class="btn primary danger" id="restartBtn">Новый забег</button>
     </div>
   </header>
-  <div class="tutorial-home" id="tutorial-home" hidden></div>
   <main class="layout" id="layout">
     <div class="loading" id="loading">Загружаю данные…</div>
   </main>
@@ -1492,4 +1497,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=55b174a365"></script>
+<script type="module" src="app.js?v=2a20add2ae"></script>
