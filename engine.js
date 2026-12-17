@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d90fdffcc4';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d90fdffcc4';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d90fdffcc4';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d90fdffcc4';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=74f83f4b56';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=74f83f4b56';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=74f83f4b56';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=74f83f4b56';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2318,10 +2318,11 @@ export class Game {
       const base = this.v26.spinMoney;
       const scoreBefore = r.moneyScore;
       const clutch = !preparingSpecial && !this.runnersDeck.length && scoreBefore + base < r.moneyQuota;
-      if (base || clutch) {
+      const placementOnly = this.tutorialPlacement;
+      if (base || clutch || placementOnly) {
         const factor = base >= 0 ? this.comboMultiplier : 1;
         const value = Math.round(base * factor);
-        this.v26.spinPayout = { base, factor, value, scoreBefore, clutch, ...(this.tutorialPlacement ? { placementOnly: true } : {}) };
+        this.v26.spinPayout = { base, factor, value, scoreBefore, clutch, ...(placementOnly ? { placementOnly: true } : {}) };
         r.addScore(value);
       }
       this.v26.spinMoney = 0;

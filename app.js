@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d90fdffcc4';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=74f83f4b56';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d90fdffcc4';
-import { playRun, botAct } from './bot.js?v=d90fdffcc4';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d90fdffcc4';
-import { PokerGame } from './poker-engine.js?v=d90fdffcc4';
-import { PokerV2Game } from './poker-v2-engine.js?v=d90fdffcc4';
-import { PokerPresentation } from './poker-presentation.js?v=d90fdffcc4';
-import { GptEffects } from './audience-effects.js?v=d90fdffcc4';
-import { MONEY_TIERS } from './audience-money.js?v=d90fdffcc4';
-import { poweredValue } from './poker-data.js?v=d90fdffcc4';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d90fdffcc4';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d90fdffcc4';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=d90fdffcc4';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=d90fdffcc4';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=d90fdffcc4';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=74f83f4b56';
+import { playRun, botAct } from './bot.js?v=74f83f4b56';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=74f83f4b56';
+import { PokerGame } from './poker-engine.js?v=74f83f4b56';
+import { PokerV2Game } from './poker-v2-engine.js?v=74f83f4b56';
+import { PokerPresentation } from './poker-presentation.js?v=74f83f4b56';
+import { GptEffects } from './audience-effects.js?v=74f83f4b56';
+import { MONEY_TIERS } from './audience-money.js?v=74f83f4b56';
+import { poweredValue } from './poker-data.js?v=74f83f4b56';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=74f83f4b56';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=74f83f4b56';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=74f83f4b56';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=74f83f4b56';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=74f83f4b56';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=d90fdffcc4');
+      const { mountAudience } = await import('./audience-app.js?v=74f83f4b56');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -755,7 +755,7 @@ function buildLayout() {
   const stage = el('div', { class: 'stage-ov', id: 'stage', hidden: true });
   const scene = el('section', { class: 'scene' }, el('div', { class: 'board-wrap' }, board, beams, ghost, ball, floaters, stage));
   const right = el('aside', { class: `right${game.v26 ? ' v26-right' : ''}`, id: 'right' }, game.v26 ? [
-    el('div', { class: 'panel v26-wallet', id: 'v26-quota-panel' },
+    el('div', { class: 'panel v26-wallet', id: 'v26-quota-panel', hidden: tutorial?.quotaVisible(game) === false },
       game.v29 ? el('span', { class: 'label', id: 'v29-quota-label' }) : null,
       el('strong', { class: 'bignum v26-quota-value', id: 'v24-score-value', 'aria-label': 'Остаток до квоты' }, '$0')),
     el('div', { class: 'v26-right-content', id: 'v26-right-content' }),
@@ -1238,6 +1238,7 @@ const tutorialSelectors = {
   next: '.stage-head .btn.primary',
   upgrade: '.v25-shop-cards',
   experience: '#right .v26-house-xp',
+  income: '#screen .v26-spin-bank',
   quota: '#v26-quota-panel',
   combo: '#side .v26-combo',
 };
@@ -1263,12 +1264,13 @@ function renderMergeTutorial() {
     : stageVisible && game.state === STATE.RewardingArtefacts ? 'relic'
     : stageVisible && [STATE.Bumper, STATE.ProgressBoard].includes(game.state) ? 'progress' : 'field';
   const blocked = roundBoard.open || !document.getElementById('collection').hidden || ui.shotMerge ||
-    ui.packOpening || v26SpinPending() || v26IntroPending() || (view === 'field' && game.state !== STATE.Building);
+    ui.packOpening || v26IntroPending() || (view === 'field' && game.state !== STATE.Building);
   const nextLesson = blocked ? null : tutorial?.lesson(game, view);
+  const payoutAnimating = v26SpinPending() && nextLesson?.focus !== 'income';
   const quotaAnimating = nextLesson?.focus === 'quota' && mergeEffects && mergeEffects.displayed !== game.roulette.moneyScore;
   const comboAnimating = nextLesson?.focus === 'combo' &&
     (ui.v26ComboRoll?.started != null || [...ui.comboFlights].some(comboFlightCurrent));
-  const lesson = quotaAnimating || comboAnimating ? null : nextLesson;
+  const lesson = payoutAnimating || quotaAnimating || comboAnimating ? null : nextLesson;
   const guided = tutorial?.openingStep(game);
   const launch = guided ? document.querySelector('#screen .press.go') : null;
   const scope = view === 'house' ? house : view === 'field' ? null : stage;
@@ -1297,7 +1299,7 @@ function renderMergeTutorial() {
     tutorialHome.hidden = true;
     return;
   }
-  const message = [lesson.title, lesson.text, lesson.acknowledge].join('|');
+  const message = [lesson.title, lesson.text, lesson.acknowledge, lesson.button].join('|');
   if (message !== tutorialMessage) {
     tutorialMessage = message;
     tutorialCoach.replaceChildren(el('div', { class: 'tutorial-copy', role: 'status' },
@@ -1306,7 +1308,7 @@ function renderMergeTutorial() {
     ...(lesson.acknowledge ? [el('button', { type: 'button', class: 'btn small primary tutorial-ack', onclick: () => {
       tutorial.acknowledge(lesson.acknowledge);
       renderMergeTutorial();
-    } }, 'Понятно')] : []));
+    } }, lesson.button ?? 'Понятно')] : []));
   }
   if (target && tutorialSpotlight.show(target, scope, house.open ? house : document.body, tutorialCoach)) {
     tutorialHome.hidden = true;
@@ -2119,12 +2121,13 @@ async function flyV26Label(fx, label, className, from, to, duration, scale) {
 function renderV26Spin() {
   const payout = game.v26?.spinPayout;
   if (!v26SpinPending() || ui.v26SpinFlight === payout || mergeCopiesPending) return;
+  if (payout.placementOnly && tutorial?.quotaVisible(game) === false) return;
   if (ui.v26ComboRoll?.started != null || [...ui.comboFlights].some(comboFlightCurrent)) return;
   const money = document.getElementById('v26-spin-money');
   const combo = comboCounter();
   const wallet = document.getElementById('v24-score-value');
   const fx = mergeEffects;
-  if (payout.placementOnly || reducedMotion() || !fx || !money || !combo || !wallet) {
+  if (reducedMotion() || !fx || !money || !combo || !wallet) {
     ui.v26PaidSpin = payout;
     return;
   }
@@ -2133,19 +2136,21 @@ function renderV26Spin() {
 }
 
 async function flyV26Spin(payout, money, combo, wallet, fx) {
-  const factor = comboText(payout.factor);
   try {
-    await flyV26Label(fx, factor, 'gpt-combo v26-spin-flight', combo, money, payout.clutch ? 970 : 440, 1.28);
-    if (fx.disposed) return;
-    money.replaceChildren(spinMoneyText(payout.base), el('span', { class: 'v26-spin-factor' }, ` ${factor}`));
-    await fx.animate(money, [
-      { transform: 'scale(1.13)', filter: 'brightness(1.55)' },
-      { transform: 'scale(1)', filter: 'brightness(1)' },
-    ], payout.clutch ? 560 : 230);
-    if (fx.disposed) return;
     const total = spinMoneyText(payout.value);
-    money.textContent = total;
-    await fx.animate(money, [{ transform: 'scale(1.19)' }, { transform: 'scale(1)' }], 220);
+    if (!payout.placementOnly) {
+      const factor = comboText(payout.factor);
+      await flyV26Label(fx, factor, 'gpt-combo v26-spin-flight', combo, money, payout.clutch ? 970 : 440, 1.28);
+      if (fx.disposed) return;
+      money.replaceChildren(spinMoneyText(payout.base), el('span', { class: 'v26-spin-factor' }, ` ${factor}`));
+      await fx.animate(money, [
+        { transform: 'scale(1.13)', filter: 'brightness(1.55)' },
+        { transform: 'scale(1)', filter: 'brightness(1)' },
+      ], payout.clutch ? 560 : 230);
+      if (fx.disposed) return;
+      money.textContent = total;
+      await fx.animate(money, [{ transform: 'scale(1.19)' }, { transform: 'scale(1)' }], 220);
+    }
     if (fx.disposed) return;
     money.style.opacity = '0';
     await flyV26Label(fx, total, `gpt-money gpt-money-flight v26-spin-flight${payout.value < 0 ? ' negative' : ''}`, money, wallet, 440, .65);
@@ -2958,8 +2963,10 @@ function renderV26Quota(g, score) {
   }
   const remaining = ui.v26Settlement?.score ?? score - quota;
   const target = document.getElementById('v24-score-value');
+  const panel = target.closest('.v26-wallet');
+  panel.hidden = tutorial?.quotaVisible(g) === false;
   setWalletValue(target, remaining, true);
-  target.closest('.v26-wallet').classList.toggle('v26-quota-cleared', remaining >= 0);
+  panel.classList.toggle('v26-quota-cleared', remaining >= 0);
   const label = remaining < 0 ? 'Остаток до квоты' : remaining > 0 ? 'Сверх квоты' : 'Квота закрыта';
   if (g.v29) {
     const caption = document.getElementById('v29-quota-label');

@@ -1,4 +1,4 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=d90fdffcc4';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=74f83f4b56';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -33,12 +33,19 @@ export class MergeTutorial {
     this.seen.add(id);
   }
 
+  quotaVisible(game) {
+    return game.roundNumber > 0 || this.seen.has('income');
+  }
+
   fieldNote(game) {
     if (game.state !== STATE.Building) return null;
     if (game.roundNumber === 0 && game.ballUsed === 1) {
+      if (!this.quotaVisible(game)) {
+        return { title: 'Доход обеих круток складывается', focus: 'income', acknowledge: 'income', button: 'Дальше' };
+      }
       if (!this.seen.has('quota')) {
         const { moneyScore, moneyQuota } = game.roulette;
-        return { title: `До квоты $${moneyQuota - moneyScore}`, text: `+$${moneyScore} за крутку. Доход обеих круток складывается.`,
+        return { title: `Долг $${moneyQuota - moneyScore}`, text: 'Доведи счёт до $0, чтобы закрыть квоту.',
           focus: 'quota', acknowledge: 'quota' };
       }
       if (game.comboMultiplier > 1 && !this.seen.has('combo')) {
