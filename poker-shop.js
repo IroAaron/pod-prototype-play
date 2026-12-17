@@ -1,5 +1,5 @@
-import { houseFitTags, houseTransforms } from './engine.js?v=651d7a1248';
-import { pokerSynergies } from './poker-synergies.js?v=651d7a1248';
+import { houseFitTags, houseTransforms } from './engine.js?v=4935a5258f';
+import { pokerSynergies } from './poker-synergies.js?v=4935a5258f';
 
 const genericTags = new Set(['Man', 'Woman', 'Building', 'Card', 'ProstoChel']);
 const live = it => ({ ...it.settings, mechanics: it.settings.mechanics.filter(m => !/^Skill/.test(m.activator_tag || '') || it.hasTag(m.activator_tag)) });
