@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=61d84b86f3';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f71792e624';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=61d84b86f3';
-import { playRun, botAct } from './bot.js?v=61d84b86f3';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=61d84b86f3';
-import { PokerGame } from './poker-engine.js?v=61d84b86f3';
-import { PokerV2Game } from './poker-v2-engine.js?v=61d84b86f3';
-import { PokerPresentation } from './poker-presentation.js?v=61d84b86f3';
-import { GptEffects } from './audience-effects.js?v=61d84b86f3';
-import { MONEY_TIERS } from './audience-money.js?v=61d84b86f3';
-import { poweredValue } from './poker-data.js?v=61d84b86f3';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=61d84b86f3';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=61d84b86f3';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=61d84b86f3';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=61d84b86f3';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=61d84b86f3';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=f71792e624';
+import { playRun, botAct } from './bot.js?v=f71792e624';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f71792e624';
+import { PokerGame } from './poker-engine.js?v=f71792e624';
+import { PokerV2Game } from './poker-v2-engine.js?v=f71792e624';
+import { PokerPresentation } from './poker-presentation.js?v=f71792e624';
+import { GptEffects } from './audience-effects.js?v=f71792e624';
+import { MONEY_TIERS } from './audience-money.js?v=f71792e624';
+import { poweredValue } from './poker-data.js?v=f71792e624';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f71792e624';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f71792e624';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=f71792e624';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=f71792e624';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=f71792e624';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=61d84b86f3');
+      const { mountAudience } = await import('./audience-app.js?v=f71792e624');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -509,7 +509,7 @@ function buildTopbar() {
       return;
     }
     if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .whole-shop-pack, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
-    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link, .tutorial-target, .tutorial-skip, .tutorial-ack')) { e.preventDefault(); mainAction(); }
+    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link, .tutorial-target, .tutorial-skip, .tutorial-ack, .tutorial-load')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
     if (k && game?.upgradeChoice?.options[k - 1]) { if (ui.pinnedLinkCoord != null) pin(null); game.chooseUpgrade(game.upgradeChoice.options[k - 1].id); ui.screenSig = ''; ui.deskSig = ''; }
@@ -1007,7 +1007,9 @@ function mainAction() {
     case STATE.Bumper: g.bumperContinue(); break;
     case STATE.ProgressBoard: g.progressBoardContinue(); break;
     case STATE.Shopping: g.shopExit(); break;
-    case STATE.Defeat: newGame(); break;
+    case STATE.Defeat:
+      if (!tutorial?.canRetry(g)) newGame();
+      break;
     case STATE.Victory: tutorial ? startStandardRun() : newGame(); break;
     default: break;
   }
@@ -2151,7 +2153,7 @@ async function flyV26Label(fx, label, className, from, to, duration, scale) {
 function renderV26Spin() {
   const payout = game.v26?.spinPayout;
   if (!v26SpinPending() || ui.v26SpinFlight === payout || mergeCopiesPending) return;
-  if (payout.placementOnly && tutorial?.quotaVisible(game) === false) return;
+  if (payout.placementOnly && game.state === STATE.Building && tutorial?.quotaVisible(game) === false) return;
   if (ui.v26ComboRoll?.started != null || [...ui.comboFlights].some(comboFlightCurrent)) return;
   const money = document.getElementById('v26-spin-money');
   const combo = comboCounter();
@@ -2166,17 +2168,18 @@ function renderV26Spin() {
 }
 
 async function flyV26Spin(payout, money, combo, wallet, fx) {
+  const clutch = payout.clutch && game.state !== STATE.Defeat;
   try {
     const total = spinMoneyText(payout.value);
     if (!payout.placementOnly) {
       const factor = comboText(payout.factor);
-      await flyV26Label(fx, factor, 'gpt-combo v26-spin-flight', combo, money, payout.clutch ? 970 : 440, 1.28);
+      await flyV26Label(fx, factor, 'gpt-combo v26-spin-flight', combo, money, clutch ? 970 : 440, 1.28);
       if (fx.disposed) return;
       money.replaceChildren(spinMoneyText(payout.base), el('span', { class: 'v26-spin-factor' }, ` ${factor}`));
       await fx.animate(money, [
         { transform: 'scale(1.13)', filter: 'brightness(1.55)' },
         { transform: 'scale(1)', filter: 'brightness(1)' },
-      ], payout.clutch ? 560 : 230);
+      ], clutch ? 560 : 230);
       if (fx.disposed) return;
       money.textContent = total;
       await fx.animate(money, [{ transform: 'scale(1.19)' }, { transform: 'scale(1)' }], 220);
@@ -2510,7 +2513,7 @@ function renderV26SettlementHud() {
   const fx = ui.v26Settlement;
   const center = document.getElementById('v26-experience-transfer');
   if (!center) return;
-  const visible = game.awaitingQuotaClick && fx?.surplus > 0
+  const visible = game.state !== STATE.Defeat && game.awaitingQuotaClick && fx?.surplus > 0
     && ['celebrate', 'refill', 'transfer', 'impact', 'jar'].includes(fx.phase);
   if (!visible) { center.hidden = true; return; }
   if (center.hidden) {
@@ -2640,7 +2643,7 @@ function renderScreen() {
     document.querySelector('.v29-reward-slot')?.focus({ preventScroll: true });
     return;
   }
-  const spinMoney = () => el('div', { class: `v26-spin-bank${pendingSpin?.clutch ? ' clutch' : ''}` },
+  const spinMoney = () => el('div', { class: `v26-spin-bank${pendingSpin?.clutch && g.state !== STATE.Defeat ? ' clutch' : ''}` },
     el('span', { class: 'v26-spin-label' }, 'За крутку'),
     el('strong', { id: 'v26-spin-money', class: spinAmount < 0 ? 'negative' : '', role: pendingSpin ? 'status' : null },
       spinMoneyText(spinAmount)));
@@ -2719,6 +2722,7 @@ function renderScreen() {
       bottom = null;
       break;
     case STATE.Defeat: case STATE.Victory:
+      if (tutorial?.canRetry(g)) break;
       mid.append(el('div', {}, g.endReason));
       bottom = el('button', { class: 'btn primary danger', onclick: mainAction }, 'Новый забег');
       break;
@@ -2729,7 +2733,7 @@ function renderScreen() {
   if (g.upgradeChoice) { screen.replaceChildren(upgradeChoiceView(g.upgradeChoice)); return; }
   if (ui.v26HouseFlight) { screen.replaceChildren(); return; }
   if (v26Settling()) {
-    const showClearance = !ui.v26Settlement?.failed && !ui.v26Settlement?.surplus;
+    const showClearance = g.state !== STATE.Defeat && g.awaitingQuotaClick && !ui.v26Settlement?.surplus;
     screen.replaceChildren(roundHead(), el('div', { class: 'quota-done v26-settlement' },
       showClearance ? el('b', { role: 'status' }, 'Квота закрыта!') : null));
     return;
@@ -2738,7 +2742,7 @@ function renderScreen() {
     screen.replaceChildren();
     return;
   }
-  if (g.awaitingQuotaClick) {
+  if (g.awaitingQuotaClick && g.state !== STATE.Defeat) {
     screen.replaceChildren(el('div', { class: 'quota-done' }, el('b', {}, 'Квота закрыта!'),
       el('button', { class: 'btn primary big', onclick: mainAction }, 'Перейти к квотам')));
     return;
@@ -3492,8 +3496,7 @@ function renderStage() {
   const box = document.getElementById('stage');
   const on = !ui.v25Reveal && !ui.packOpening && !g.v29HouseReward && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
   if (!on) { if (!box.hidden) { box.hidden = true; ui.stageSig = ''; } return; }
-  const checkpoint = g.state === STATE.Defeat ? tutorial?.restore(g) : null;
-  if (checkpoint) { mountGame(checkpoint); return; }
+  const canLoad = g.state === STATE.Defeat && tutorial?.canRetry(g);
   const sig = [g.state, g.roundNumber, g.tickets, g.requiredToKill, g.deletionCost, g.shopPackHouses.items.map((i) => i.uid).join(), g.shopPacks.map((p) => p.id).join(), g.shopPack.items.map((i) => i.uid).join(), g.shopPack.itemsTaken,
     g.roundRewardPack.items.length, g.deckPacks.items.map((i) => `${i.uid}:${g.deckPacks.count.get(i)}`).join(), g.handDeck.total(), ui.hand?.uid, g.slot?.total, ui.slotDone, ui.slotBusy, ui.slotFlash?.at, ui.stageCollapsed, !!g.awakeningChoice, g.shopAwakenings,
     data.meta.engine?.mergeV23 && [STATE.Shopping, STATE.Drafting].includes(g.state) ? mergeOwnershipKey() : ''].join('|');
@@ -3504,7 +3507,7 @@ function renderStage() {
   if (ui.stageCollapsed && ui.stageCollapsed !== g.state) ui.stageCollapsed = null;
   const mustKill = g.state === STATE.Shopping && g.requiredToKill;
   const titleOf = () => (mustKill ? 'Обязательное удаление' : g.state === STATE.Shopping ? 'Магазин' : g.state === STATE.Drafting ? 'Выбор пака' : g.state === STATE.RewardingArtefacts ? 'Награда за раунд' : g.state === STATE.Bumper ? roundTitle(g.roundSettings)
-    : g.state === STATE.ProgressBoard ? `Табло раундов · раунд ${g.roundNumber + 1}` : g.state === STATE.Victory ? 'Победа!' : 'Забег окончен');
+    : g.state === STATE.ProgressBoard ? `Табло раундов · раунд ${g.roundNumber + 1}` : g.state === STATE.Victory ? 'Победа!' : canLoad ? 'Вы проиграли' : 'Забег окончен');
   box.classList.toggle('collapsed', !!ui.stageCollapsed);
   if (ui.stageCollapsed) {
     box.classList.remove('wide');
@@ -3546,6 +3549,15 @@ function renderStage() {
       break;
     case STATE.Bumper: case STATE.ProgressBoard: content = progressBoard(); break;
     case STATE.Defeat: case STATE.Victory: {
+      if (canLoad) {
+        content = [el('div', { class: 'stage-head' }, el('h2', { class: 'lose', role: 'status' }, 'Вы проиграли'),
+          el('button', { type: 'button', class: 'btn primary tutorial-load', onclick: () => {
+            const checkpoint = tutorial?.restore(game);
+            if (checkpoint) mountGame(checkpoint);
+          } }, 'Загрузить')),
+          el('p', { class: 'muted' }, `Предыдущее сохранение — ${g.roundNumber === 0 ? 'начало забега' : 'магазин'}`)];
+        break;
+      }
       const trainingComplete = tutorial && g.state === STATE.Victory;
       content = [el('div', { class: 'stage-head' }, el('h2', { class: g.state === STATE.Victory ? 'win' : 'lose' },
         g.playtestCompleted ? 'Плейтест завершён' : g.state === STATE.Victory ? (trainingComplete ? 'Обучение пройдено' : 'Победа!') : 'Забег окончен'),

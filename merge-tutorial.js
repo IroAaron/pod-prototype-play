@@ -1,5 +1,5 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=61d84b86f3';
-import { availableComboParticipants } from './merge-availability.js?v=61d84b86f3';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=f71792e624';
+import { availableComboParticipants } from './merge-availability.js?v=f71792e624';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -153,15 +153,13 @@ export class MergeTutorial {
 
   restore(game) {
     if (!this.canRetry(game)) return null;
-    this.retry = { round: game.roundNumber, reason: game.endReason };
+    this.retry = { round: game.roundNumber };
     return copyGameCheckpoint(this.checkpoint);
   }
 
   lesson(game, view) {
     const retry = this.retry;
-    if (retry?.round === game.roundNumber && view === 'shop') {
-      return { title: 'Вернулись в магазин', text: retry.reason, notice: true };
-    }
+    if (retry?.round === game.roundNumber && view === 'shop') return null;
     if (game.roundNumber < 0 || game.roundNumber >= TUTORIAL_ROUNDS) return null;
     const round = game.roundNumber + 1;
     if (view === 'house' && round === 3) return { title: 'Выбери домик', text: 'Он усилит поле.', focus: 'house' };
