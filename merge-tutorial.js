@@ -1,4 +1,4 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=302a031a99';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=a506759acf';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;

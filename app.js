@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=302a031a99';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=a506759acf';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=302a031a99';
-import { playRun, botAct } from './bot.js?v=302a031a99';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=302a031a99';
-import { PokerGame } from './poker-engine.js?v=302a031a99';
-import { PokerV2Game } from './poker-v2-engine.js?v=302a031a99';
-import { PokerPresentation } from './poker-presentation.js?v=302a031a99';
-import { GptEffects } from './audience-effects.js?v=302a031a99';
-import { MONEY_TIERS } from './audience-money.js?v=302a031a99';
-import { poweredValue } from './poker-data.js?v=302a031a99';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=302a031a99';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=302a031a99';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=302a031a99';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=302a031a99';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=302a031a99';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=a506759acf';
+import { playRun, botAct } from './bot.js?v=a506759acf';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a506759acf';
+import { PokerGame } from './poker-engine.js?v=a506759acf';
+import { PokerV2Game } from './poker-v2-engine.js?v=a506759acf';
+import { PokerPresentation } from './poker-presentation.js?v=a506759acf';
+import { GptEffects } from './audience-effects.js?v=a506759acf';
+import { MONEY_TIERS } from './audience-money.js?v=a506759acf';
+import { poweredValue } from './poker-data.js?v=a506759acf';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a506759acf';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a506759acf';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=a506759acf';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a506759acf';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a506759acf';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=302a031a99');
+      const { mountAudience } = await import('./audience-app.js?v=a506759acf');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1502,6 +1502,8 @@ function v26ShotPreview() {
   return ui.v26ShotPreview.text;
 }
 
+const nextHouseSlotText = 'Место где появится следующий домик';
+
 function renderCells() {
   const pinned = ui.pinned;
   const hints = comboHints();
@@ -1661,7 +1663,7 @@ function renderCells() {
       d.el.setAttribute('aria-label', `Поставить домик «${nm(reward.id)}» сюда`);
     } else if (nextHouse) {
       kids.push(el('span', { class: 'v26-slot-icon', 'aria-hidden': 'true' }, '⌂'));
-      d.el.setAttribute('aria-label', 'Место следующего домика');
+      d.el.setAttribute('aria-label', data.meta.engine?.v26Rules ? nextHouseSlotText : 'Место следующего домика');
     } else d.el.setAttribute('aria-label', cell.onRoad ? 'Пустая клетка трека' : 'Пустой слот здания');
     if (d.prevId !== it?.uid) {
       d.incomeBadge?.remove();
@@ -3995,6 +3997,17 @@ function renderHoverCard() {
   let cell = ui.hoverCell;
   let it = cell ? cell.mainItem : ui.hover;
   let extra = it === ui.hover ? (ui.hoverExtra || {}) : {};
+  if (!ui.pinned && !it && data.meta.engine?.v26Rules && ui.hoverEl?.classList.contains('v26-house-slot')) {
+    spinBox.hidden = true;
+    if (ui.hoverSig !== 'next-house-slot' || box.hidden) {
+      ui.hoverSig = 'next-house-slot';
+      box.classList.remove('pinned');
+      box.replaceChildren(el('div', { class: 'hc-desc', role: 'tooltip' }, nextHouseSlotText));
+      box.hidden = false;
+    }
+    hoverHint(null);
+    return;
+  }
   // Мерж v18: бонусная клетка (без персонажа) — что она делает
   const bonus = !ui.pinned && cell?.bonus && !cell.mainItem ? bonusDef(cell) : null;
   if (bonus) {
