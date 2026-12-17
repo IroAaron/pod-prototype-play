@@ -1,6 +1,6 @@
-import { roundIntro } from './audience-host.js?v=4935a5258f';
-import { AudienceBot } from './audience-bot.js?v=4935a5258f';
-import { DIFFICULTIES, metaId } from './audience-meta.js?v=4935a5258f';
+import { roundIntro } from './audience-host.js?v=5814c45999';
+import { AudienceBot } from './audience-bot.js?v=5814c45999';
+import { DIFFICULTIES, metaId } from './audience-meta.js?v=5814c45999';
 
 // A separate ruleset: no monkey-patching of Game or the historical variants.
 export const ROAD = [

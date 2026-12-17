@@ -575,10 +575,10 @@ tr.cur td { background: var(--bulb-soft); }
   background: color-mix(in srgb, var(--stage) 95%, transparent); border: 1px solid var(--rim); box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
 }
 .hovercard { position: relative; min-height: 0; max-height: min(72vh, calc(560px * var(--ui))); overflow: auto; }
-.hovercard.collection-links { pointer-events: auto; }
-.hovercard.collection-links .hc-combos [data-character-id] { cursor: pointer; }
-.hovercard.collection-links .hc-combos [data-character-id]:hover { filter: drop-shadow(0 0 4px var(--bulb)); }
 .hovercard.pinned { pointer-events: auto; border-color: var(--bulb); }
+.hc-collection-link { all: unset; display: inline-flex; cursor: pointer; border-radius: 6px; }
+.hc-collection-link:hover { filter: drop-shadow(0 0 4px var(--bulb)); }
+.hc-collection-link:focus-visible { outline: 2px solid var(--bulb); }
 .hover-spin-card { flex: none; gap: 5px; }
 .hover-spin-values { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .hover-spin-values span { white-space: nowrap; }
@@ -679,19 +679,15 @@ tr.cur td { background: var(--bulb-soft); }
 .col-chel.col-target { border-color: var(--bulb); box-shadow: inset 0 0 0 1px var(--bulb); background: color-mix(in srgb, var(--bulb) 12%, var(--stage-2)); }
 .col-chel img { width: calc(44px * var(--ui)); height: calc(44px * var(--ui)); object-fit: contain; }
 .col-chel .nm { font-size: calc(11px * var(--ui)); text-align: center; line-height: 1.15; }
-.col-chel.unknown { opacity: .6; }
 .col-chel { position: relative; }
 .col-new, #collectionBtn.has-new::after { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--combo); color: #fff; font: 900 12px/18px var(--display); text-align: center; box-shadow: 0 0 0 2px var(--stage); }
 #collectionBtn { position: relative; }
 #collectionBtn.has-new::after { content: '!'; }
-.col-chel .qmark { width: calc(44px * var(--ui)); height: calc(44px * var(--ui)); display: grid; place-items: center; border-radius: 50%; background: var(--stage); border: 1px dashed var(--rim-soft); font: 900 calc(24px * var(--ui))/1 var(--display); color: var(--faint); }
 .col-pips { display: flex; gap: 3px; }
-.col-pips span { font: 700 calc(10px * var(--ui))/1 var(--mono); padding: 2px 4px; border-radius: 4px; background: var(--stage); color: var(--faint); border: 1px solid var(--rim-soft); }
-.col-pips span.on { background: var(--bulb); color: #231703; border-color: var(--bulb); }
+.col-pips span { font: 700 calc(10px * var(--ui))/1 var(--mono); padding: 2px 4px; border-radius: 4px; background: var(--bulb); color: #231703; border: 1px solid var(--bulb); }
 .col-tip { position: fixed; z-index: 70; max-width: 320px; background: var(--stage-2); border: 1px solid var(--bulb); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: calc(12px * var(--ui)); }
 .col-tip .t { font-weight: 700; }
 .col-tip .lock { color: var(--faint); }
-.col-tip .desc.next { margin-top: 2px; opacity: .8; } /* описание следующего, ещё закрытого яруса */
 .toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 80; display: grid; gap: 6px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--stage-2); border: 1px solid var(--bulb); box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; color: inherit; font: inherit; text-align: left; animation: toast-in .25s ease-out; }
 .toast img { width: 40px; height: 40px; object-fit: contain; }
@@ -1443,4 +1439,4 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   </div>
 </div>
 
-<script type="module" src="app.js?v=4935a5258f"></script>
+<script type="module" src="app.js?v=5814c45999"></script>

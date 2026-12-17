@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=4935a5258f';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=5814c45999';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=4935a5258f';
-import { playRun, botAct } from './bot.js?v=4935a5258f';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=4935a5258f';
-import { PokerGame } from './poker-engine.js?v=4935a5258f';
-import { PokerV2Game } from './poker-v2-engine.js?v=4935a5258f';
-import { PokerPresentation } from './poker-presentation.js?v=4935a5258f';
-import { GptEffects } from './audience-effects.js?v=4935a5258f';
-import { MONEY_TIERS } from './audience-money.js?v=4935a5258f';
-import { poweredValue } from './poker-data.js?v=4935a5258f';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=4935a5258f';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=4935a5258f';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=4935a5258f';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=5814c45999';
+import { playRun, botAct } from './bot.js?v=5814c45999';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=5814c45999';
+import { PokerGame } from './poker-engine.js?v=5814c45999';
+import { PokerV2Game } from './poker-v2-engine.js?v=5814c45999';
+import { PokerPresentation } from './poker-presentation.js?v=5814c45999';
+import { GptEffects } from './audience-effects.js?v=5814c45999';
+import { MONEY_TIERS } from './audience-money.js?v=5814c45999';
+import { poweredValue } from './poker-data.js?v=5814c45999';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=5814c45999';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=5814c45999';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=5814c45999';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -376,7 +376,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=4935a5258f');
+      const { mountAudience } = await import('./audience-app.js?v=5814c45999');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -386,11 +386,6 @@ async function boot() {
   }
   buildTopbar();
   buildUiScale();
-  const hovercard = document.getElementById('hovercard');
-  Object.assign(hovercard, collectionShortcut(e => e.target.closest('.hc-combos [data-character-id]')?.dataset.characterId), {
-    onmouseenter: cancelHoverLeave,
-    onmouseleave: clearHover,
-  });
   // подсказка закреплена — правый клик в любом месте страницы открепляет её (без меню браузера); перехват до обработчиков
   // предметов, чтобы тот же клик не закрепил новый предмет
   document.addEventListener('contextmenu', (e) => { if (ui.pinned) { e.preventDefault(); e.stopPropagation(); pin(null); } }, true);
@@ -501,7 +496,7 @@ function buildTopbar() {
       return;
     }
     if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .whole-shop-pack, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
-    if (e.code === 'Space' && !e.target.closest?.('.round-name')) { e.preventDefault(); mainAction(); }
+    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
     if (k && game?.upgradeChoice?.options[k - 1]) { if (ui.pinnedLinkCoord != null) pin(null); game.chooseUpgrade(game.upgradeChoice.options[k - 1].id); ui.screenSig = ''; ui.deskSig = ''; }
@@ -521,8 +516,7 @@ function toggleDrawer(open = !ui.drawer) {
 }
 
 // ---- коллекция (правило collection, Мерж v7) ----
-// Все персонажи видны сразу; описания «+» и «++» скрыты, пока игрок не получит этот ярус в забеге (остановкой шара
-// или выстрелом тем же персонажем). Открытое хранится в браузере по варианту и переживает новые забеги.
+// Все персонажи и их ярусы видны сразу. Встречи и полученные прокачки отмечаются отдельно по варианту.
 const colKey = () => `pod.collection.${data.meta.variant}`;
 let colCache = { key: null, set: new Set() };
 function colSet() {
@@ -555,8 +549,7 @@ function colRootOf(id) {
   for (let i = 0; i < 10; i++) { const r = data.replaceOnTrigger.find((x) => x.onBallStop && x.replacementItem === cur); if (!r) break; cur = r.itemToReplace; }
   return cur;
 }
-// Персонаж «встречен», если он побывал в колоде игрока или вышел на его трек (колода особого раунда, рецепт, прокачка):
-// до этого в коллекции он под «?». В том же хранилище, что и ярусы: id первого яруса = встречен.
+// Персонаж считается встреченным, если побывал в зале игрока или вышел на трек.
 function colScan() {
   if (!data.meta.engine?.collection || !game) return;
   const onField = [...game.roulette.cells.values()].filter((c) => c.onRoad && c.mainItem?.type === 'Card').map((c) => c.mainItem);
@@ -589,7 +582,7 @@ function unlockUpgrade(id) {
   set.add(id);
   colSave();
   colMarkNew(id);
-  toast(id, 'Прокачка открыта: ', 'Её механика теперь видна в «Коллекции»');
+  toast(id, 'Новая прокачка: ', 'Отмечена в «Коллекции»');
   if (!document.getElementById('collection').hidden) renderCollection();
 }
 // новый персонаж в коллекции, если он впервые взят в колоду из пака или собран комбинацией на поле
@@ -601,7 +594,7 @@ function discoverChel(id, how) {
   set.add(root);
   colSave();
   colMarkNew(root);
-  toast(root, 'Новый персонаж: ', how === 'pack' ? `Взят ${deckLabels().to} — теперь он есть в «Коллекции»` : how === 'slot' ? 'Выпал в слот-машине — теперь он есть в «Коллекции»' : 'Собран комбинацией — теперь он есть в «Коллекции»');
+  toast(root, 'Новый персонаж: ', how === 'pack' ? `Взят ${deckLabels().to}` : how === 'slot' ? 'Выпал в слот-машине' : 'Собран комбинацией');
   if (!document.getElementById('collection').hidden) renderCollection();
 }
 function toast(id, title, sub) {
@@ -641,20 +634,12 @@ function colTip(card, fam) {
   document.querySelector('.col-tip')?.remove();
   ui.colTipCard = card;
   if (!card) return;
-  const set = colSet();
-  const known = colSeen(fam, set);
-  const tip = el('div', { class: 'col-tip', role: 'tooltip' }, !known && fam.id !== ui.colTarget
-    ? el('div', {}, el('div', { class: 't' }, '???'), el('div', { class: 'lock' }, `Ещё не встречался. Откроется, когда персонаж попадёт ${deckLabels().to} или выйдет на трек.`))
-    : !known || !fam.tiers.length
-    ? el('div', {}, el('div', { class: 't' }, `${nm(fam.id)} · $${fmt(data.items[fam.id].moneyValue)}`),
-      el('div', { class: 'desc', html: renderDesc(data.items[fam.id]) }),
-      !known ? el('div', { class: 'lock' }, 'Ещё не встречался') : null)
-    // описание видно у открытых ярусов и у следующего за последним открытым: встречен базовый — видно «+», открыт «+» — «++»
-    : fam.tiers.map((tid, k) => set.has(tid)
-    ? el('div', {}, el('div', { class: 't' }, nm(tid)), colTierDesc(fam, k, 'desc'))
-    : k === 0 || set.has(fam.tiers[k - 1])
-    ? el('div', {}, el('div', { class: 't' }, `${nm(tid)} 🔒`), el('div', { class: 'lock' }, 'Следующий ярус — откроется при прокачке'), colTierDesc(fam, k, 'desc next'))
-    : el('div', {}, el('div', { class: 't' }, `${nm(tid)} 🔒`), el('div', { class: 'lock' }, 'Откроется, когда получишь этот ярус в забеге: остановкой шара или выстрелом тем же персонажем.'))));
+  const base = data.items[fam.id];
+  const desc = renderDesc(base);
+  const tip = el('div', { class: 'col-tip', role: 'tooltip' },
+    el('div', {}, el('div', { class: 't' }, `${nm(fam.id)} · $${fmt(base.moneyValue)}`),
+      desc ? el('div', { class: 'desc', html: desc }) : null),
+    fam.tiers.map((tid, k) => el('div', {}, el('div', { class: 't' }, nm(tid)), colTierDesc(fam, k))));
   document.body.append(tip);
   const r = card.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -662,12 +647,12 @@ function colTip(card, fam) {
   tip.style.left = `${left}px`; tip.style.top = `${top}px`;
 }
 // описание яруса в коллекции; с выбором прокачки (Мерж v11) — три варианта: у «+» — механики, у «++» — способы роста
-function colTierDesc(fam, k, cls) {
+function colTierDesc(fam, k) {
   const tid = fam.tiers[k];
   const opts = data.meta.engine?.upgradeChoice ? data.upgradeOptions?.[k === 0 ? fam.id : fam.tiers[0]] : null;
-  if (!opts?.length) return el('div', { class: cls, html: renderDesc(data.items[tid]) });
+  if (!opts?.length) return el('div', { class: 'desc', html: renderDesc(data.items[tid]) });
   return el('div', { class: 'col-opts' }, k === 1 ? el('div', { class: 'lock' }, 'Механика выбранного «+» ×2 и рост на выбор:') : el('div', { class: 'lock' }, 'При прокачке — выбор из трёх:'),
-    opts.map((o) => el('div', { class: 'col-opt' }, el('b', {}, o.label), el('div', { class: cls, html: k === 1 ? renderDesc(data.items[o.id], growText(o.id)) : renderDesc(data.items[o.id]) }))));
+    opts.map((o) => el('div', { class: 'col-opt' }, el('b', {}, o.label), el('div', { class: 'desc', html: k === 1 ? renderDesc(data.items[o.id], growText(o.id)) : renderDesc(data.items[o.id]) }))));
 }
 function renderCollection() {
   colTip(null);
@@ -682,18 +667,17 @@ function renderCollection() {
   const panel = el('div', { class: 'col-panel' },
     el('div', { class: 'col-head' },
       el('h2', { id: 'collectionTitle' }, 'Коллекция'),
-      el('span', { class: 'muted grow' }, `встречено ${seen} из ${fams.length}${total ? ` · открыто прокачек ${opened} из ${total}` : ''} · наведите на персонажа`),
+      el('span', { class: 'muted grow' }, `встречено ${seen} из ${fams.length}${total ? ` · получено прокачек ${opened} из ${total}` : ''} · наведите на персонажа`),
       // подтверждение — второй кнопкой: в песочнице claude.ai confirm() заблокирован и сразу возвращает false
       ui.colResetArmed
         ? [el('button', { class: 'btn small danger', onclick: () => { ui.colResetArmed = false; set.clear(); colSave(); colNew().clear(); colNewSave(); ui.colScanKey = ''; colScan(); renderCollection(); } }, 'Да, сбросить всё'),
           el('button', { class: 'btn small', onclick: () => { ui.colResetArmed = false; renderCollection(); } }, 'Отмена')]
-        : el('button', { class: 'btn small', title: 'Сбросить встреченных персонажей и открытые прокачки этого варианта', onclick: () => { ui.colResetArmed = true; renderCollection(); } }, 'Сбросить'),
+        : el('button', { class: 'btn small', title: 'Сбросить отметки о встречах и прокачках этого варианта', onclick: () => { ui.colResetArmed = true; renderCollection(); } }, 'Сбросить'),
       el('button', { class: 'btn small col-close', onclick: closeCollection, 'aria-label': 'Закрыть коллекцию' }, 'Закрыть')),
     groups.map(([title, list]) => el('section', { class: 'col-section' }, el('h3', {}, `${title} · ${list.length}`),
       el('div', { class: 'col-grid' }, list.map((f) => {
         const target = f.id === ui.colTarget;
-        const known = target || colSeen(f, set);
-        const src = known ? spriteOf(data.items[f.id]) : null;
+        const src = spriteOf(data.items[f.id]);
         const tipOn = (e) => {
           // При открытии окна браузер может навести курсор на карточку, оказавшуюся под мышью.
           const point = ui.colShortcutPoint;
@@ -702,14 +686,13 @@ function renderCollection() {
           if (colIsNew(f)) { colNew().delete(f.id); f.tiers.forEach((t) => colNew().delete(t)); colNewSave(); card.querySelector('.col-new')?.remove(); }
         };
         const tipOff = () => { if (ui.colTipCard === card) colTip(null); };
-        const label = [nm(f.id), ...f.tiers.map(t => `${nm(t)} ${set.has(t) ? 'открыт' : 'закрыт'}`)].join(', ');
-        const card = el('button', { class: `col-chel${known ? '' : ' unknown'}${target ? ' col-target' : ''}`, 'data-col-id': f.id,
-          'aria-label': known ? label : 'Неизвестный персонаж',
+        const label = [f.id, ...f.tiers].map(nm).join(', ');
+        const card = el('button', { class: `col-chel${target ? ' col-target' : ''}`, 'data-col-id': f.id, 'aria-label': label,
           onmouseenter: tipOn, onfocus: tipOn, onmouseleave: tipOff, onblur: tipOff },
-        known ? (src ? el('img', { src, alt: '' }) : el('span', { class: 'mini' }, nm(f.id).slice(0, 3))) : el('span', { class: 'qmark', 'aria-hidden': 'true' }, '?'),
+        src ? el('img', { src, alt: '' }) : el('span', { class: 'mini' }, nm(f.id).slice(0, 3)),
         colIsNew(f) ? el('span', { class: 'col-new', title: 'Новое' }, '!') : null,
-        el('span', { class: 'nm' }, known ? nm(f.id) : '???'),
-        f.tiers.length ? el('span', { class: 'col-pips' }, f.tiers.map((t, k) => el('span', { class: known && set.has(t) ? 'on' : '' }, '+'.repeat(k + 1)))) : null);
+        el('span', { class: 'nm' }, nm(f.id)),
+        f.tiers.length ? el('span', { class: 'col-pips' }, f.tiers.map((_, k) => el('span', {}, '+'.repeat(k + 1)))) : null);
         return card;
       })))));
   m.replaceChildren(panel);
@@ -3775,45 +3758,18 @@ function deskInspect() {
 function unique(a) { return [...new Set(a)]; }
 
 // ---- карточка при наведении (правый нижний угол) ----
-function canOpenCollectionCharacter(id) {
-  return !!data.meta.engine?.collection && data.items[id]?.type === 'Card';
-}
-
-function collectionShortcut(characterId) {
-  return {
-    onmousedown: (e) => {
-      if (e.button === 1 && canOpenCollectionCharacter(characterId(e))) e.preventDefault();
-    },
-    onauxclick: (e) => {
-      if (e.button !== 1) return;
-      const id = characterId(e);
-      if (!canOpenCollectionCharacter(id)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      openCollection(id, { x: e.clientX, y: e.clientY });
-    },
-  };
-}
-
 function hov(item, cell = null, extra = null) {
   const hoveredItem = () => cell ? cell.mainItem : item;
   return {
     onmouseenter: (e) => {
-      cancelHoverLeave();
       ui.hover = hoveredItem(); ui.hoverCell = cell; ui.hoverExtra = extra; ui.hoverEl = e.currentTarget;
     },
     onmouseleave: (e) => {
-      if (ui.hoverEl !== e.currentTarget) return;
-      const box = document.getElementById('hovercard');
-      if (!ui.pinned && !box.hidden && box.classList.contains('collection-links')) {
-        cancelHoverLeave();
-        ui.hoverLeaveTimer = setTimeout(clearHover, 350);
-      } else clearHover();
+      if (ui.hoverEl === e.currentTarget) clearHover();
     },
     // правый клик закрепляет подсказку (о чём говорит значок мыши над ней)
     // правый клик: закрепить подсказку, а если она уже закреплена — открепить
     oncontextmenu: (e) => { const it = hoveredItem(); if (!it && !ui.pinned) return; e.preventDefault(); if (ui.pinned) pin(null); else pin(it, cell, extra, e.currentTarget); },
-    ...collectionShortcut(() => hoveredItem()?.id),
   };
 }
 // В вариантах без механик у персонажей описание из таблицы больше не соответствует поведению
@@ -3835,8 +3791,7 @@ function upgradeDescs(s) {
     el('div', { class: 'up-label' }, `${nm(id)} · откроется при прокачке`), el('div', { class: 'desc', html: renderDesc(data.items[id]) })));
   return rows.length ? el('div', { class: 'up-descs' }, rows) : null;
 }
-function cancelHoverLeave() { clearTimeout(ui.hoverLeaveTimer); ui.hoverLeaveTimer = null; }
-function clearHover() { cancelHoverLeave(); ui.hover = null; ui.hoverCell = null; ui.hoverEl = null; ui.hoverExtra = null; }
+function clearHover() { ui.hover = null; ui.hoverCell = null; ui.hoverEl = null; ui.hoverExtra = null; }
 
 const TYPE_RU = { Card: 'Персонаж', House: 'Здание', Artefatct: 'Артефакт', Sticker: 'Наклейка' };
 const SIDE_RU = { SideUp: 'верхняя сторона', SideRight: 'правая сторона', SideDown: 'нижняя сторона', SideLeft: 'левая сторона' };
@@ -3884,7 +3839,6 @@ function renderHoverCard() {
     if (bsig !== ui.hoverSig || box.hidden) {
       ui.hoverSig = bsig;
       box.classList.remove('pinned');
-      box.classList.remove('collection-links');
       box.replaceChildren(
         el('div', { class: 'hc-head' },
           el('div', { class: `hc-portrait bonus-portrait${game.bonusStatus?' poker-goal-portrait':''}${bonus.pos ? '' : ' neg'}` }, game.bonusStatus?el('span',{class:'poker-goal-art',html:pokerBonusIcon(bonus.art||cell.bonus)}):el('span', { class: 'bonus-ico' }, bonus.icon)),
@@ -3911,10 +3865,18 @@ function renderHoverCard() {
   if (sig === ui.hoverSig && !box.hidden) return;
   ui.hoverSig = sig;
   box.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean));
-  box.classList.toggle('collection-links', !!data.meta.engine?.collection && !!box.querySelector('.hc-combos [data-character-id]'));
+  const pinned = ui.pinned === it;
+  const portraits = pinned && data.meta.engine?.collection ? box.querySelectorAll('[data-character-id]') : [];
+  for (const portrait of portraits) {
+    const id = portrait.dataset.characterId;
+    const link = el('button', { type: 'button', class: 'hc-collection-link', 'aria-label': `Открыть в коллекции: ${nm(id)}`,
+      onclick: (e) => openCollection(id, e.detail ? { x: e.clientX, y: e.clientY } : null) });
+    portrait.replaceWith(link);
+    link.append(portrait);
+  }
   box.hidden = false;
   renderHoverSpinCard(spinBox, contribution);
-  hoverHint(box, ui.pinned === it, canOpenCollectionCharacter(it.id));
+  hoverHint(box, pinned, portraits.length > 0);
 }
 
 function renderHoverSpinCard(box, contribution) {
@@ -3938,7 +3900,7 @@ function hoverHint(box, pinned = false, collection = false) {
   if (!hint) {
     hint = el('div', { class: 'hoverhint', id: 'hoverhint', 'aria-hidden': 'true' },
       el('span', { class: 'hoverhint-action' }, el('span', { html: MOUSE_SVG }), el('b', {})),
-      el('span', { class: 'hoverhint-action hoverhint-collection' }, 'СКМ → Коллекция'));
+      el('span', { class: 'hoverhint-action hoverhint-collection' }, 'Клик по портрету → Коллекция'));
     document.body.append(hint);
   }
   hint.querySelector('b').textContent = pinned ? '→ Открепить' : '→ Закрепить';
@@ -4266,7 +4228,8 @@ function hoverCardContent(it, cell, extra) {
   return [
     ui.pinned === it ? el('button', { class: 'hc-close', onclick: () => pin(null), 'aria-label': 'Открепить карточку' }, '×') : null,
     el('div', { class: 'hc-head', style: `--c:${cssColor(colorId)}` },
-      el('div', { class: 'hc-portrait' }, src ? portrait(it) : el('span', { class: s.pokerIcon?'poker-relic-icon':'mini' }, s.pokerIcon||nm(s.id).slice(0, 3))),
+      el('div', { class: 'hc-portrait', 'data-character-id': s.type === 'Card' ? s.id : null },
+        src ? portrait(it) : el('span', { class: s.pokerIcon?'poker-relic-icon':'mini' }, s.pokerIcon||nm(s.id).slice(0, 3))),
       el('div', { class: 'hc-title' },
         s.type === 'Card' || money ? el('div', { class: 'hc-money' }, el('span', { class: 'coin' }, '$'), el('b', {}, fmt(money)),
           temp.length ? el('span', { class: 'up' }, ` ${temp.map((d) => `${d.value >= 0 ? '+' : ''}${fmt(d.value)}/${d.left}${d.type === 'Spin' ? 'кр' : ''}`).join(' ')}`) : null) : null,
