@@ -189,7 +189,7 @@ export const nativeV25Houses = [
     'Common', { sprite: 'ant', upgrade: 5 }],
   ['parking_lot', 'Парковка', start,
     income(8, 'случайного персонажа напротив навсегда', { TargetPlace: otherSide }),
-    'Common', { sprite: 'argo', upgrade: 6 }],
+    'Common', { sprite: 'argo', upgrade: 6, overheat: 0 }],
   ['tailor', 'Ателье', lap,
     temporary(16, 'всех жёлтых персонажей на стороне домика', { TargetColor: 'Yellow', TargetPlace: district, TargetCount: everyone }),
     'Uncommon', { sprite: 'news', upgrade: 8 }],
