@@ -1,4 +1,4 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=5ecb09848e';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=302a031a99';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -55,6 +55,10 @@ export class MergeTutorial {
 
   fieldNote(game) {
     if (game.state !== STATE.Building) return null;
+    if (game.roundNumber === 0 && game.ballUsed === 0 && game.bullets === game.maxBullets - 1 && !this.seen.has('hand')) {
+      return { title: 'Рука — очередь выстрелов', text: 'Крупный портрет — следующий чел. Выстреленные остаются на треке.',
+        focus: 'hand', acknowledge: 'hand' };
+    }
     if (game.roundNumber === 0 && game.ballUsed === 1) {
       if (!this.quotaVisible(game)) {
         return { title: 'Доход копится весь раунд', focus: 'income', acknowledge: 'income', button: 'Дальше' };
@@ -69,9 +73,15 @@ export class MergeTutorial {
           focus: 'balls', acknowledge: 'balls' };
       }
     }
-    if (game.roundNumber === 1 && game.comboMultiplier > 1 && !this.seen.has('combo')) {
-      return { title: 'Множитель комбо', text: 'Умножает доход этой крутки. После неё вернётся к ×1.',
-        focus: 'combo', acknowledge: 'combo' };
+    if (game.roundNumber === 1) {
+      if (game.ballUsed === 0 && game.bullets === game.maxBullets && this.retry?.round !== 1 && !this.seen.has('hall')) {
+        return { title: 'Зал — твоя колода', text: 'Перед круткой из Зала в руку берутся до трёх челов. Невыстреленные вернутся в Зал при пуске.',
+          focus: 'hall', acknowledge: 'hall' };
+      }
+      if (game.comboMultiplier > 1 && !this.seen.has('combo')) {
+        return { title: 'Множитель комбо', text: 'Умножает доход этой крутки. После неё вернётся к ×1.',
+          focus: 'combo', acknowledge: 'combo' };
+      }
     }
     if (game.roundNumber === 2 && !this.seen.has('experience')) {
       return { title: 'Банка опыта', text: 'Сюда идёт доход сверх квоты.', focus: 'experience', acknowledge: 'experience' };
@@ -146,7 +156,7 @@ export class MergeTutorial {
     }
     if (view === 'shop' && round === 2) {
       return this.guidedPack(game)
-        ? { title: 'Открой бесплатный пак', text: 'Вор из пака мержится с Аферистом на поле.', focus: 'pack' }
+        ? { title: 'Открой бесплатный пак', text: 'Весь пак попадёт в Зал. Вор мержится с Аферистом на поле.', focus: 'pack' }
         : { title: 'Начни раунд', focus: 'next' };
     }
     if (view === 'shop' && round === 3 && !game.packsBought && game.deckPacks.total() < game.maxBullets * game.ballsTotal &&
