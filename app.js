@@ -1,18 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=25029f9331';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d4005d7d67';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=25029f9331';
-import { playRun, botAct } from './bot.js?v=25029f9331';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=25029f9331';
-import { PokerGame } from './poker-engine.js?v=25029f9331';
-import { PokerV2Game } from './poker-v2-engine.js?v=25029f9331';
-import { PokerPresentation } from './poker-presentation.js?v=25029f9331';
-import { GptEffects } from './audience-effects.js?v=25029f9331';
-import { MONEY_TIERS } from './audience-money.js?v=25029f9331';
-import { poweredValue } from './poker-data.js?v=25029f9331';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=25029f9331';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=25029f9331';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=25029f9331';
-import { MergeTutorial, TUTORIAL_ROUNDS, TUTORIAL_SEED } from './merge-tutorial.js?v=25029f9331';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d4005d7d67';
+import { playRun, botAct } from './bot.js?v=d4005d7d67';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d4005d7d67';
+import { PokerGame } from './poker-engine.js?v=d4005d7d67';
+import { PokerV2Game } from './poker-v2-engine.js?v=d4005d7d67';
+import { PokerPresentation } from './poker-presentation.js?v=d4005d7d67';
+import { GptEffects } from './audience-effects.js?v=d4005d7d67';
+import { MONEY_TIERS } from './audience-money.js?v=d4005d7d67';
+import { poweredValue } from './poker-data.js?v=d4005d7d67';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d4005d7d67';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d4005d7d67';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=d4005d7d67';
+import { MergeTutorial, TUTORIAL_ROUNDS, TUTORIAL_SEED } from './merge-tutorial.js?v=d4005d7d67';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=d4005d7d67';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -378,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=25029f9331');
+      const { mountAudience } = await import('./audience-app.js?v=d4005d7d67');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1212,8 +1213,8 @@ function render() {
   renderV26SettlementHud();
   renderStage();
   renderV26HouseChoice();
-  renderMergeTutorial();
   renderV26RoundIntro();
+  if (tutorial || tutorialCoach.isConnected) renderMergeTutorial();
   if (ui.drawer) renderDesk();
   renderHoverCard();
   pokerPresentation?.sync();
@@ -1224,30 +1225,37 @@ function render() {
 
 const tutorialHome = document.getElementById('tutorial-home');
 const tutorialCoach = el('aside', { class: 'tutorial-coach', 'aria-label': 'Обучение' });
+const tutorialSpotlight = createTutorialSpotlight();
+const tutorialSelectors = {
+  house: '.v26-choice-cards',
+  relic: '.cards.big',
+  packs: '.shop-sec .packs',
+  next: '.stage-head .btn.primary',
+  upgrade: '.v25-shop-cards',
+};
+const skipTutorial = el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: () => {
+  tutorial.skipped = true;
+  renderMergeTutorial();
+} }, 'Пропустить обучение');
 let tutorialTarget = null;
 let tutorialLaunch = null;
 let tutorialMessage = '';
 
 function renderMergeTutorial() {
-  document.getElementById('app').classList.toggle('tutorial-active', !!tutorial && !tutorial.skipped && game.roundNumber < TUTORIAL_ROUNDS);
-  if (!tutorial) {
-    if (!tutorialHome.hidden || tutorialCoach.isConnected) {
-      tutorialCoach.remove();
-      tutorialHome.hidden = true;
-      tutorialTarget = tutorialLaunch = null;
-    }
-    return;
-  }
   const stage = document.getElementById('stage');
   const house = document.getElementById('v26-house-choice');
   const stageVisible = stage && !stage.hidden && !stage.classList.contains('collapsed');
   const view = house.open ? 'house' : stageVisible && game.state === STATE.Shopping ? 'shop'
     : stageVisible && game.state === STATE.RewardingArtefacts ? 'relic'
     : stageVisible && [STATE.Bumper, STATE.ProgressBoard].includes(game.state) ? 'progress' : 'field';
-  const lesson = tutorial.lesson(game, view);
-  const guided = tutorial.openingStep(game);
+  const blocked = roundBoard.open || !document.getElementById('collection').hidden || ui.shotMerge ||
+    ui.packOpening || v26SpinPending() || v26IntroPending() || (view === 'field' && game.state !== STATE.Building);
+  const lesson = blocked ? null : tutorial?.lesson(game, view);
+  const guided = tutorial?.openingStep(game);
   const launch = guided ? document.querySelector('#screen .press.go') : null;
-  const target = guided?.coord != null ? ui.cells.get(guided.coord)?.el : launch;
+  const scope = view === 'house' ? house : view === 'field' ? null : stage;
+  const target = !lesson ? null : guided ? (guided.coord != null ? ui.cells.get(guided.coord)?.el : launch)
+    : lesson.focus ? scope?.querySelector(tutorialSelectors[lesson.focus]) : null;
   if (target !== tutorialTarget) {
     tutorialTarget?.classList.remove('tutorial-target');
     target?.classList.add('tutorial-target');
@@ -1265,26 +1273,27 @@ function renderMergeTutorial() {
     else launch.removeAttribute('aria-disabled');
   }
 
-  if (!lesson || (view === 'field' && [STATE.Defeat, STATE.Victory].includes(game.state))) {
+  if (!lesson) {
+    tutorialSpotlight.hide();
     tutorialCoach.remove();
     tutorialHome.hidden = true;
     return;
   }
-  const progress = lesson.notice ? '' : `Обучение · раунд ${game.roundNumber + 1} из ${TUTORIAL_ROUNDS}`;
   const canSkip = !tutorial.skipped && game.roundNumber < TUTORIAL_ROUNDS;
-  const message = [progress, lesson.title, lesson.text, canSkip].join('|');
+  const message = [lesson.title, lesson.text, canSkip].join('|');
   if (message !== tutorialMessage) {
     tutorialMessage = message;
-    tutorialCoach.replaceChildren(el('div', { role: 'status' },
-      progress ? el('span', { class: 'label' }, progress) : null,
+    tutorialCoach.replaceChildren(el('div', { class: 'tutorial-copy', role: 'status' },
       el('strong', {}, lesson.title),
-      el('p', {}, lesson.text)),
-    ...(canSkip ? [el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: () => {
-      tutorial.skipped = true;
-      renderMergeTutorial();
-    } }, 'Пропустить обучение')] : []));
+      lesson.text ? el('p', {}, lesson.text) : null),
+    ...(canSkip ? [skipTutorial] : []));
   }
-  const heading = view === 'house' ? house.querySelector('.stage-head') : view !== 'field' ? stage.querySelector('.stage-head') : null;
+  if (target && tutorialSpotlight.show(target, scope, house.open ? house : document.body, tutorialCoach)) {
+    tutorialHome.hidden = true;
+    return;
+  }
+  tutorialSpotlight.hide(!target);
+  const heading = scope?.querySelector('.stage-head');
   tutorialHome.hidden = !!heading;
   if (heading) {
     if (heading.nextElementSibling !== tutorialCoach) heading.after(tutorialCoach);
