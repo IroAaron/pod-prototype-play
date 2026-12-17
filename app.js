@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=2a20add2ae';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=5ecb09848e';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=2a20add2ae';
-import { playRun, botAct } from './bot.js?v=2a20add2ae';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2a20add2ae';
-import { PokerGame } from './poker-engine.js?v=2a20add2ae';
-import { PokerV2Game } from './poker-v2-engine.js?v=2a20add2ae';
-import { PokerPresentation } from './poker-presentation.js?v=2a20add2ae';
-import { GptEffects } from './audience-effects.js?v=2a20add2ae';
-import { MONEY_TIERS } from './audience-money.js?v=2a20add2ae';
-import { poweredValue } from './poker-data.js?v=2a20add2ae';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2a20add2ae';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2a20add2ae';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=2a20add2ae';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=2a20add2ae';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=2a20add2ae';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=5ecb09848e';
+import { playRun, botAct } from './bot.js?v=5ecb09848e';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=5ecb09848e';
+import { PokerGame } from './poker-engine.js?v=5ecb09848e';
+import { PokerV2Game } from './poker-v2-engine.js?v=5ecb09848e';
+import { PokerPresentation } from './poker-presentation.js?v=5ecb09848e';
+import { GptEffects } from './audience-effects.js?v=5ecb09848e';
+import { MONEY_TIERS } from './audience-money.js?v=5ecb09848e';
+import { poweredValue } from './poker-data.js?v=5ecb09848e';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=5ecb09848e';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=5ecb09848e';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=5ecb09848e';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=5ecb09848e';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=5ecb09848e';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=2a20add2ae');
+      const { mountAudience } = await import('./audience-app.js?v=5ecb09848e');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1242,6 +1242,7 @@ const tutorialSelectors = {
   experience: '#right .v26-house-xp',
   income: '#screen .v26-spin-bank',
   quota: '#v26-quota-panel',
+  balls: '#side .balls',
   combo: '#side .v26-combo',
   specialAbility: '#screen .center-card .hc-desc',
 };

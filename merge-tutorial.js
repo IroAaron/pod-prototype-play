@@ -1,4 +1,4 @@
-import { copyGameCheckpoint, K, STATE } from './engine.js?v=2a20add2ae';
+import { copyGameCheckpoint, K, STATE } from './engine.js?v=5ecb09848e';
 
 export const TUTORIAL_SEED = 11;
 export const TUTORIAL_ROUNDS = 8;
@@ -57,16 +57,20 @@ export class MergeTutorial {
     if (game.state !== STATE.Building) return null;
     if (game.roundNumber === 0 && game.ballUsed === 1) {
       if (!this.quotaVisible(game)) {
-        return { title: 'Доход обеих круток складывается', focus: 'income', acknowledge: 'income', button: 'Дальше' };
+        return { title: 'Доход копится весь раунд', focus: 'income', acknowledge: 'income', button: 'Дальше' };
       }
       if (!this.seen.has('quota')) {
         const { moneyScore, moneyQuota } = game.roulette;
         return { title: `Долг $${moneyQuota - moneyScore}`, text: 'Доведи счёт до $0, чтобы закрыть квоту.',
           focus: 'quota', acknowledge: 'quota' };
       }
+      if (!this.seen.has('balls')) {
+        return { title: 'Остался 1 шар', text: 'Один шар — одна попытка. Долг после последней — поражение.',
+          focus: 'balls', acknowledge: 'balls' };
+      }
     }
     if (game.roundNumber === 1 && game.comboMultiplier > 1 && !this.seen.has('combo')) {
-      return { title: 'Множитель комбо', text: 'Мержи повышают множитель дохода за крутку.',
+      return { title: 'Множитель комбо', text: 'Умножает доход этой крутки. После неё вернётся к ×1.',
         focus: 'combo', acknowledge: 'combo' };
     }
     if (game.roundNumber === 2 && !this.seen.has('experience')) {
@@ -74,7 +78,7 @@ export class MergeTutorial {
     }
     if (game.roundNumber === 3 && this.seen.has('specialRule') && !this.seen.has('specialAbility') &&
       game.tempDeckPacks && game.queueSrc === game.tempDeckPacks && game.data.text.descs[`${game.nextItem?.id}_desc`]) {
-      return { focus: 'specialAbility', acknowledge: 'specialAbility' };
+      return { title: 'Можно стрелять по занятым клеткам', focus: 'specialAbility', acknowledge: 'specialAbility' };
     }
     return null;
   }

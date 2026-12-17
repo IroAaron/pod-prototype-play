@@ -709,7 +709,7 @@ tr.cur td { background: var(--bulb-soft); }
 .res-row { display: flex; align-items: center; min-height: calc(24px * var(--ui)); }
 .res-row.tickets .tk { font: 700 calc(20px * var(--ui))/1 var(--display); gap: 6px; }
 .res-row.tickets .tk img { width: calc(22px * var(--ui)); height: calc(22px * var(--ui)); }
-.balls { display: flex; gap: 6px; flex-wrap: wrap; }
+.balls { display: flex; width: fit-content; gap: 6px; flex-wrap: wrap; }
 .ballico { width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); border-radius: 50%; display: block;
   background: radial-gradient(circle at 35% 30%, #fff, #e8e4f5 40%, #9b95b3); box-shadow: 0 2px 4px rgba(0,0,0,.5), 0 0 10px rgba(255,255,255,.25); }
 .ballico.off { background: none; box-shadow: none; border: 1.5px dashed var(--muted); } /* потраченный шар — пунктирный силуэт, как у патронов */
@@ -1497,4 +1497,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=2a20add2ae"></script>
+<script type="module" src="app.js?v=5ecb09848e"></script>
