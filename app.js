@@ -1,17 +1,18 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=9aede12785';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=25029f9331';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=9aede12785';
-import { playRun, botAct } from './bot.js?v=9aede12785';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=9aede12785';
-import { PokerGame } from './poker-engine.js?v=9aede12785';
-import { PokerV2Game } from './poker-v2-engine.js?v=9aede12785';
-import { PokerPresentation } from './poker-presentation.js?v=9aede12785';
-import { GptEffects } from './audience-effects.js?v=9aede12785';
-import { MONEY_TIERS } from './audience-money.js?v=9aede12785';
-import { poweredValue } from './poker-data.js?v=9aede12785';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=9aede12785';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=9aede12785';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=9aede12785';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=25029f9331';
+import { playRun, botAct } from './bot.js?v=25029f9331';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=25029f9331';
+import { PokerGame } from './poker-engine.js?v=25029f9331';
+import { PokerV2Game } from './poker-v2-engine.js?v=25029f9331';
+import { PokerPresentation } from './poker-presentation.js?v=25029f9331';
+import { GptEffects } from './audience-effects.js?v=25029f9331';
+import { MONEY_TIERS } from './audience-money.js?v=25029f9331';
+import { poweredValue } from './poker-data.js?v=25029f9331';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=25029f9331';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=25029f9331';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=25029f9331';
+import { MergeTutorial, TUTORIAL_ROUNDS, TUTORIAL_SEED } from './merge-tutorial.js?v=25029f9331';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -162,7 +163,7 @@ function tk(n) { const src = asset(TICKET_RES); return el('span', { class: 'tk' 
 const nm = (id) => data.text.names[id] || id;
 const deckNames = { title: 'Колода', own: 'Ваша колода', round: 'Колода раунда', in: 'в колоде', from: 'из колоды', to: 'в колоду', empty: 'Колода пуста' };
 const hallNames = { title: 'Зал', own: 'Ваш зал', round: 'Зал раунда', in: 'в зале', from: 'из зала', to: 'в зал', empty: 'Зал пуст' };
-const deckLabels = () => data.meta.variant === 'merge_v26' ? hallNames : deckNames;
+const deckLabels = () => data.meta.engine?.v26Rules ? hallNames : deckNames;
 const colorOf = (o) => o?.tagColored?.id || null;
 const cssColor = (id) => COLOR_CSS[id] || 'var(--gray)';
 function level(id) { const n = nm(id); const m = n.match(/\+{1,2}$/); return m ? m[0] : ''; }
@@ -326,6 +327,7 @@ async function loadBundle(id) {
 const UI_SCALES = [0.9, 1, 1.15, 1.3, 1.45, 1.6];
 const sessionTimer = el('span', { class: 'session-timer', role: 'timer', 'aria-label': 'Время забега' }, '00:00');
 let sessionStartedAt = null;
+let tutorial = null;
 
 function updateSessionTimer(now) {
   if (sessionStartedAt === null) return;
@@ -334,7 +336,7 @@ function updateSessionTimer(now) {
   const seconds = String(elapsed % 60).padStart(2, '0');
   const time = `${minutes}:${seconds}`;
   if (sessionTimer.textContent !== time) sessionTimer.textContent = time;
-  if (game.state === STATE.Defeat || game.state === STATE.Victory) sessionStartedAt = null;
+  if (game.state === STATE.Victory || (game.state === STATE.Defeat && !tutorial?.canRetry(game))) sessionStartedAt = null;
 }
 
 function applyUiScale() {
@@ -376,7 +378,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=9aede12785');
+      const { mountAudience } = await import('./audience-app.js?v=25029f9331');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -402,7 +404,20 @@ window.pod = {
   run(seconds = 1, bot = false) { for (let i = 0; i < seconds / PHYSICS_DT; i++) { game.step(PHYSICS_DT, 4); if (bot && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward)) botAct(game); } render(); return game.state; },
 };
 function newGame(seed) {
+  const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
+  const requestedSeed = new URLSearchParams(location.search).get('seed');
+  tutorial = data.meta.engine?.mergeTutorial ? new MergeTutorial() : null;
+  const runSeed = tutorial ? TUTORIAL_SEED : seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : undefined);
+  sessionStartedAt = performance.now();
+  sessionTimer.textContent = '00:00';
+  mountGame(new GameClass(data.__base || data, { seed: runSeed, quirks: prefs.quirks, quotaMult: tutorial ? 1 : prefs.quotaMult }));
+}
+
+function mountGame(nextGame) {
   if (roundBoard.open) roundBoard.close();
+  document.getElementById('v26-house-choice').close();
+  clearV26HousePreview();
+  ui.stageCollapsed = null;
   ui.packOpening = null;
   ui.v29HouseArrival = null;
   ui.v25Reveal = null;
@@ -428,13 +443,8 @@ function newGame(seed) {
   document.body.classList.toggle('poker-v2-mode', data.meta.engine?.poker?.version === 2);
   if (data.meta.engine?.poker && !document.getElementById('pokerStyle')) document.head.append(el('link', { id: 'pokerStyle', rel: 'stylesheet', href: `poker.css${new URL(import.meta.url).search}` }));
   spriteFamilies = null;
-  // Мерж v19: игра держит свою копию данных (без рецептов закрытых кварталов) — интерфейс читает её; новый забег — от исходных
-  const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
-  const requestedSeed = new URLSearchParams(location.search).get('seed');
-  game = new GameClass(data.__base || data, { seed: seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : Math.floor(Math.random() * 1e9)), quirks: prefs.quirks, quotaMult: prefs.quotaMult });
-  sessionStartedAt = performance.now();
-  sessionTimer.textContent = '00:00';
-  data = game.data;
+  game = nextGame;
+  data = nextGame.data;
   if (data.meta.engine?.collection) { game.onUpgrade = (id) => unlockUpgrade(id); game.onChelGained = (id, how) => discoverChel(id, how); }
   ui.hand = null; pin(null); clearHover(); ui.deskSig = ''; ui.sideSig = ''; ui.screenSig = '';
   buildLayout();
@@ -496,7 +506,7 @@ function buildTopbar() {
       return;
     }
     if (roundBoard.open || e.target.closest?.('input, select, textarea, #v26-house-choice, #v26-house-choice-pill, .whole-shop-pack, .v29-draft, .v29-draft-skip, .v29-reward-slot')) return;
-    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link')) { e.preventDefault(); mainAction(); }
+    if (e.code === 'Space' && !e.target.closest?.('.round-name, .hc-collection-link, .tutorial-target, .tutorial-skip')) { e.preventDefault(); mainAction(); }
     const k = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (k && game?.cityChoice?.options[k - 1]) { game.chooseCity(game.cityChoice.options[k - 1]); ui.stageSig = ''; ui.sideSig = ''; return; }
     if (k && game?.upgradeChoice?.options[k - 1]) { if (ui.pinnedLinkCoord != null) pin(null); game.chooseUpgrade(game.upgradeChoice.options[k - 1].id); ui.screenSig = ''; ui.deskSig = ''; }
@@ -782,6 +792,8 @@ function onCellClick(cell, e) {
   if (ui.packOpening || ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
+  const guided = tutorial?.openingStep(g);
+  if (guided && cell.onRoad && guided.coord !== cell.coord) return;
   if (g.v29HouseReward) {
     if (visibleV29HouseReward() && g.placeV29House(cell)) {
       pin(null);
@@ -814,7 +826,7 @@ function onCellClick(cell, e) {
 }
 
 const shotOrigin = () => document.querySelector('.qb.first img, #screen .queue .q.first img')?.getBoundingClientRect();
-const usesV26Visuals = () => game.v29 || ['merge_v26', 'merge_v28'].includes(data.meta.variant);
+const usesV26Visuals = () => game.v29 || data.meta.engine?.v26Rules || data.meta.engine?.compoundCombo;
 
 // выстрел: портрет первого из очереди на центральном экране улетает в клетку выстрела; пока летит, новый персонаж в
 // клетке скрыт, по прилёту — вспышка попадания
@@ -961,6 +973,7 @@ function mainAction() {
   if (ui.packOpening || game.v29HouseReward) return;
   if (ui.v25Reveal || v26SpinPending() || v26IntroPending() || v26Settling() || ui.shotMerge || mergeCopiesPending || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) return;
   const g = game;
+  if (tutorial?.openingStep(g)?.coord != null) return;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
   if (g.poker && g.state === STATE.Building && g.canPlay()) { ui.hand = null; g.stateBuildingToRunning(); ui.screenSig = ''; return; }
   if (g.upgradeChoice) return; // сначала выбор варианта прокачки
@@ -990,7 +1003,8 @@ function frame(now) {
     if (game.poker) game.pokerRate = prefs.speed;
     game.step(PHYSICS_DT, prefs.speed);
     if (v26SpinPending() || v26IntroPending() || v26Settling() || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) { acc = 0; break; }
-    if (ui.bot && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
+    tutorial?.observe(game);
+    if (ui.bot && !tutorial?.openingStep(game) && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
       ui.botCooldown -= PHYSICS_DT;
       const running = game.state === STATE.Running;
       if (running && !game.upgradeChoice && !game.v29HouseReward ? game.roulette.isRunnersAnyRunning() : ui.botCooldown <= 0) {
@@ -1177,6 +1191,7 @@ function renderCityChoice() {
 }
 
 function render() {
+  tutorial?.observe(game);
   colScan();
   renderCityChoice();
   document.body.classList.toggle('v25-noir', !!(game.v25 && game.restoreNextMonochrome));
@@ -1197,6 +1212,7 @@ function render() {
   renderV26SettlementHud();
   renderStage();
   renderV26HouseChoice();
+  renderMergeTutorial();
   renderV26RoundIntro();
   if (ui.drawer) renderDesk();
   renderHoverCard();
@@ -1204,6 +1220,75 @@ function render() {
   const board = document.getElementById('board');
   board.classList.toggle('shooting', game.state === STATE.Building && !game.v29HouseReward && !v26SpinPending() && !v26IntroPending() && ui.gun && !ui.hand && (!game.poker || game.poker.phase === 'shoot'));
   board.classList.toggle('placing', game.state === STATE.Building && !!ui.hand);
+}
+
+const tutorialHome = document.getElementById('tutorial-home');
+const tutorialCoach = el('aside', { class: 'tutorial-coach', 'aria-label': 'Обучение' });
+let tutorialTarget = null;
+let tutorialLaunch = null;
+let tutorialMessage = '';
+
+function renderMergeTutorial() {
+  document.getElementById('app').classList.toggle('tutorial-active', !!tutorial && !tutorial.skipped && game.roundNumber < TUTORIAL_ROUNDS);
+  if (!tutorial) {
+    if (!tutorialHome.hidden || tutorialCoach.isConnected) {
+      tutorialCoach.remove();
+      tutorialHome.hidden = true;
+      tutorialTarget = tutorialLaunch = null;
+    }
+    return;
+  }
+  const stage = document.getElementById('stage');
+  const house = document.getElementById('v26-house-choice');
+  const stageVisible = stage && !stage.hidden && !stage.classList.contains('collapsed');
+  const view = house.open ? 'house' : stageVisible && game.state === STATE.Shopping ? 'shop'
+    : stageVisible && game.state === STATE.RewardingArtefacts ? 'relic'
+    : stageVisible && [STATE.Bumper, STATE.ProgressBoard].includes(game.state) ? 'progress' : 'field';
+  const lesson = tutorial.lesson(game, view);
+  const guided = tutorial.openingStep(game);
+  const launch = guided ? document.querySelector('#screen .press.go') : null;
+  const target = guided?.coord != null ? ui.cells.get(guided.coord)?.el : launch;
+  if (target !== tutorialTarget) {
+    tutorialTarget?.classList.remove('tutorial-target');
+    target?.classList.add('tutorial-target');
+    tutorialTarget = target;
+  }
+  if (launch !== tutorialLaunch) {
+    tutorialLaunch?.removeAttribute('aria-disabled');
+    tutorialLaunch?.removeAttribute('data-tutorial-wait');
+  }
+  tutorialLaunch = launch;
+  const waiting = guided?.coord != null;
+  if (launch && launch.hasAttribute('data-tutorial-wait') !== waiting) {
+    launch.toggleAttribute('data-tutorial-wait', waiting);
+    if (waiting) launch.setAttribute('aria-disabled', 'true');
+    else launch.removeAttribute('aria-disabled');
+  }
+
+  if (!lesson || (view === 'field' && [STATE.Defeat, STATE.Victory].includes(game.state))) {
+    tutorialCoach.remove();
+    tutorialHome.hidden = true;
+    return;
+  }
+  const progress = lesson.notice ? '' : `Обучение · раунд ${game.roundNumber + 1} из ${TUTORIAL_ROUNDS}`;
+  const canSkip = !tutorial.skipped && game.roundNumber < TUTORIAL_ROUNDS;
+  const message = [progress, lesson.title, lesson.text, canSkip].join('|');
+  if (message !== tutorialMessage) {
+    tutorialMessage = message;
+    tutorialCoach.replaceChildren(el('div', { role: 'status' },
+      progress ? el('span', { class: 'label' }, progress) : null,
+      el('strong', {}, lesson.title),
+      el('p', {}, lesson.text)),
+    ...(canSkip ? [el('button', { type: 'button', class: 'btn small tutorial-skip', onclick: () => {
+      tutorial.skipped = true;
+      renderMergeTutorial();
+    } }, 'Пропустить обучение')] : []));
+  }
+  const heading = view === 'house' ? house.querySelector('.stage-head') : view !== 'field' ? stage.querySelector('.stage-head') : null;
+  tutorialHome.hidden = !!heading;
+  if (heading) {
+    if (heading.nextElementSibling !== tutorialCoach) heading.after(tutorialCoach);
+  } else if (tutorialCoach.parentElement !== tutorialHome) tutorialHome.append(tutorialCoach);
 }
 
 function renderTalentTargets() {
@@ -3317,6 +3402,8 @@ function renderStage() {
   const box = document.getElementById('stage');
   const on = !ui.v25Reveal && !ui.packOpening && !g.v29HouseReward && !mergeCopiesPending && !v26SpinPending() && !v26Settling() && [STATE.Shopping, STATE.Drafting, STATE.RewardingArtefacts, STATE.Bumper, STATE.ProgressBoard, STATE.Defeat, STATE.Victory].includes(g.state) && !g.awaitingQuotaClick;
   if (!on) { if (!box.hidden) { box.hidden = true; ui.stageSig = ''; } return; }
+  const checkpoint = g.state === STATE.Defeat ? tutorial?.restore(g) : null;
+  if (checkpoint) { mountGame(checkpoint); return; }
   const sig = [g.state, g.roundNumber, g.tickets, g.requiredToKill, g.deletionCost, g.shopPackHouses.items.map((i) => i.uid).join(), g.shopPacks.map((p) => p.id).join(), g.shopPack.items.map((i) => i.uid).join(), g.shopPack.itemsTaken,
     g.roundRewardPack.items.length, g.deckPacks.items.map((i) => `${i.uid}:${g.deckPacks.count.get(i)}`).join(), g.handDeck.total(), ui.hand?.uid, g.slot?.total, ui.slotDone, ui.slotBusy, ui.slotFlash?.at, ui.stageCollapsed, !!g.awakeningChoice, g.shopAwakenings,
     data.meta.engine?.mergeV23 && [STATE.Shopping, STATE.Drafting].includes(g.state) ? mergeOwnershipKey() : ''].join('|');
@@ -3472,7 +3559,7 @@ function shopPanel() {
   out.push(el('div', { class: 'stage-head' }, el('h2', {}, 'Магазин'),
     el('div', { class: 'row' }, el('span', { class: 'wallet', title: 'Билеты' }, tk(g.tickets)),
       g.v29 || g.requiredToKill ? null : el('button', { class: 'btn', disabled: !!g.awakeningChoice || g.shopPack.canTake() || g.tickets < rerollCost, onclick: () => { g.reroll(); ui.stageSig = ''; } },
-        'Обновить · ', rerollCost === 0 && data.meta.variant === 'merge_v26' ? 'бесплатно' : tk(rerollCost)),
+        'Обновить · ', rerollCost === 0 && data.meta.engine?.v26Rules ? 'бесплатно' : tk(rerollCost)),
       el('button', { class: 'btn primary', disabled: g.requiredToKill || !!g.awakeningChoice, onclick: mainAction }, 'Начать раунд →'))));
   if (g.v29) return [...out, v25ShopPanel(g)];
   if (data.meta.engine?.mergeV22) {
@@ -3493,7 +3580,7 @@ function shopPanel() {
   const canDelete = canAffordDeletion && !g.atDeckDeletionMinimum;
   const labels = deckLabels();
   const deckHeading = el('h3', {}, `Удаление ${labels.from} · ${shownDeck.total()}`);
-  const showDeletionPrice = data.meta.variant === 'merge_v26';
+  const showDeletionPrice = data.meta.engine?.v26Rules;
   const deletionStatus = shownDeck.total() > 0 && !canAffordDeletion ? ' · Не хватает билетов' : '';
   const deckSec = el('section', { class: 'shop-sec shop-deck' },
     showDeletionPrice ? el('div', { class: 'spread deck-removal-heading' }, deckHeading,
@@ -4154,7 +4241,7 @@ function comboLines(id, inst = null) {
 const comboBonus = id => Math.max(0, data.items[id]?.comboValue || 0);
 const comboRecipeTitle = 'Прибавка к множителю комбо';
 const comboRecipeText = (bonus, legacySign) =>
-  (data.meta.variant === 'merge_v26' || data.meta.engine?.compoundCombo ? '+' : legacySign) + fmt(bonus);
+  (data.meta.engine?.v26Rules || data.meta.engine?.compoundCombo ? '+' : legacySign) + fmt(bonus);
 
 function originalComboLines(id, recipes = false) {
   const owned = ownedFamilies();

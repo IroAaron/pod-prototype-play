@@ -74,7 +74,7 @@ export function configureV25Rounds(data) {
   data.items[victim].v25SwapShot = true;
   const criminalDeath = yellow('Смерть ') + icon('Criminal') + yellow(':');
   const compoundCombo = data.meta.engine.compoundCombo;
-  const sheriffMultiplierBonus = data.meta.variant === 'merge_v26' ? 0.15 : 0.1;
+  const sheriffMultiplierBonus = data.meta.engine?.v26Rules ? 0.15 : 0.1;
   const sheriffCombo = compoundCombo ? 1 : sheriffMultiplierBonus;
   const comboLabel = compoundCombo ? 'комбо' : 'множителю комбо';
   row(sheriff, criminalDeath, `+${String(sheriffCombo).replace('.', ',')} к ${comboLabel}.`, {
@@ -88,7 +88,7 @@ export function configureV25Rounds(data) {
   row(indian, criminalDeath, `Даёт себе +$${indianIncomePerDeath} к доходу навсегда.`,
     money('MyPosition', { activator_type: 'ItemRemoved', activator_target_type: 'Card', activator_tag: 'Criminal', value: indianIncomePerDeath }));
 
-  const uniformSpecialQuotas = data.meta.variant === 'merge_v26' || data.meta.engine.mergeV29;
+  const uniformSpecialQuotas = data.meta.engine?.v26Rules || data.meta.engine.mergeV29;
   const rounds = Object.values(data.rounds);
   for (const round of rounds) {
     if (round.rules.includes('Marathon')) {

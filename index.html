@@ -1371,6 +1371,27 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
 .merge-effects .gpt-money-flight { color:#91ffc7; --money-glow:#45ff9585; }
 .merge-effects .gpt-money-multiplier { color:#ffe17b; --money-glow:#ffd95a85; }
 .v24-supplies { flex-wrap:wrap; }
+.tutorial-home[hidden] { display: none; }
+.app:has(.tutorial-home:not([hidden])) { grid-template-rows: auto auto 1fr; }
+@media (min-width: 1081px) {
+  .tutorial-active .board-wrap { width: min(100%, max(540px, calc(100dvh - 180px))); }
+}
+.tutorial-coach {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px;
+  padding: 9px 13px; border: 1px solid var(--rim); border-left: 3px solid var(--bulb);
+  border-radius: 12px; background: var(--stage);
+}
+.tutorial-coach .label { display: inline-block; margin-right: 10px; color: var(--bulb); }
+.tutorial-coach strong { font-size: calc(14px * var(--ui)); }
+.tutorial-coach p { margin: 3px 0 0; color: var(--text); font-size: calc(13px * var(--ui)); line-height: 1.35; }
+.tutorial-skip { white-space: nowrap; }
+.tutorial-target { outline: 3px solid var(--bulb); outline-offset: -3px; box-shadow: 0 0 17px #ffc94a96; }
+.cell.road.tutorial-target .tile { outline: 3px solid var(--bulb); outline-offset: -3px; }
+.press[data-tutorial-wait] { opacity: .48; cursor: default; }
+@media (max-width: 640px) {
+  .tutorial-coach { grid-template-columns: 1fr; }
+  .tutorial-skip { justify-self: start; }
+}
 .desc .v24-house-desc img, .desc .v24-house-desc img.desc-tag { width:calc(33px * var(--ui)); height:calc(33px * var(--ui)); vertical-align:middle; object-fit:contain; }
 .desc .v24-house-desc .dn img { width:calc(34px * var(--ui)); height:calc(34px * var(--ui)); }
 </style>
@@ -1389,6 +1410,7 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
       <button class="btn primary danger" id="restartBtn">Новый забег</button>
     </div>
   </header>
+  <div class="tutorial-home" id="tutorial-home" hidden></div>
   <main class="layout" id="layout">
     <div class="loading" id="loading">Загружаю данные…</div>
   </main>
@@ -1439,4 +1461,4 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   </div>
 </div>
 
-<script type="module" src="app.js?v=9aede12785"></script>
+<script type="module" src="app.js?v=25029f9331"></script>

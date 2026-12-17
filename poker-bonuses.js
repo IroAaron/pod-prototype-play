@@ -1,6 +1,6 @@
 // Poker v2 only. The neighbour opposite the exterior slot is the first cell
 // in a goal's window. Rewards affect the whole road, not just that window.
-import { pokerSpecialDefinition, pokerSpecialPair } from './poker-special-bonuses.js?v=9aede12785';
+import { pokerSpecialDefinition, pokerSpecialPair } from './poker-special-bonuses.js?v=25029f9331';
 
 export const POKER_BONUSES = Object.freeze({
   stage: { pos:true, range:3, name:'Аншлаг', test:'income' },

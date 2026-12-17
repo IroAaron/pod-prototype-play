@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=9aede12785';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=9aede12785';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=9aede12785';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=9aede12785';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=25029f9331';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=25029f9331';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=25029f9331';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=25029f9331';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -196,10 +196,8 @@ const trunc = (v) => Math.trunc(v);
 
 let UID = 1;
 
-// Forecasts run the real mechanics on a detached graph. Saved callbacks belong to
-// the live game, so discard them and let the variant rebind its runtime hooks.
 const simulationData = new WeakMap();
-export function simulateSnapshot(game, run) {
+function copyGameState(game, keepHistory) {
   let shared = simulationData.get(game.data);
   if (!shared) {
     shared = new WeakSet();
@@ -219,14 +217,22 @@ export function simulateSnapshot(game, run) {
     if (value instanceof Map) for (const [key, child] of value) out.set(copy(key), copy(child));
     else if (value instanceof Set) for (const child of value) out.add(copy(child));
     else for (const [key, child] of Object.entries(value)) if (typeof child !== 'function') {
-      out[key] = ['timers', 'deferred', 'fxQueue', 'history'].includes(key) ? [] : copy(child);
+      out[key] = (['timers', 'deferred', 'fxQueue'].includes(key) || (!keepHistory && key === 'history')) ? [] : copy(child);
     }
     return out;
   };
+  return copy(game);
+}
+
+// Callbacks belong to the live game. Forecasts discard them and can rebind their own.
+export function simulateSnapshot(game, run) {
   const uid = UID;
-  try { return run(copy(game)); }
+  try { return run(copyGameState(game, false)); }
   finally { UID = uid; }
 }
+
+// Checkpoints are taken between actions, with no pending callbacks or animations to restore.
+export const copyGameCheckpoint = game => copyGameState(game, true);
 
 class RObject {
   constructor() {
@@ -645,7 +651,7 @@ export class Runner extends RObject {
     const r = this.roulette;
     if (!r || !this.isRunning()) return;
     const road = this.road, N = road.length;
-    const activateOnStop = this.game.data.meta.variant !== 'merge_v26';
+    const activateOnStop = !this.game.data.meta.engine?.v26Rules;
     let timeLeft = delta;
     let it = 0;
     while (timeLeft > 0) {
@@ -872,7 +878,7 @@ export class Roulette {
       return;
     }
     this.changed.clear();
-    const showShotMerges = ['merge_v26', 'merge_v28'].includes(this.game.data.meta.variant) || this.game.v29;
+    const showShotMerges = this.game.data.meta.engine?.v26Rules || this.game.data.meta.engine?.compoundCombo || this.game.v29;
     for (const cell of this.cells.values()) {
       for (const rule of this.game.data.replaceItems) {
         if (cell.mainItem && rule.itemToReplace === cell.mainItem.id && this.replaceRuleFulfilled(rule, cell.coord)) {
@@ -1746,8 +1752,8 @@ export class Game {
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
-    this.wholeShopPacks = data.meta.variant === 'merge_v26';
-    this.allowManualBallStop = data.meta.variant !== 'merge_v26' && !this.v29;
+    this.wholeShopPacks = !!data.meta.engine?.v26Rules;
+    this.allowManualBallStop = !data.meta.engine?.v26Rules && !this.v29;
     this.spinSerial = 0;
     this.spinContributions = new Map();
     this.lastSpinContributions = new Map();
@@ -1813,7 +1819,7 @@ export class Game {
       }
       this.sprintRounds.push(pick);
     });
-    if (data.meta.variant === 'merge_v26' && this.sprint === data.sprints.main_sprint) {
+    if (data.meta.engine?.v26Rules && this.sprint === data.sprints.main_sprint) {
       const special = this.sprintRounds.flatMap((round, index) => round?.rules.length ? [index] : []);
       if (special.length === 4) {
         // Сохраняем первые два выбора и порядок бросков RNG для остального забега.
@@ -2022,7 +2028,7 @@ export class Game {
       this.deckPacks.append(copy, 1, false);
       this.roulette.fx({ t: 'mergeStopCopy', coord: cell.coord, id, money: copy.moneyValue });
       this.onChelGained?.(id, 'stop');
-      const destination = this.data.meta.variant === 'merge_v26' ? 'в зал' : 'в колоду';
+      const destination = this.data.meta.engine?.v26Rules ? 'в зал' : 'в колоду';
       this.roulette.log(`Остановка: базовый «${this.name(id)}» ($${copy.moneyValue}) добавлен ${destination}`, 'buff');
     }
     if (!this.hasArtefact('a_v21_merge_choice')) return;
@@ -3371,7 +3377,7 @@ export class Game {
   }
   canLoadEmptyShot() {
     return !!this.v25 && this.state === STATE.Building && this.bullets > 0 && !this.nextItem
-      && (this.data.meta.variant !== 'merge_v26' || this.hasArtefact('a_v24_blank_shot'));
+      && (!this.data.meta.engine?.v26Rules || this.hasArtefact('a_v24_blank_shot'));
   }
   exchangeV25Shot(cell) {
     const picked = cell.mainItem;
@@ -3826,7 +3832,7 @@ export class Game {
       && !target.settings.isBlocked && !item.settings.isBlocked && !item.settings.v25SwapShot;
   }
   get atDeckDeletionMinimum() {
-    return this.deckPacks.total() <= (this.data.meta.variant === 'merge_v26' ? 0 : 3);
+    return this.deckPacks.total() <= (this.data.meta.engine?.v26Rules ? 0 : 3);
   }
   // пистолет в зале (колода): is_in_deck = true
   shootDeck(item) {
@@ -3864,7 +3870,7 @@ export class Game {
     if (item.deck === this.deckPacks && this.deckPacks.items.includes(item)) {
       if (this.atDeckDeletionMinimum) return false;
       this.deckPacks.erase(item, 1);
-      const source = this.data.meta.variant === 'merge_v26' ? 'из зала' : 'из колоды';
+      const source = this.data.meta.engine?.v26Rules ? 'из зала' : 'из колоды';
       r.log(`«${this.name(item.id)}» удалён ${source}`, 'kill');
       this.refillField();
       return true;
@@ -4162,7 +4168,7 @@ export class Game {
   }
   rerollCost() {
     const rerolls = this.shopRerolls ?? 0;
-    if (this.data.meta.variant === 'merge_v26') {
+    if (this.data.meta.engine?.v26Rules) {
       return rerolls === 0 && this.hasArtefact('a_v24_free_reroll') ? 0 : 2;
     }
     if (this.artefactsDeck.items.some((a) => a.id === 'a_vip_ticket')) return 0;

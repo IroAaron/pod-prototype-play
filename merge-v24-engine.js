@@ -102,7 +102,7 @@ export function v24ShopOffer(game, key) {
   if (game.v29) return null;
   if (key === 'ammo' && game.hasArtefact('a_v24_ammo')) return { cost: 3, bought: game.v24.ammoBought };
   if (key !== 'spin') return null;
-  const isV26 = game.data.meta.variant === 'merge_v26';
+  const isV26 = game.data.meta.engine?.v26Rules;
   const rules = game.roundRules();
   if (isV26 ? rules.length > 0 : game.v25 && rules.includes('Marathon')) return null;
   const artefact = game.artefactsDeck.items.find(item => item.id === 'a_v24_spin' && item.mainValueEnabled);
