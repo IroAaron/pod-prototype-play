@@ -1,17 +1,17 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=4bd3680b5c';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=e854e44154';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=4bd3680b5c';
-import { playRun, botAct } from './bot.js?v=4bd3680b5c';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=4bd3680b5c';
-import { PokerGame } from './poker-engine.js?v=4bd3680b5c';
-import { PokerV2Game } from './poker-v2-engine.js?v=4bd3680b5c';
-import { PokerPresentation } from './poker-presentation.js?v=4bd3680b5c';
-import { GptEffects } from './audience-effects.js?v=4bd3680b5c';
-import { MONEY_TIERS } from './audience-money.js?v=4bd3680b5c';
-import { poweredValue } from './poker-data.js?v=4bd3680b5c';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=4bd3680b5c';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=4bd3680b5c';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=4bd3680b5c';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=e854e44154';
+import { playRun, botAct } from './bot.js?v=e854e44154';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=e854e44154';
+import { PokerGame } from './poker-engine.js?v=e854e44154';
+import { PokerV2Game } from './poker-v2-engine.js?v=e854e44154';
+import { PokerPresentation } from './poker-presentation.js?v=e854e44154';
+import { GptEffects } from './audience-effects.js?v=e854e44154';
+import { MONEY_TIERS } from './audience-money.js?v=e854e44154';
+import { poweredValue } from './poker-data.js?v=e854e44154';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=e854e44154';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=e854e44154';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=e854e44154';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -376,7 +376,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=4bd3680b5c');
+      const { mountAudience } = await import('./audience-app.js?v=e854e44154');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1352,6 +1352,11 @@ function v26ShotPreview() {
 function renderCells() {
   const pinned = ui.pinned;
   const hints = comboHints();
+  const hoveredCell = ui.hoverEl?.isConnected && !ui.shotMerge ? ui.hoverCell : null;
+  const hovered = hoveredCell?.onRoad ? hoveredCell.mainItem : null;
+  const partners = hovered?.type === 'Card' && !hovered.settings.isBlocked && !game.isSilhouette(hovered.id) && isMerge() && !game.poker
+    ? linkedComboPartners(data.replaceItems, new Map([[hovered.id, 1]]))
+    : null;
   // Poker uses one complete forecast for the chosen target. Its availability
   // glows carry no currency; every affected cell receives a signed swap badge.
   // число выгоды — на том, кто превратится (а не на клетке выстрела); если превратиться можно от разных выстрелов — лучшее
@@ -1372,6 +1377,10 @@ function renderCells() {
     const d = ui.cells.get(cell.coord);
     if (!d) continue;
     const it = cell.mainItem;
+    if (cell.onRoad) {
+      const partner = cell !== hoveredCell && it?.type === 'Card' && !it.settings.isBlocked && partners?.has(it.id);
+      d.el.classList.toggle('combo-partner', !!partner);
+    }
     const hint = hints?.get(cell.coord);
     const gain = gainAt.get(cell.coord);
     const combo = gain ?? (aim === cell ? hint?.find(result => result.at === cell.coord) : null);
