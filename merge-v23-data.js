@@ -1,4 +1,4 @@
-import { configureSheetHouses } from './merge-v22-houses.js?v=c179e3235c';
+import { configureSheetHouses } from './merge-v22-houses.js?v=54e0437488';
 
 // The balance sheet uses inflected names. List the text forms in the same order as its character column.
 const housePortraitForms = {

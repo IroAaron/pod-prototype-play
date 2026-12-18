@@ -1270,17 +1270,20 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   #v26-quota-panel { justify-self:end; min-width:112px; padding:7px 14px; }
   .v26-right-content { order:3; }
 }
-.v26-experience-transfer, .v27-round-payout {
+.v26-experience-transfer {
   position:fixed; inset:0; z-index:62; display:grid; place-items:center; padding:16px;
   background:radial-gradient(ellipse at center, #21152dcf, #100a1bbd 68%);
 }
 .v26-experience-transfer[hidden] { display:none; }
 .v27-round-payout { background:radial-gradient(ellipse at center, #251936f5, #0d0817f7 74%); }
-.v27-payout-cards { width:min(760px, 100%); }
-.v27-payout-cards .v26-wallet { min-height:clamp(96px, 20vw, 164px); padding:clamp(8px, 2vw, 20px); }
-.v27-payout-cards .v26-wallet .bignum { font-size:clamp(20px, 6vw, 64px); }
-.v27-payout-cards .v26-wallet-negative { color:#ff7988; }
-.merge-effects .v27-payout-multiplier { font-size:clamp(26px, 4vw, 54px); }
+.v27-payout-cards { display:grid; gap:clamp(8px, 2vh, 16px); width:min(440px, 100%); }
+.v27-payout-cards .v26-wallet { min-height:clamp(64px, 16vh, 120px); padding:clamp(8px, 2vh, 16px); }
+.v27-payout-cards .v26-wallet .bignum, .merge-effects .v27-payout-multiplier {
+  font-size:clamp(24px, min(8vw, 7.5vh), 56px);
+}
+.v27-payout-cards .bignum.v26-wallet-negative { color:#ff7988; }
+.v27-payout-cards .bignum.v27-payout-factor { color:var(--bulb); }
+.v27-payout-cards > .v26-house-xp { justify-content:center; padding:16px; }
 .v26-transfer-card {
   display:grid; gap:clamp(12px, 3vw, 26px); width:min(580px, 100%); text-align:center;
   animation:v26-jar-appear .24s ease-out both;
@@ -1540,4 +1543,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=c179e3235c"></script>
+<script type="module" src="app.js?v=54e0437488"></script>
