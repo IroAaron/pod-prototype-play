@@ -1,8 +1,8 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=f71792e624';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=f71792e624';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=f71792e624';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=f71792e624';
-import { strengthenV29House } from './merge-v29-data.js?v=f71792e624';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=1c10cd8164';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=1c10cd8164';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=1c10cd8164';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=1c10cd8164';
+import { strengthenV29House } from './merge-v29-data.js?v=1c10cd8164';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -43,6 +43,7 @@ const artifacts = [
   ['curate', 'Агент по недвижимости', 'В магазине появляются домики под челов с поля и из зала.', '⌂'],
   ['blank_shot', 'Холостой патрон', 'Пустой выстрел забирает чела с поля в очередь и сохраняет патрон.', '↥'],
   ['free_reroll', 'Талон на обновление', 'Первое обновление в каждом магазине бесплатно.', '↻'],
+  ['piggy_bank', 'Копилка', 'Даёт +${Value} после последней крутки, если квота не закрыта.[br][color=#FFA552]После использования разрушается[/color]', '🐖'],
 ];
 const compoundArtifactText = {
   streak: 'Чел зарабатывает на $1 больше за каждого соседа в непрерывной цепочке своего цвета.',
@@ -188,9 +189,10 @@ export function mergeV24Bundle(data) {
   for (const [key, name, text, icon] of artifacts) {
     if ((v26Balance && key === 'distance') || (mergeV29 && ['ammo', 'spin'].includes(key))) continue;
     if (isV26 && ['streak', 'curate'].includes(key)) continue;
-    if (!isV26 && ['blank_shot', 'free_reroll'].includes(key)) continue;
+    if (!isV26 && ['blank_shot', 'free_reroll', 'piggy_bank'].includes(key)) continue;
     const id = 'a_v24_' + key;
-    data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: 1, valueMax: 1, pokerIcon: icon };
+    const value = key === 'piggy_bank' ? 5000 : 1;
+    data.items[id] = { ...artefact, id, mechanics: [], tags: [], mainValueEnabled: true, valueMin: value, valueMax: value, pokerIcon: icon };
     data.text.names[id] = name;
     data.text.descs[id + '_desc'] = (isV26 ? v26ArtifactText[key] : null)
       ?? (compoundCombo ? compoundArtifactText[key] : null)

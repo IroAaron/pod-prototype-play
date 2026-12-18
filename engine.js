@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=f71792e624';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=f71792e624';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=f71792e624';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=f71792e624';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=1c10cd8164';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=1c10cd8164';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=1c10cd8164';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=1c10cd8164';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2275,6 +2275,11 @@ export class Game {
     this.roulette.artefacts = all;
   }
   hasArtefact(id) { return this.artefactsDeck.items.some((a) => a.id === id && a.mainValueEnabled); }
+  consumeArtefact(artefact) {
+    this.artefactsDeck.erase(artefact, 1);
+    this.updateArtefacts();
+    this.roulette.log(`Артефакт «${this.name(artefact.id)}» разрушен`, 'phase');
+  }
 
   // --- физика (GameCycle._physics_process)
   step(realDelta, timeScale = 1) {
@@ -2339,6 +2344,15 @@ export class Game {
       r.log(`Враги не убиты (${en.killed}/${en.need} ${en.tag}): штраф −${en.penalty}`, 'phase');
       r.fx({ t: 'enemyPenalty', value: en.penalty });
       roundStat.enemyPenalty = en.penalty;
+    }
+    if (this.data.meta.engine?.v26Rules && this.v26.spinPayout && !this.runnersDeck.length && r.moneyScore < r.moneyQuota) {
+      const bank = this.artefactsDeck.items.find(item => item.id === 'a_v24_piggy_bank' && item.mainValueEnabled);
+      if (bank) {
+        this.v26.spinPayout.rescue = { id: bank.id, scoreBefore: r.moneyScore, amount: bank.mainValue };
+        this.consumeArtefact(bank);
+        r.addScore(bank.mainValue);
+        r.log(`«${this.name(bank.id)}» добавляет $${bank.mainValue} в счёт`, 'score');
+      }
     }
     if (this.v29) this.settleV29Objectives(roundStat);
     roundStat.balls.push({ score: r.moneyScore });
@@ -3197,11 +3211,7 @@ export class Game {
       this.ballsTotal++;
     }
     this.tickets -= offer.cost;
-    if (offer.consumable) {
-      this.artefactsDeck.erase(offer.consumable, 1);
-      this.updateArtefacts();
-      this.roulette.log(`Артефакт «${this.name(offer.consumable.id)}» разрушен`, 'phase');
-    }
+    if (offer.consumable) this.consumeArtefact(offer.consumable);
     return true;
   }
   shopExit() {
