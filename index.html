@@ -1215,6 +1215,9 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
 .v26-piggy-half { grid-area: 1 / 1; clip-path: polygon(53% 0, 100% 0, 100% 100%, 47% 100%, 54% 60%, 46% 43%); }
 .v26-piggy-half.left { clip-path: polygon(0 0, 53% 0, 46% 43%, 54% 60%, 47% 100%, 0 100%); }
 .v26-right-content { display: grid; gap: 12px; }
+.v26-round-income[hidden], .v26-round-income-list:empty { display: none; }
+.v26-round-income-total { color: var(--ok); font-size: calc(20px * var(--ui)); white-space: nowrap; }
+.v26-round-income-list .v25-active-row:last-child { border-bottom: 0; }
 .v29-objectives { display:grid; gap:8px; padding:12px; }
 .v29-objectives ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
 .v29-objectives li { display:grid; gap:4px; padding:7px 9px; border-left:3px solid var(--objective-color, var(--rim));
@@ -1504,4 +1507,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=1c10cd8164"></script>
+<script type="module" src="app.js?v=d5d87705a7"></script>

@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=1c10cd8164';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=d5d87705a7';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=1c10cd8164';
-import { playRun, botAct } from './bot.js?v=1c10cd8164';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=1c10cd8164';
-import { PokerGame } from './poker-engine.js?v=1c10cd8164';
-import { PokerV2Game } from './poker-v2-engine.js?v=1c10cd8164';
-import { PokerPresentation } from './poker-presentation.js?v=1c10cd8164';
-import { GptEffects } from './audience-effects.js?v=1c10cd8164';
-import { MONEY_TIERS } from './audience-money.js?v=1c10cd8164';
-import { poweredValue } from './poker-data.js?v=1c10cd8164';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=1c10cd8164';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=1c10cd8164';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=1c10cd8164';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=1c10cd8164';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=1c10cd8164';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=d5d87705a7';
+import { playRun, botAct } from './bot.js?v=d5d87705a7';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=d5d87705a7';
+import { PokerGame } from './poker-engine.js?v=d5d87705a7';
+import { PokerV2Game } from './poker-v2-engine.js?v=d5d87705a7';
+import { PokerPresentation } from './poker-presentation.js?v=d5d87705a7';
+import { GptEffects } from './audience-effects.js?v=d5d87705a7';
+import { MONEY_TIERS } from './audience-money.js?v=d5d87705a7';
+import { poweredValue } from './poker-data.js?v=d5d87705a7';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=d5d87705a7';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=d5d87705a7';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=d5d87705a7';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=d5d87705a7';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=d5d87705a7';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=1c10cd8164');
+      const { mountAudience } = await import('./audience-app.js?v=d5d87705a7');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3315,27 +3315,60 @@ function packComboResults(s) {
   return el('div', { class: 'card-combos pack-combos' }, el('div', { class: 'label' }, 'Комбинации'), lines);
 }
 
-// ---- правая колонка: рука со зданиями ----
+function renderRoundIncome(g) {
+  const panel = document.querySelector('#right .v26-round-income');
+  if (!panel) return;
+  const hidden = tutorial?.quotaVisible(g) === false;
+  if (panel.hidden !== hidden) panel.hidden = hidden;
+  if (hidden) return;
+
+  const { total, items, revision } = g.roundIncome;
+  const key = `${g.roundNumber}:${revision}`;
+  if (panel.dataset.revision === key) return;
+  panel.dataset.revision = key;
+  panel.querySelector('.v26-round-income-total').textContent = spinMoneyText(total);
+  const leaders = [...items.values()].filter(entry => entry.money)
+    .sort((a, b) => b.money - a.money || a.item.uid - b.item.uid).slice(0, 10);
+  const list = panel.querySelector('.v26-round-income-list');
+  const existing = new Map([...list.children].map(row => [Number(row.dataset.uid), row]));
+  for (const [index, { item, money }] of leaders.entries()) {
+    const row = existing.get(item.uid) ?? el('button', {
+      type: 'button', class: 'v25-active-row', 'data-uid': item.uid, onclick: () => pin(item, item.parent), ...hov(item),
+    }, portrait(item), el('span', {}, nm(item.id)), el('small', { class: 'mono' }));
+    row.lastElementChild.textContent = spinMoneyText(money);
+    if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+  }
+  while (list.children.length > leaders.length) list.lastElementChild.remove();
+}
+
+// ---- правая колонка ----
 function renderRight() {
   const g = game;
-  const openHouses = g.v25 ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
+  const openHouses = g.v25 && !g.roundIncome ? g.v25OpenHouses().filter(h => !houseCovered(h)) : null;
   const sig = [g.state, ui.hand?.uid, g.handDeck.items.map((i) => `${i.uid}:${g.handDeck.count.get(i)}`).join(), g.tickets, g.data.meta.engine.poker?.version===2 ? g.poker.serial : ''].join('|');
   const objectives = g.v29?.objectives.map(({ id, progress, house }) => `${id}:${progress}:${house?.id ?? ''}`).join(',');
   const key = `${sig}|${openHouses?.map(h => `${h.id}:${h.houseLevel}`).join(',') ?? ''}|${g.v26?.earned ?? ''}|${g.houseExperienceAvailable}|${objectives ?? ''}|${g.v29HouseReward?.id ?? ''}`;
   if (key === ui.rightSig) {
     if (g.v26 && !g.v29) paintExperienceJar(document.querySelector('#right .v26-house-xp'), visibleHouseXp(g), g.houseExperienceTarget());
+    if (g.roundIncome) renderRoundIncome(g);
     return;
   }
   ui.rightSig = key;
-  if (openHouses) {
+  if (g.v25) {
     document.getElementById(g.v26 ? 'v26-right-content' : 'right').replaceChildren(
       ...(g.houseExperienceAvailable ? [houseExperiencePanel(g)] : []),
       ...(g.v29 ? [v29ObjectivesPanel(g)] : []),
       el('div', { class: 'panel res-block tickets', title: 'Билеты — валюта магазина' }, tk(g.tickets)),
-      ...(tutorial && !openHouses.length ? [] : [el('div', { class: 'panel hand v25-active-panel' },
+      g.roundIncome ? el('section', { class: 'panel hand v26-round-income' },
+        el('div', { class: 'spread' },
+          el('div', {}, el('h3', {}, 'Доход за раунд'), el('span', { class: 'muted small' }, 'До множителя')),
+          el('strong', { class: 'mono v26-round-income-total' })),
+        el('div', { class: 'v26-round-income-list' }))
+      : el('div', { class: 'panel hand v25-active-panel' },
         el('div', { class: 'spread' }, el('h3', {}, 'Открытые домики'), el('span', { class: 'mono muted' }, openHouses.length)),
         openHouses.map(h => el('button', { class: 'v25-active-row', onclick: () => pin(h, h.parent), ...hov(h, h.parent) },
-          portrait(h), el('span', {}, nm(h.id)), el('small', {}, `Ур. ${h.houseLevel}`))))]));
+          portrait(h), el('span', {}, nm(h.id)), el('small', {}, `Ур. ${h.houseLevel}`)))));
+    if (g.roundIncome) renderRoundIncome(g);
     return;
   }
   const hand = g.handDeck.items;

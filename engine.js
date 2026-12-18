@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=1c10cd8164';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=1c10cd8164';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=1c10cd8164';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=1c10cd8164';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=d5d87705a7';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=d5d87705a7';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=d5d87705a7';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=d5d87705a7';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1758,6 +1758,7 @@ export class Game {
     this.spinSerial = 0;
     this.spinContributions = new Map();
     this.lastSpinContributions = new Map();
+    this.roundIncome = data.meta.engine?.v26Rules ? { total: 0, items: new Map(), revision: 0 } : null;
     this.reactionLine = null;
     this.tickets = 0;
     this.roulette = new Roulette(this);
@@ -1977,7 +1978,17 @@ export class Game {
     });
   }
   recordSpinContribution(item, field, value) {
-    if (!value || !(item?.parent instanceof Cell) || (this.state !== STATE.Building && this.state !== STATE.Running)) return;
+    if (!value || (this.state !== STATE.Building && this.state !== STATE.Running)) return;
+    if (field === 'money' && this.roundIncome) {
+      this.roundIncome.total += value;
+      this.roundIncome.revision++;
+      if ((item?.type === 'Card' || item?.type === 'House') && !this.isSilhouette(item.id)) {
+        const entry = this.roundIncome.items.get(item.uid);
+        if (entry) entry.money += value;
+        else this.roundIncome.items.set(item.uid, { item, money: value });
+      }
+    }
+    if (!(item?.parent instanceof Cell)) return;
     let contribution = this.spinContributions.get(item.uid);
     if (!contribution) {
       contribution = { money: 0, income: 0, activations: 0, combo: 0 };
@@ -2524,6 +2535,7 @@ export class Game {
       this.state = STATE.Victory;
       return;
     }
+    if (this.roundIncome) this.roundIncome = { total: 0, items: new Map(), revision: 0 };
     this.currentStage = this.sprint.stage[this.roundNumber];
     this.roundSettings = this.sprintRounds[this.roundNumber];
     if (this.v29) this.resetV29RoundObjectives();
@@ -3375,6 +3387,7 @@ export class Game {
     if (!b || b.on !== on) return;
     const score = (d) => {
       r.moneyScore += d;
+      this.recordSpinContribution(null, 'money', d);
       r.fx({ t: 'bonus', coord: cell.coord, kind: cell.bonus, text: `${d >= 0 ? '+' : '−'}${Math.abs(d)}` });
       r.log(`«${b.name}»: ${d >= 0 ? '+' : ''}${d} к очкам`, 'score');
     };
