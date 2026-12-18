@@ -92,7 +92,9 @@ export function configureV25Rounds(data) {
   const rounds = Object.values(data.rounds);
   for (const round of rounds) {
     if (round.rules.includes('Marathon')) {
-      data.decks[round.tempDeck].settings = [marathon, marathon, marathon, referee, referee, sponsor];
+      data.decks[round.tempDeck].settings = data.meta.engine.v27RoundScore
+        ? [marathon, referee, sponsor]
+        : [marathon, marathon, marathon, referee, referee, sponsor];
       round.speedMultiplier = 3;
       round.quotaMultiplier = 1.3;
       round.displayRule = 'Одна крутка. Скорость и дальность шара ×3.';

@@ -1,8 +1,8 @@
 // V21 is a deterministic overlay on the fully assembled V20 bundle.
 // Sheet decisions are kept separately so rebuilding never requires a live sheet.
-import { configureMergeTalents } from './merge-v21-talents.js?v=f3afc5a7ea';
-import { configureMergeProgression } from './merge-v21-progression.js?v=f3afc5a7ea';
-import { configureSheetHouses } from './merge-v22-houses.js?v=f3afc5a7ea';
+import { configureMergeTalents } from './merge-v21-talents.js?v=a8ad16ba1e';
+import { configureMergeProgression } from './merge-v21-progression.js?v=a8ad16ba1e';
+import { configureSheetHouses } from './merge-v22-houses.js?v=a8ad16ba1e';
 
 export function mergeV21Bundle(data, graph) {
   data.meta.engine.randomStartDeck = { ...data.meta.engine.randomStartDeck, size: 12, minDistinct: 5 };
