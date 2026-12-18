@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=a8ad16ba1e';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=a8ad16ba1e';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=a8ad16ba1e';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=a8ad16ba1e';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=8f9d391fdb';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=8f9d391fdb';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=8f9d391fdb';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=8f9d391fdb';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -1766,7 +1766,7 @@ export class Game {
     this.spinSerial = 0;
     this.spinContributions = new Map();
     this.lastSpinContributions = new Map();
-    this.roundIncome = data.meta.engine?.v26Rules ? { total: 0, items: new Map(), revision: 0, leader: null } : null;
+    this.roundIncome = data.meta.engine?.v26Rules ? { round: -1, total: 0, items: new Map(), revision: 0, leader: null } : null;
     this.reactionLine = null;
     this.tickets = 0;
     this.roulette = new Roulette(this);
@@ -2511,6 +2511,9 @@ export class Game {
   setState(v) {
     if (v === this.state) return;
     this.state = v;
+    if ((v === STATE.Building || v === STATE.Running) && this.roundIncome && this.roundIncome.round !== this.roundNumber) {
+      this.roundIncome = { round: this.roundNumber, total: 0, items: new Map(), revision: 0, leader: null };
+    }
     if (v === STATE.Building && this.landlord && this.needDeal) { this.needDeal = false; this.dealField(); }
     if (v === STATE.Building) {
       if (this.v24) {
@@ -2552,7 +2555,6 @@ export class Game {
       this.state = STATE.Victory;
       return;
     }
-    if (this.roundIncome) this.roundIncome = { total: 0, items: new Map(), revision: 0, leader: null };
     if (this.roundScore != null) {
       this.roundScore = 0;
       this.comboMultiplier = 1;

@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=a8ad16ba1e';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=8f9d391fdb';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=a8ad16ba1e';
-import { playRun, botAct } from './bot.js?v=a8ad16ba1e';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a8ad16ba1e';
-import { PokerGame } from './poker-engine.js?v=a8ad16ba1e';
-import { PokerV2Game } from './poker-v2-engine.js?v=a8ad16ba1e';
-import { PokerPresentation } from './poker-presentation.js?v=a8ad16ba1e';
-import { GptEffects } from './audience-effects.js?v=a8ad16ba1e';
-import { MONEY_TIERS } from './audience-money.js?v=a8ad16ba1e';
-import { poweredValue } from './poker-data.js?v=a8ad16ba1e';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a8ad16ba1e';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a8ad16ba1e';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=a8ad16ba1e';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a8ad16ba1e';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a8ad16ba1e';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=8f9d391fdb';
+import { playRun, botAct } from './bot.js?v=8f9d391fdb';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=8f9d391fdb';
+import { PokerGame } from './poker-engine.js?v=8f9d391fdb';
+import { PokerV2Game } from './poker-v2-engine.js?v=8f9d391fdb';
+import { PokerPresentation } from './poker-presentation.js?v=8f9d391fdb';
+import { GptEffects } from './audience-effects.js?v=8f9d391fdb';
+import { MONEY_TIERS } from './audience-money.js?v=8f9d391fdb';
+import { poweredValue } from './poker-data.js?v=8f9d391fdb';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=8f9d391fdb';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=8f9d391fdb';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=8f9d391fdb';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=8f9d391fdb';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=8f9d391fdb';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=a8ad16ba1e');
+      const { mountAudience } = await import('./audience-app.js?v=8f9d391fdb');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3413,8 +3413,8 @@ function renderRoundIncome(g) {
   if (panel.hidden !== hidden) panel.hidden = hidden;
   if (hidden) return;
 
-  const { leader, items, revision } = g.roundIncome;
-  const key = `${g.roundNumber}:${revision}`;
+  const { leader, items, round, revision } = g.roundIncome;
+  const key = `${round}:${revision}`;
   if (panel.dataset.revision === key) return;
   panel.dataset.revision = key;
   const top = panel.querySelector('.v26-round-income-leader');
