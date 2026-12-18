@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=8f9d391fdb';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=144244c924';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=8f9d391fdb';
-import { playRun, botAct } from './bot.js?v=8f9d391fdb';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=8f9d391fdb';
-import { PokerGame } from './poker-engine.js?v=8f9d391fdb';
-import { PokerV2Game } from './poker-v2-engine.js?v=8f9d391fdb';
-import { PokerPresentation } from './poker-presentation.js?v=8f9d391fdb';
-import { GptEffects } from './audience-effects.js?v=8f9d391fdb';
-import { MONEY_TIERS } from './audience-money.js?v=8f9d391fdb';
-import { poweredValue } from './poker-data.js?v=8f9d391fdb';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=8f9d391fdb';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=8f9d391fdb';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=8f9d391fdb';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=8f9d391fdb';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=8f9d391fdb';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=144244c924';
+import { playRun, botAct } from './bot.js?v=144244c924';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=144244c924';
+import { PokerGame } from './poker-engine.js?v=144244c924';
+import { PokerV2Game } from './poker-v2-engine.js?v=144244c924';
+import { PokerPresentation } from './poker-presentation.js?v=144244c924';
+import { GptEffects } from './audience-effects.js?v=144244c924';
+import { MONEY_TIERS } from './audience-money.js?v=144244c924';
+import { poweredValue } from './poker-data.js?v=144244c924';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=144244c924';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=144244c924';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=144244c924';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=144244c924';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=144244c924';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=8f9d391fdb');
+      const { mountAudience } = await import('./audience-app.js?v=144244c924');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -3767,10 +3767,16 @@ function progressRoundsTable(start = 0, end = game.playtestRoundLimit()) {
     const rs = g.sprintRounds[rewardIndex];
     const special = rs?.rules.length || rs?.invisibleArtefacts.length;
     const v29Reward = g.sprint.rewardTickets[rewardIndex] ? [tk(g.sprint.rewardTickets[rewardIndex]), ' · магазин', g.sprint.rewardPack[rewardIndex] ? ' · артефакт' : ''] : '';
+    const ticketsPerBall = g.sprint.rewardTicketsPerRunner[i];
+    const reward = g.v29 ? v29Reward : data.meta.engine?.mergeV21 ? [
+      tk(g.sprint.rewardTickets[i]),
+      ticketsPerBall > 0 ? [' + ', tk(ticketsPerBall), ' за незапущенный шар'] : null,
+      g.sprint.rewardPack[i] ? el('div', { class: 'muted' }, 'и артефакт') : null,
+    ] : g.sprint.rewardPack[i] ? 'артефакт' : '';
     rows.push(el('tr', { class: current ? 'cur' : i < g.roundNumber ? 'past' : '', 'aria-current': current ? 'step' : null },
       el('td', { class: 'num' }, i / step + 1), el('td', { class: 'num' }, big(g.quota(i))),
       data.locations ? locCell(i) : el('td', { title: rs ? [...rs.rules.map((x) => RULES_RU[x] || x), ...rs.invisibleArtefacts.map((a) => (IN_A_RU[a] ? IN_A_RU[a].join(': ') : nm(a)))].join('\n') : '' }, special ? el('span', { class: 'special-name' }, roundTitle(rs)) : ''),
-      el('td', {}, g.v29 ? v29Reward : data.meta.engine?.mergeV21 ? [tk(g.sprint.rewardTickets[i]), ' + ', tk(g.sprint.rewardTicketsPerRunner[i]), ' за незапущенный шар', g.sprint.rewardPack[i] ? el('div', { class: 'muted' }, 'и артефакт') : null] : g.sprint.rewardPack[i] ? 'артефакт' : '')));
+      el('td', {}, reward)));
   }
   return el('table', { class: 'rounds' }, el('thead', {}, el('tr', {}, [g.v29 ? 'Этап' : 'Раунд', g.v29 ? 'Общая квота' : 'Квота', g.v29 ? 'Спецраунд' : '', 'Награда'].map((h, k) => el('th', { class: k < 2 ? 'num' : '' }, h)))), el('tbody', {}, rows));
 }
@@ -3789,7 +3795,10 @@ function progressBoard() {
   g.state === STATE.Bumper ? roundInfo(true) : null,
   data.meta.engine?.mergeV21 && g.stats.perRound[g.roundNumber - 1]?.done ? (() => {
     const last = g.stats.perRound[g.roundNumber - 1];
-    return el('div', { class: 'reward-summary' }, 'Получено: ', tk(last.roundTickets), ' за раунд + ', tk(last.savedBallTickets), ` за незапущенные шары (${last.ballsLeft}). Всего `, tk(last.ticketsEarned));
+    const bonus = last.savedBallTickets > 0
+      ? [' + ', tk(last.savedBallTickets), ` за незапущенные шары (${last.ballsLeft}). Всего `, tk(last.ticketsEarned)]
+      : null;
+    return el('div', { class: 'reward-summary' }, 'Получено: ', tk(last.roundTickets), ' за раунд', bonus);
   })() : null,
   progressRoundsTable(Math.max(0, g.roundNumber - 1), Math.min(g.playtestRoundLimit(), g.roundNumber + 6))];
 }

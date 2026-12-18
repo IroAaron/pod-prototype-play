@@ -1,7 +1,7 @@
-import { pokerBundle } from './poker-data.js?v=8f9d391fdb';
-import { applyPokerPowers } from './poker-v2-powers.js?v=8f9d391fdb';
-import { POKER_BONUS_POOLS } from './poker-bonuses.js?v=8f9d391fdb';
-import { applyPokerRelics } from './poker-v2-relics.js?v=8f9d391fdb';
+import { pokerBundle } from './poker-data.js?v=144244c924';
+import { applyPokerPowers } from './poker-v2-powers.js?v=144244c924';
+import { POKER_BONUS_POOLS } from './poker-bonuses.js?v=144244c924';
+import { applyPokerRelics } from './poker-v2-relics.js?v=144244c924';
 
 // Poker v2 owns its recipe graph. No source sheet or archived bundle is changed.
 export function pokerV2Bundle(source) {
