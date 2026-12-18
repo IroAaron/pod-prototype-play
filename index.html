@@ -601,8 +601,9 @@ tr.cur td { background: var(--bulb-soft); }
 .hc-tags { display: flex; flex-wrap: wrap; gap: 3px; }
 .hc-tags img { width: calc(22px * var(--ui)); height: calc(22px * var(--ui)); padding: 2px; border-radius: 5px; background: var(--stage-2); box-shadow: inset 0 0 0 1px var(--rim); }
 .hc-desc { font-size: calc(13px * var(--ui)); line-height: 1.35; color: #e4ddf6; }
-.hc-desc.hc-fire {
-  padding: 7px 9px; border: 2px solid transparent; border-radius: 9px;
+.hc-desc.hc-fire { padding: 7px 9px; }
+.hc-desc.hc-fire, .special-round-result > td:first-child::before {
+  border: 2px solid transparent; border-radius: 9px;
   background: linear-gradient(150deg, #34202b, #251927) padding-box,
     repeating-linear-gradient(105deg, #ba3f2a, #ff6a32 12%, #ffda84 22%, #ff963d 30%, #ba3f2a 45%) border-box;
   background-size: 100% 100%, 220% 100%; background-position: 0 0, 0 0;
@@ -612,7 +613,9 @@ tr.cur td { background: var(--bulb-soft); }
   55% { box-shadow: 0 0 10px #ff853b75; }
   to { background-position: 0 0, 100% 0; box-shadow: 0 0 6px #f7442b55; }
 }
-@media (prefers-reduced-motion: reduce) { .hc-desc.hc-fire { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hc-desc.hc-fire, .special-round-result > td:first-child::before { animation: none; }
+}
 .hc-desc.off summary { cursor: pointer; color: var(--muted); font-size: calc(11.5px * var(--ui)); list-style: none; display: flex; gap: 6px; align-items: center; }
 .hc-desc.off summary::before { content: '\25B8'; color: var(--faint); }
 .hc-desc.off[open] summary::before { content: '\25BE'; }
@@ -865,6 +868,10 @@ tr.cur td { background: var(--bulb-soft); }
 @media (hover: none) { .deck-kill { opacity: 1; inset: auto 0 0 0; border-radius: 0 0 9px 9px; padding: 3px; } }
 table.rounds tr.past td { color: var(--faint); }
 .special-name { color: var(--combo); font-weight: 700; }
+.special-round-result { position: relative; isolation: isolate; }
+.special-round-result > td:first-child::before { content: ''; position: absolute; inset: 1px 0; z-index: -1; pointer-events: none; }
+.special-round-result td { padding-block: 8px; }
+.special-round-result td:last-child { color: #ffd697; font-weight: 700; }
 
 /* выдвижная панель инструментов */
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(calc(520px * var(--ui-p)), 94vw); z-index: 55; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
@@ -1536,4 +1543,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=144244c924"></script>
+<script type="module" src="app.js?v=0f9ee76ab6"></script>

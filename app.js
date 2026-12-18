@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=144244c924';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=0f9ee76ab6';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=144244c924';
-import { playRun, botAct } from './bot.js?v=144244c924';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=144244c924';
-import { PokerGame } from './poker-engine.js?v=144244c924';
-import { PokerV2Game } from './poker-v2-engine.js?v=144244c924';
-import { PokerPresentation } from './poker-presentation.js?v=144244c924';
-import { GptEffects } from './audience-effects.js?v=144244c924';
-import { MONEY_TIERS } from './audience-money.js?v=144244c924';
-import { poweredValue } from './poker-data.js?v=144244c924';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=144244c924';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=144244c924';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=144244c924';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=144244c924';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=144244c924';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=0f9ee76ab6';
+import { playRun, botAct } from './bot.js?v=0f9ee76ab6';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=0f9ee76ab6';
+import { PokerGame } from './poker-engine.js?v=0f9ee76ab6';
+import { PokerV2Game } from './poker-v2-engine.js?v=0f9ee76ab6';
+import { PokerPresentation } from './poker-presentation.js?v=0f9ee76ab6';
+import { GptEffects } from './audience-effects.js?v=0f9ee76ab6';
+import { MONEY_TIERS } from './audience-money.js?v=0f9ee76ab6';
+import { poweredValue } from './poker-data.js?v=0f9ee76ab6';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=0f9ee76ab6';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=0f9ee76ab6';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=0f9ee76ab6';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=0f9ee76ab6';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=0f9ee76ab6';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=144244c924');
+      const { mountAudience } = await import('./audience-app.js?v=0f9ee76ab6');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -4087,15 +4087,21 @@ function packRarity(deck) {
 function prettyPack(id) { return data.packs[id]?.pokerTitle || data.text.names[id] || PACK_RU[id.replace(/^shop_card_/, '')] || id.replace(/^shop_card_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()); }
 
 function roundsTable() {
+  const roundScore = game.roundScore != null;
   const rounds = game.stats.perRound.filter(Boolean);
   const summary = game.v29 ? rounds.filter((_, index) => index % 2 === 0).map((regular, index) => {
     const special = rounds[regular.round];
     return { ...regular, ...special, round: index + 1, balls: [...regular.balls, ...(special?.balls ?? [])], done: !!special?.done };
   }) : rounds;
-  const rows = summary.map((x) => el('tr', {},
+  const rows = summary.map((x) => el('tr', { class: roundScore && x.rules.length ? 'special-round-result' : null },
     el('td', { class: 'num' }, x.round), el('td', { class: 'num' }, big(x.quota)),
-    el('td', { class: 'num' }, x.balls.length), el('td', {}, x.done ? `закрыт, шаров в запасе ${x.ballsLeft}` : 'не закрыт'), el('td', {}, x.rules.map((r) => RULES_RU[r] || r).join(', '))));
-  return el('section', {}, el('h3', {}, 'Раунды забега'), el('div', { class: 'scroll-x' }, el('table', {}, el('thead', {}, el('tr', {}, [game.v29 ? 'Этап' : '#', 'Квота', 'Шаров', 'Итог', 'Правила'].map((h, k) => el('th', { class: k < 3 ? 'num' : '' }, h)))), el('tbody', {}, rows))));
+    roundScore ? null : el('td', { class: 'num' }, x.balls.length),
+    el('td', {}, x.done ? (roundScore ? 'закрыт' : `закрыт, шаров в запасе ${x.ballsLeft}`) : 'не закрыт'),
+    el('td', {}, x.rules.map((r) => RULES_RU[r] || r).join(', '))));
+  const headings = [game.v29 ? 'Этап' : '#', 'Квота', ...(roundScore ? [] : ['Шаров']), 'Итог', 'Правила']
+    .map((heading, index) => el('th', { class: index < (roundScore ? 2 : 3) ? 'num' : '' }, heading));
+  return el('section', {}, el('h3', {}, 'Раунды забега'),
+    el('div', { class: 'scroll-x' }, el('table', {}, el('thead', {}, el('tr', {}, headings)), el('tbody', {}, rows))));
 }
 
 // ---- инспектор ----
