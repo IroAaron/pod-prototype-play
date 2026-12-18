@@ -1253,6 +1253,12 @@ body:has(.v26-intro-has-lineup:not(.v26-intro-dealing)) .qbullets img { visibili
   border-color:#54956a; background:radial-gradient(ellipse at 50% 20%, #254635, #172c25 78%);
 }
 .v26-quota-cleared .v26-quota-value { color:#91ffc7; }
+.v27-round-score {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center;
+  column-gap: 9px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #ffffff24;
+}
+.v27-round-score .bignum { min-width: 0; font-size: calc(20px * var(--ui)); }
+.v27-round-score .bignum:not(.v26-wallet-negative) { color: var(--ok); }
 @media (max-width:1080px) {
   .v26-right { display:contents; }
   #v26-quota-panel { justify-self:end; min-width:112px; padding:7px 14px; }
@@ -1522,4 +1528,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=746c397a25"></script>
+<script type="module" src="app.js?v=656bdb2053"></script>

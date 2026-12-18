@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=746c397a25';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=746c397a25';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=746c397a25';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=746c397a25';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=656bdb2053';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=656bdb2053';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=656bdb2053';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=656bdb2053';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -734,16 +734,18 @@ export class Roulette {
   addScore(d) { if (!d) return; this.moneyScore = trunc(this.moneyScore + d); }
   awardMoney(base, source = null, coord = source?.parent?.coord) {
     const game = this.game;
+    const roundScore = game.roundScore != null && (game.state === STATE.Building || game.state === STATE.Running);
     const spin = game.state === STATE.Running ? game.v26 : null;
     const factor = (game.v24 || (game.originalComboRules && game.currentStage === 2)) && game.state === STATE.Running && base > 0
       ? game.comboMultiplier : 1;
-    const before = spin ? spin.spinMoney : this.moneyScore;
-    if (spin) spin.spinMoney = trunc(before + base);
+    const before = roundScore ? game.roundScore : spin ? spin.spinMoney : this.moneyScore;
+    if (roundScore) game.roundScore = trunc(before + base);
+    else if (spin) spin.spinMoney = trunc(before + base);
     else this.addScore(factor === 1 ? base : Math.round(base * factor));
-    const earned = (spin ? spin.spinMoney : this.moneyScore) - before;
+    const earned = (roundScore ? game.roundScore : spin ? spin.spinMoney : this.moneyScore) - before;
     game.recordSpinContribution(source, 'money', earned);
     if (game.v24 && earned && coord != null) {
-      this.fx(spin ? { t: 'v26SpinMoney', coord, value: earned } : { t: 'v24Payout', coord, base, factor, value: earned });
+      this.fx(spin || roundScore ? { t: 'v26SpinMoney', coord, value: earned } : { t: 'v24Payout', coord, base, factor, value: earned });
     }
     if (game.collectIncome && source?.type === 'Card') {
       const totals = game.stats.characterIncome ??= {};
@@ -1245,7 +1247,7 @@ function mechAddValue(m, item, house = null) {
   };
   switch (m.target_type) {
     case 'PlayerScore': {
-      const before = r.moneyScore + (g.state === STATE.Running ? g.v26?.spinMoney ?? 0 : 0);
+      const before = g.roundScore ?? r.moneyScore + (g.state === STATE.Running ? g.v26?.spinMoney ?? 0 : 0);
       const base = trunc(modify(before, mod, usage, log)) - before;
       const d = r.awardMoney(base, house ?? item);
       item.successAdd += d;
@@ -1753,6 +1755,7 @@ export class Game {
     this.v26 = data.meta.engine?.houseExperience || this.v29
       ? { xp: 0, earned: 0, slot: null, choices: [], roundXp: 0, roundHouses: [], spinMoney: 0, spinPayout: null, quotaFailed: false }
       : null;
+    this.roundScore = data.meta.engine?.v27RoundScore ? 0 : null;
     this.wholeShopPacks = !!data.meta.engine?.v26Rules;
     this.allowManualBallStop = !data.meta.engine?.v26Rules && !this.v29;
     this.spinSerial = 0;
@@ -2327,19 +2330,22 @@ export class Game {
   afterBall() {
     const r = this.roulette;
     const preparingSpecial = this.v29 && !this.roundRules().length;
+    const usesRoundScore = this.roundScore != null;
     this.roundEndBonusActivate();
     r.pushEvent({ type: 'RoundEnded' });
-    if (this.v26 && this.state === STATE.Running) {
-      const base = this.v26.spinMoney;
+    const lastBall = !this.runnersDeck.length;
+    if (this.v26 && this.state === STATE.Running && (!usesRoundScore || lastBall)) {
+      const base = this.roundScore ?? this.v26.spinMoney;
       const scoreBefore = r.moneyScore;
-      const clutch = !preparingSpecial && !this.runnersDeck.length && scoreBefore + base < r.moneyQuota;
+      const clutch = !preparingSpecial && lastBall && scoreBefore + base < r.moneyQuota;
       const placementOnly = this.tutorialPlacement;
-      if (base || clutch || placementOnly) {
+      if (usesRoundScore || base || clutch || placementOnly) {
         const factor = base >= 0 ? this.comboMultiplier : 1;
         const value = Math.round(base * factor);
         this.v26.spinPayout = { base, factor, value, scoreBefore, clutch, ...(placementOnly ? { placementOnly: true } : {}) };
         r.addScore(value);
       }
+      if (usesRoundScore) this.roundScore = 0;
       this.v26.spinMoney = 0;
     }
     this.lastSpinContributions = this.spinContributions;
@@ -2356,7 +2362,7 @@ export class Game {
       r.fx({ t: 'enemyPenalty', value: en.penalty });
       roundStat.enemyPenalty = en.penalty;
     }
-    if (this.data.meta.engine?.v26Rules && this.v26.spinPayout && !this.runnersDeck.length && r.moneyScore < r.moneyQuota) {
+    if (this.data.meta.engine?.v26Rules && this.v26.spinPayout && lastBall && r.moneyScore < r.moneyQuota) {
       const bank = this.artefactsDeck.items.find(item => item.id === 'a_v24_piggy_bank' && item.mainValueEnabled);
       if (bank) {
         this.v26.spinPayout.rescue = { id: bank.id, scoreBefore: r.moneyScore, amount: bank.mainValue };
@@ -2366,9 +2372,9 @@ export class Game {
       }
     }
     if (this.v29) this.settleV29Objectives(roundStat);
-    roundStat.balls.push({ score: r.moneyScore });
-    if (this.v24) this.comboMultiplier = 1;
-    const quotaMet = r.moneyScore >= r.moneyQuota;
+    roundStat.balls.push({ score: r.moneyScore, ...(usesRoundScore ? { base: this.v26.spinPayout?.base ?? this.roundScore, factor: this.comboMultiplier } : {}) });
+    if (this.v24 && !usesRoundScore) this.comboMultiplier = 1;
+    const quotaMet = (!usesRoundScore || lastBall) && r.moneyScore >= r.moneyQuota;
     if (this.v29 && (preparingSpecial || this.runnersDeck.length || quotaMet)) {
       this.offerV29Draft(preparingSpecial ? !this.runnersDeck.length : quotaMet);
       return;
@@ -2392,7 +2398,8 @@ export class Game {
     this.setState(STATE.Building);
     this.refillField();
     if (this.currentStage === 2 && this.stage2Color) { this.activateAllWithColor(this.stage2Color); this.stage2Color = ''; }
-    if (!this.v29 && this.roulette.moneyScore < 0.3 * this.roulette.moneyQuota) this.react('ball_collect_less_30_percent');
+    const score = this.roundScore == null ? this.roulette.moneyScore : this.roundScore * this.comboMultiplier;
+    if (!this.v29 && score < 0.3 * this.roulette.moneyQuota) this.react('ball_collect_less_30_percent');
   }
 
   offerV29Draft(roundComplete) {
@@ -2536,6 +2543,10 @@ export class Game {
       return;
     }
     if (this.roundIncome) this.roundIncome = { total: 0, items: new Map(), revision: 0 };
+    if (this.roundScore != null) {
+      this.roundScore = 0;
+      this.comboMultiplier = 1;
+    }
     this.currentStage = this.sprint.stage[this.roundNumber];
     this.roundSettings = this.sprintRounds[this.roundNumber];
     if (this.v29) this.resetV29RoundObjectives();
@@ -4243,7 +4254,7 @@ export class Game {
   roundEndBonusActivate() {
     if (!this.colorCombosEnabled()) return;
     const r = this.roulette;
-    const readMoney = () => this.v26 && this.state === STATE.Running ? this.v26.spinMoney : r.moneyScore;
+    const readMoney = () => this.roundScore ?? (this.v26 && this.state === STATE.Running ? this.v26.spinMoney : r.moneyScore);
     const before = readMoney();
     let pairs = 0;
     for (const cell of r.cells.values()) {

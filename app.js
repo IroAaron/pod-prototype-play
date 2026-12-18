@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=746c397a25';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=656bdb2053';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=746c397a25';
-import { playRun, botAct } from './bot.js?v=746c397a25';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=746c397a25';
-import { PokerGame } from './poker-engine.js?v=746c397a25';
-import { PokerV2Game } from './poker-v2-engine.js?v=746c397a25';
-import { PokerPresentation } from './poker-presentation.js?v=746c397a25';
-import { GptEffects } from './audience-effects.js?v=746c397a25';
-import { MONEY_TIERS } from './audience-money.js?v=746c397a25';
-import { poweredValue } from './poker-data.js?v=746c397a25';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=746c397a25';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=746c397a25';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=746c397a25';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=746c397a25';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=746c397a25';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText } from './engine.js?v=656bdb2053';
+import { playRun, botAct } from './bot.js?v=656bdb2053';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=656bdb2053';
+import { PokerGame } from './poker-engine.js?v=656bdb2053';
+import { PokerV2Game } from './poker-v2-engine.js?v=656bdb2053';
+import { PokerPresentation } from './poker-presentation.js?v=656bdb2053';
+import { GptEffects } from './audience-effects.js?v=656bdb2053';
+import { MONEY_TIERS } from './audience-money.js?v=656bdb2053';
+import { poweredValue } from './poker-data.js?v=656bdb2053';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=656bdb2053';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=656bdb2053';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=656bdb2053';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=656bdb2053';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=656bdb2053';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=746c397a25');
+      const { mountAudience } = await import('./audience-app.js?v=656bdb2053');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -429,6 +429,7 @@ function mountGame(nextGame) {
   ui.v26SpinFlight = null;
   ui.v26PaidSpin = null;
   ui.v26QuotaRoll = null;
+  ui.v27PayoutView = null;
   ui.v26ShotPreview = null;
   ui.v26ComboRoll = null;
   ui.v26IntroRound = null;
@@ -776,7 +777,10 @@ function buildLayout() {
   const right = el('aside', { class: `right${game.v26 ? ' v26-right' : ''}`, id: 'right' }, game.v26 ? [
     el('div', { class: 'panel v26-wallet', id: 'v26-quota-panel', hidden: tutorial?.quotaVisible(game) === false },
       game.v29 ? el('span', { class: 'label', id: 'v29-quota-label' }) : null,
-      el('strong', { class: 'bignum v26-quota-value', id: 'v24-score-value', 'aria-label': 'Остаток до квоты' }, '$0')),
+      el('strong', { class: 'bignum v26-quota-value', id: 'v24-score-value', 'aria-label': 'Остаток до квоты' }, '$0'),
+      game.roundScore != null ? el('div', { class: 'v27-round-score', title: 'В конце раунда счёт умножается и идёт в квоту.' },
+        el('span', { class: 'label' }, 'Счёт'),
+        el('strong', { id: 'v27-round-score-value', class: 'bignum', 'aria-label': 'Счёт раунда' }, '$0')) : null),
     el('div', { class: 'v26-right-content', id: 'v26-right-content' }),
   ] : null);
   layout.replaceChildren(side, scene, right, ...(game.v26 && !game.v29 ? [
@@ -2159,7 +2163,8 @@ function renderV26Spin() {
   if (!v26SpinPending() || ui.v26SpinFlight === payout || mergeCopiesPending) return;
   if (payout.placementOnly && game.state === STATE.Building && tutorial?.quotaVisible(game) === false) return;
   if (ui.v26ComboRoll?.started != null || [...ui.comboFlights].some(comboFlightCurrent)) return;
-  const money = document.getElementById('v26-spin-money');
+  const roundScore = game.roundScore != null;
+  const money = document.getElementById(roundScore ? 'v27-round-score-value' : 'v26-spin-money');
   const combo = comboCounter();
   const wallet = document.getElementById('v24-score-value');
   const fx = mergeEffects;
@@ -2168,7 +2173,51 @@ function renderV26Spin() {
     return;
   }
   ui.v26SpinFlight = payout;
-  void flyV26Spin(payout, money, combo, wallet, fx);
+  if (roundScore) void flyV27RoundScore(payout, money, combo, wallet, fx);
+  else void flyV26Spin(payout, money, combo, wallet, fx);
+}
+
+async function flyV27RoundScore(payout, money, combo, wallet, fx) {
+  const quota = game.roulette.moneyQuota;
+  const view = { balance: payout.base, paid: payout.scoreBefore };
+  ui.v27PayoutView = view;
+  const deposit = async score => {
+    const paid = Math.min(score, quota);
+    const amount = paid - view.paid;
+    if (!amount) return;
+    const style = 'gpt-money gpt-money-flight v26-spin-flight';
+    await flyV26Label(fx, spinMoneyText(amount), amount < 0 ? style + ' negative' : style, money, wallet, 420, .65);
+    if (fx.disposed) return;
+    view.balance -= amount;
+    await animateV26Quota(view.paid, paid, wallet, fx);
+    if (fx.disposed) return;
+    view.paid = paid;
+    ui.v26QuotaRoll = null;
+  };
+  try {
+    if (payout.factor !== 1) {
+      await flyV26Label(fx, comboText(payout.factor), 'gpt-combo v26-spin-flight', combo, money, payout.clutch ? 680 : 440, 1.15);
+      if (fx.disposed) return;
+      view.balance = payout.value;
+      await fx.animate(money, [{ transform: 'scale(1.2)' }, { transform: 'scale(1)' }], 300);
+    }
+    if (fx.disposed) return;
+    await deposit(payout.rescue?.scoreBefore ?? game.roulette.moneyScore);
+    if (payout.rescue && !fx.disposed) {
+      await flyV26PiggyBank(payout.rescue, document.getElementById('screen'), money, fx);
+      if (fx.disposed) return;
+      view.balance += payout.rescue.amount;
+      await fx.animate(money, [{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 220);
+      if (!fx.disposed) await deposit(game.roulette.moneyScore);
+    }
+  } finally {
+    if (!fx.disposed) {
+      ui.v27PayoutView = null;
+      ui.v26QuotaRoll = null;
+      ui.v26SpinFlight = null;
+      ui.v26PaidSpin = payout;
+    }
+  }
 }
 
 async function flyV26Spin(payout, money, combo, wallet, fx) {
@@ -2709,7 +2758,8 @@ function renderScreen() {
     g.v26 && rules.length ? el('div', { class: 'v26-round-rule' }, rules) : rules);
   };
   if (pendingSpin) {
-    screen.replaceChildren(roundHead(), el('div', { class: 'mid' }, spinMoney()));
+    if (g.roundScore == null) screen.replaceChildren(roundHead(), el('div', { class: 'mid' }, spinMoney()));
+    else screen.replaceChildren(roundHead());
     return;
   }
   const kids = [roundHead()];
@@ -2746,7 +2796,7 @@ function renderScreen() {
       break;
     }
     case STATE.Running:
-      if (g.v26) mid.append(spinMoney());
+      if (g.v26 && g.roundScore == null) mid.append(spinMoney());
       if (run) mid.append(el('div', { class: 'mono muted' }, `осталось ${Math.ceil(Math.max(0, run.runLength - run.passed))} кл.`));
       if (g.allowManualBallStop) {
         bottom = el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'press', disabled: !g.canStartInertia(), onclick: mainAction }, 'ЖМИ'));
@@ -3052,12 +3102,19 @@ function setWalletValue(label, score, showGain = false) {
 
 function renderV26Quota(g, score) {
   const quota = g.roulette.moneyQuota;
+  const roundScore = g.roundScore != null;
+  if (roundScore) {
+    const payout = v26SpinPending() ? g.v26.spinPayout : null;
+    score = ui.v27PayoutView?.paid ?? payout?.scoreBefore ?? g.roulette.moneyScore;
+    const balance = g.awaitingQuotaClick ? Math.max(0, ui.v26Settlement?.score ?? score - quota) : g.roundScore;
+    setWalletValue(document.getElementById('v27-round-score-value'), ui.v27PayoutView?.balance ?? payout?.base ?? balance);
+  }
   const roll = ui.v26QuotaRoll;
   if (roll) {
     const progress = Math.min(1, (performance.now() - roll.started) / roll.duration);
     score = roll.to + Math.round((roll.from - roll.to) * (1 - progress) ** 2);
   }
-  const remaining = ui.v26Settlement?.score ?? score - quota;
+  const remaining = roundScore ? Math.min(0, score - quota) : ui.v26Settlement?.score ?? score - quota;
   const target = document.getElementById('v24-score-value');
   const panel = target.closest('.v26-wallet');
   panel.hidden = tutorial?.quotaVisible(g) === false;
