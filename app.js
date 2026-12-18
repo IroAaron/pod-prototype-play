@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=a14be2d0b2';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=f3afc5a7ea';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=a14be2d0b2';
-import { playRun, botAct } from './bot.js?v=a14be2d0b2';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a14be2d0b2';
-import { PokerGame } from './poker-engine.js?v=a14be2d0b2';
-import { PokerV2Game } from './poker-v2-engine.js?v=a14be2d0b2';
-import { PokerPresentation } from './poker-presentation.js?v=a14be2d0b2';
-import { GptEffects } from './audience-effects.js?v=a14be2d0b2';
-import { MONEY_TIERS } from './audience-money.js?v=a14be2d0b2';
-import { poweredValue } from './poker-data.js?v=a14be2d0b2';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a14be2d0b2';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a14be2d0b2';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=a14be2d0b2';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a14be2d0b2';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a14be2d0b2';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=f3afc5a7ea';
+import { playRun, botAct } from './bot.js?v=f3afc5a7ea';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=f3afc5a7ea';
+import { PokerGame } from './poker-engine.js?v=f3afc5a7ea';
+import { PokerV2Game } from './poker-v2-engine.js?v=f3afc5a7ea';
+import { PokerPresentation } from './poker-presentation.js?v=f3afc5a7ea';
+import { GptEffects } from './audience-effects.js?v=f3afc5a7ea';
+import { MONEY_TIERS } from './audience-money.js?v=f3afc5a7ea';
+import { poweredValue } from './poker-data.js?v=f3afc5a7ea';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=f3afc5a7ea';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=f3afc5a7ea';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=f3afc5a7ea';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=f3afc5a7ea';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=f3afc5a7ea';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=a14be2d0b2');
+      const { mountAudience } = await import('./audience-app.js?v=f3afc5a7ea');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2634,11 +2634,11 @@ function renderV26SettlementHud() {
     const scorePanel = payoutScore?.closest('.v26-wallet') ?? el('div', { class: 'panel v26-wallet v26-transfer-wallet' },
       el('span', { class: 'label' }, 'Счёт'), score);
     const jar = houseExperiencePanel(game);
+    const title = el('strong', { class: 'v26-transfer-title', role: 'status' }, roundPayout ? 'Квота закрыта' : 'Квота закрыта!');
     if (roundPayout) {
-      center.replaceChildren(el('div', { class: 'v27-payout-cards' }, scorePanel, jar));
+      center.replaceChildren(el('div', { class: 'v27-payout-cards' }, title, scorePanel, jar));
     } else {
-      center.replaceChildren(el('div', { class: 'v26-transfer-card' },
-        el('strong', { class: 'v26-transfer-title', role: 'status' }, 'Квота закрыта!'),
+      center.replaceChildren(el('div', { class: 'v26-transfer-card' }, title,
         el('div', { class: 'v26-transfer-pair' }, scorePanel, jar)));
     }
     center.hidden = false;

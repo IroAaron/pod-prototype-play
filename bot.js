@@ -1,11 +1,11 @@
-import { v24HouseValue } from './merge-v24-engine.js?v=a14be2d0b2';
+import { v24HouseValue } from './merge-v24-engine.js?v=f3afc5a7ea';
 // Простой бот для массовой симуляции забегов. Играет «разумно-жадно», чтобы сравнивать варианты данных между собой,
 // а не чтобы играть идеально: стреляет в самых слабых персонажей, ставит домики к самым дорогим,
 // жмёт кнопку, когда шар по расчёту встанет на лучшего персонажа, в магазине берёт персонажей с большим $.
-import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=a14be2d0b2';
-import { PokerGame } from './poker-engine.js?v=a14be2d0b2';
-import { PokerV2Game } from './poker-v2-engine.js?v=a14be2d0b2';
-import { pokerV2BotAct } from './poker-v2-bot.js?v=a14be2d0b2';
+import { Game, STATE, PHYSICS_DT, Cell, BONUS_CELLS, comboPreview, houseTags, houseFitTags, houseNeighborTags, houseTransforms } from './engine.js?v=f3afc5a7ea';
+import { PokerGame } from './poker-engine.js?v=f3afc5a7ea';
+import { PokerV2Game } from './poker-v2-engine.js?v=f3afc5a7ea';
+import { pokerV2BotAct } from './poker-v2-bot.js?v=f3afc5a7ea';
 
 const START_ID = 'c_start_chel_1';
 
