@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=54e0437488';
+import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=a14be2d0b2';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=54e0437488';
-import { playRun, botAct } from './bot.js?v=54e0437488';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=54e0437488';
-import { PokerGame } from './poker-engine.js?v=54e0437488';
-import { PokerV2Game } from './poker-v2-engine.js?v=54e0437488';
-import { PokerPresentation } from './poker-presentation.js?v=54e0437488';
-import { GptEffects } from './audience-effects.js?v=54e0437488';
-import { MONEY_TIERS } from './audience-money.js?v=54e0437488';
-import { poweredValue } from './poker-data.js?v=54e0437488';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=54e0437488';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=54e0437488';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=54e0437488';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=54e0437488';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=54e0437488';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=a14be2d0b2';
+import { playRun, botAct } from './bot.js?v=a14be2d0b2';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a14be2d0b2';
+import { PokerGame } from './poker-engine.js?v=a14be2d0b2';
+import { PokerV2Game } from './poker-v2-engine.js?v=a14be2d0b2';
+import { PokerPresentation } from './poker-presentation.js?v=a14be2d0b2';
+import { GptEffects } from './audience-effects.js?v=a14be2d0b2';
+import { MONEY_TIERS } from './audience-money.js?v=a14be2d0b2';
+import { poweredValue } from './poker-data.js?v=a14be2d0b2';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a14be2d0b2';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a14be2d0b2';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=a14be2d0b2';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a14be2d0b2';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a14be2d0b2';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -162,8 +162,8 @@ const tagName = tag => ({
 const TICKET_RES = 'res://roulette_interface/Icons_tags/ui_icon_ticket.svg';
 function tk(n) { const src = asset(TICKET_RES); return el('span', { class: 'tk' }, String(n), src ? el('img', { src, alt: 'билетов' }) : ' бил.'); }
 const nm = (id) => data.text.names[id] || id;
-const deckNames = { title: 'Колода', own: 'Ваша колода', round: 'Колода раунда', in: 'в колоде', from: 'из колоды', to: 'в колоду', empty: 'Колода пуста' };
-const hallNames = { title: 'Зал', own: 'Ваш зал', round: 'Зал раунда', in: 'в зале', from: 'из зала', to: 'в зал', empty: 'Зал пуст' };
+const deckNames = { title: 'Колода', own: 'Ваша колода', round: 'Колода раунда', in: 'в колоде', from: 'из колоды', empty: 'Колода пуста' };
+const hallNames = { title: 'Зал', own: 'Ваш зал', round: 'Зал раунда', in: 'в зале', from: 'из зала', empty: 'Зал пуст' };
 const deckLabels = () => data.meta.engine?.v26Rules ? hallNames : deckNames;
 const colorOf = (o) => o?.tagColored?.id || null;
 const cssColor = (id) => COLOR_CSS[id] || 'var(--gray)';
@@ -379,7 +379,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=54e0437488');
+      const { mountAudience } = await import('./audience-app.js?v=a14be2d0b2');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -408,7 +408,6 @@ function newGame(seed) {
   const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
   const requestedSeed = new URLSearchParams(location.search).get('seed');
   tutorial = data.meta.engine?.mergeTutorial ? new MergeTutorial() : null;
-  if (tutorial) document.getElementById('toasts').replaceChildren();
   const runSeed = tutorial ? TUTORIAL_SEED : seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : undefined);
   sessionStartedAt = performance.now();
   sessionTimer.textContent = '00:00';
@@ -449,7 +448,7 @@ function mountGame(nextGame) {
   spriteFamilies = null;
   game = nextGame;
   data = nextGame.data;
-  if (data.meta.engine?.collection) { game.onUpgrade = (id) => unlockUpgrade(id); game.onChelGained = (id, how) => discoverChel(id, how); }
+  if (data.meta.engine?.collection) { game.onUpgrade = unlockUpgrade; game.onChelGained = discoverChel; }
   ui.hand = null; pin(null); clearHover(); ui.deskSig = ''; ui.sideSig = ''; ui.screenSig = '';
   buildLayout();
   if (data.meta.engine?.mergeV21) {
@@ -596,31 +595,17 @@ function unlockUpgrade(id) {
   set.add(id);
   colSave();
   colMarkNew(id);
-  toast(id, 'Новая прокачка: ', 'Отмечена в «Коллекции»');
   if (!document.getElementById('collection').hidden) renderCollection();
 }
-// новый персонаж в коллекции, если он впервые взят в колоду из пака или собран комбинацией на поле
-// (стартовая колода, колода особого раунда и т. п. отмечаются молча — colScan)
-function discoverChel(id, how) {
+// Персонаж открывается в коллекции при получении из пака или сборке комбинации.
+function discoverChel(id) {
   const set = colSet();
   const root = colRootOf(id);
   if (set.has(root) || !colFamilies().some((f) => f.id === root)) return;
   set.add(root);
   colSave();
   colMarkNew(root);
-  toast(root, 'Новый персонаж: ', how === 'pack' ? `Взят ${deckLabels().to}` : how === 'slot' ? 'Выпал в слот-машине' : 'Собран комбинацией');
   if (!document.getElementById('collection').hidden) renderCollection();
-}
-function toast(id, title, sub) {
-  if (tutorial) return;
-  const box = document.getElementById('toasts');
-  const src = spriteOf(data.items[id]);
-  const t = el('button', { class: 'toast', onclick: () => { t.remove(); openCollection(); } },
-    src ? el('img', { src, alt: '' }) : null,
-    el('span', {}, title, el('b', {}, nm(id)), el('br'), el('small', { class: 'muted' }, sub)));
-  box.append(t);
-  while (box.children.length > 3) box.firstChild.remove();
-  setTimeout(() => t.remove(), 5000);
 }
 function openCollection(id = null, shortcutPoint = null) {
   if (!data.meta.engine?.collection) return;

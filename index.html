@@ -694,12 +694,6 @@ tr.cur td { background: var(--bulb-soft); }
 .col-tip-full { width: min(calc(350px * var(--ui)), calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; pointer-events: auto; }
 .col-tip .t { font-weight: 700; }
 .col-tip .lock { color: var(--faint); }
-.toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 80; display: grid; gap: 6px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--stage-2); border: 1px solid var(--bulb); box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; color: inherit; font: inherit; text-align: left; animation: toast-in .25s ease-out; }
-.toast img { width: 40px; height: 40px; object-fit: contain; }
-.toast b { color: var(--bulb); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
 /* ==== v7.1: чистый экран для показа ==== */
 .layout { grid-template-columns: calc(220px * var(--ui-p)) minmax(0, 1fr) calc(340px * var(--ui-p)); }
@@ -978,7 +972,6 @@ table.rounds tr.past td { color: var(--faint); }
 .upopt.colored .upopt-label { color: var(--opt); }
 .cell .lvl.colored { font-size: calc(13px * var(--ui-b)); letter-spacing: -1px; text-shadow: 0 0 2px #000, 0 1px 3px #000; }
 .upopt .desc .upnum { color: var(--ok); font-size: 1.25em; font-weight: 900; } /* изменившееся число текущей способности */
-body:has(.upchoice:not([hidden])) .toasts { bottom: auto; top: 70px; } /* уведомления коллекции не закрывают выбор прокачки */
 .col-tip .col-opts { display: grid; gap: 5px; }
 .col-tip .col-opt b { color: var(--bulb); font-weight: 700; }
 /* слот-машина (Мерж v12) */
@@ -1502,7 +1495,6 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   <div class="hovercard" id="hovercard" hidden aria-live="polite"></div>
   <div class="hover-spin-card" id="hoverSpinCard" hidden></div>
 </div>
-<div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="collection" id="collection" hidden role="dialog" aria-modal="true" aria-labelledby="collectionTitle"></div>
 <dialog class="round-board-dialog" id="round-board" aria-labelledby="round-board-title">
   <div class="stage-in">
@@ -1543,4 +1535,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=54e0437488"></script>
+<script type="module" src="app.js?v=a14be2d0b2"></script>
