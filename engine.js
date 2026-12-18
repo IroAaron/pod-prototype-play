@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=656bdb2053';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=656bdb2053';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=656bdb2053';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=656bdb2053';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=c179e3235c';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c179e3235c';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c179e3235c';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c179e3235c';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -20,6 +20,11 @@ export const QUIRKS_INFO = {
   cornerRightUpBug: { title: 'MyPositionReq: угол (9,2) считается CornerRightDown', game: true, note: 'get_place_conditions_arr помечает правый верхний угол как CornerRightDown.' },
 };
 export const defaultQuirks = () => Object.fromEntries(Object.entries(QUIRKS_INFO).map(([k, v]) => [k, v.off ? false : v.game]));
+
+export function rankRoundIncome(items) {
+  return [...items.values()].filter(entry => entry.money)
+    .sort((a, b) => b.money - a.money || a.item.uid - b.item.uid);
+}
 
 // ---- случайность --------------------------------------------------------------------------------
 
@@ -1761,7 +1766,7 @@ export class Game {
     this.spinSerial = 0;
     this.spinContributions = new Map();
     this.lastSpinContributions = new Map();
-    this.roundIncome = data.meta.engine?.v26Rules ? { total: 0, items: new Map(), revision: 0 } : null;
+    this.roundIncome = data.meta.engine?.v26Rules ? { total: 0, items: new Map(), revision: 0, leader: null } : null;
     this.reactionLine = null;
     this.tickets = 0;
     this.roulette = new Roulette(this);
@@ -2333,6 +2338,11 @@ export class Game {
     const usesRoundScore = this.roundScore != null;
     this.roundEndBonusActivate();
     r.pushEvent({ type: 'RoundEnded' });
+    if (this.roundIncome) {
+      const [leader] = rankRoundIncome(this.roundIncome.items);
+      this.roundIncome.leader = leader ? { ...leader } : null;
+      this.roundIncome.revision++;
+    }
     const lastBall = !this.runnersDeck.length;
     if (this.v26 && this.state === STATE.Running && (!usesRoundScore || lastBall)) {
       const base = this.roundScore ?? this.v26.spinMoney;
@@ -2542,7 +2552,7 @@ export class Game {
       this.state = STATE.Victory;
       return;
     }
-    if (this.roundIncome) this.roundIncome = { total: 0, items: new Map(), revision: 0 };
+    if (this.roundIncome) this.roundIncome = { total: 0, items: new Map(), revision: 0, leader: null };
     if (this.roundScore != null) {
       this.roundScore = 0;
       this.comboMultiplier = 1;

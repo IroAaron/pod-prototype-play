@@ -1,4 +1,4 @@
-import { MONEY_TIERS, moneyProfile, moneyFrames } from './audience-money.js?v=656bdb2053';
+import { MONEY_TIERS, moneyProfile, moneyFrames } from './audience-money.js?v=c179e3235c';
 
 // Presentation only. Score appears with its popup; the summary waits for FX.
 export class GptEffects {
