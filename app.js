@@ -1,19 +1,19 @@
-import { v24Income, v24PermanentMoney } from './merge-v24-engine.js?v=0f9ee76ab6';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=83335a0fb8';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=0f9ee76ab6';
-import { playRun, botAct } from './bot.js?v=0f9ee76ab6';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=0f9ee76ab6';
-import { PokerGame } from './poker-engine.js?v=0f9ee76ab6';
-import { PokerV2Game } from './poker-v2-engine.js?v=0f9ee76ab6';
-import { PokerPresentation } from './poker-presentation.js?v=0f9ee76ab6';
-import { GptEffects } from './audience-effects.js?v=0f9ee76ab6';
-import { MONEY_TIERS } from './audience-money.js?v=0f9ee76ab6';
-import { poweredValue } from './poker-data.js?v=0f9ee76ab6';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=0f9ee76ab6';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=0f9ee76ab6';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=0f9ee76ab6';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=0f9ee76ab6';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=0f9ee76ab6';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=83335a0fb8';
+import { playRun, botAct } from './bot.js?v=83335a0fb8';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=83335a0fb8';
+import { PokerGame } from './poker-engine.js?v=83335a0fb8';
+import { PokerV2Game } from './poker-v2-engine.js?v=83335a0fb8';
+import { PokerPresentation } from './poker-presentation.js?v=83335a0fb8';
+import { GptEffects } from './audience-effects.js?v=83335a0fb8';
+import { MONEY_TIERS } from './audience-money.js?v=83335a0fb8';
+import { poweredValue } from './poker-data.js?v=83335a0fb8';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=83335a0fb8';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=83335a0fb8';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=83335a0fb8';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=83335a0fb8';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=83335a0fb8';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -145,6 +145,10 @@ function el(tag, props, ...kids) {
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (v) => { const r = Math.round(v * 100) / 100; return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/0$/, ''); };
+function countWord(count, one, few, many) {
+  const last = count % 10, lastTwo = count % 100;
+  return lastTwo >= 11 && lastTwo <= 14 ? many : last === 1 ? one : last >= 2 && last <= 4 ? few : many;
+}
 const big = (v) => Math.round(v).toLocaleString('ru-RU');
 const asset = (res) => (res && data.assets[res]) || null;
 function spriteOf(s) {
@@ -203,14 +207,20 @@ function formatKeys(obj) {
   const min = fmt(scale(s.valueMin)), max = fmt(scale(s.valueMax));
   const range = min === max ? min : `${min}–${max}`;
   let tc = 0, ac = 0;
-  for (const m of s.mechanics || []) { tc += m.target_count || 0; if (m.kind === 'Activate') ac += m.activation_count || 0; }
+  const mechanics = (s.mechanics || []).map(m => houseMechanicAtValue(m, inst?.mainValue ?? s.valueMin, s.valueMin));
+  for (const m of mechanics) { tc += m.target_count || 0; if (m.kind === 'Activate') ac += m.activation_count || 0; }
+  const draftValue = s.v27DraftHouse ? mechanics[0]?.value : null;
   const colorId = inst ? colorOf(inst) : null;
   return {
     ComboValue: fmt((inst?.mainValue ?? s.valueMin) / 100).replace('.', ','),
-    Value: value ?? range, ValueMin: min, ValueMax: max, ValueRange: range, ValueRange2: range,
+    Value: draftValue != null ? fmt(draftValue) : value ?? range, ValueMin: min, ValueMax: max, ValueRange: range, ValueRange2: range,
     ValueOrRange: value ?? range, ValueOrRange2: value ?? range,
     ValueBonusPercent: inst?.mainValueEnabled ? fmt((scale(inst.mainValue)-1)*100) : `${fmt((scale(s.valueMin)-1)*100)}${s.valueMax!==s.valueMin?`–${fmt((scale(s.valueMax)-1)*100)}`:''}`,
     MoneyValue: fmt(inst ? inst.moneyValue : s.moneyValue), TargetCount: String(tc), ActivationCount: String(ac),
+    ActivationTimes: `${ac} ${countWord(ac, 'раз', 'раза', 'раз')}`,
+    LoopWord: countWord(draftValue, 'завершение', 'завершения', 'завершений'),
+    DistanceWord: countWord(draftValue, 'клетка', 'клетки', 'клеток'),
+    TicketWord: countWord(draftValue, 'билет', 'билета', 'билетов'),
     ColorHex: (COLOR_HEX[colorId] || '#c9c3dd').slice(1), ColorName: COLOR_RU[colorId] || '', Id: s.id, Name: nm(s.id),
   };
 }
@@ -275,7 +285,7 @@ function renderDesc(obj, text = null, { previewHouse = false } = {}) {
     .replace(/\[img[^\]]*\](.*?)\[\/img\]/g, (m, p) => { const src = asset(p.trim()); return src ? descImg(p.trim(), src, s) : ''; })
     .replace(/\[br\]/g, '<br>').replace(/\[b\]/g, '<b>').replace(/\[\/b\]/g, '</b>').replace(/\[\/?[a-z]+[^\]]*\]/g, '');
   if (data.meta.engine?.mergeV21) t = t.replace(/(^|<br>)(.*?→)/g, '$1<span class="merge-trigger">$2</span>');
-  return s.v24House ? `<span class="v24-house-desc">${t}</span>` : t;
+  return s.v24House ? `<span class="v24-house-desc${s.v27DraftHouse ? ' v27-house-desc' : ''}">${t}</span>` : t;
 }
 
 // ---- навыки (v4): скрытые механики персонажа с ActivatorTag = Skill… работают, только когда тег навыка есть ----
@@ -379,7 +389,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=0f9ee76ab6');
+      const { mountAudience } = await import('./audience-app.js?v=83335a0fb8');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1597,6 +1607,7 @@ function renderCells() {
     d.el.classList.toggle('fits', !!fitSlot);
     d.el.classList.toggle('idle', idle);
     d.el.classList.toggle('v25-house', !!it?.settings.v25House);
+    d.el.classList.toggle('v27-colored-house', !!it?.settings.v27DraftHouse && it.settings.possibleColors.length > 1);
     d.el.classList.toggle('v25-locked', !!covered);
     d.el.classList.toggle('v26-house-slot', nextHouse);
     d.el.classList.toggle('v26-site-reveal', revealSite);

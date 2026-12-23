@@ -208,6 +208,7 @@ body.v25-noir { --gray: #f4f4f4; --dark: #242129; }
 .cell.slot .val { position: absolute; left: 2px; bottom: 2px; font: 600 calc(10px * var(--ui-b))/1 var(--mono); color: #cfe1ff; background: rgba(10,8,16,.82); padding: 2px 4px; border-radius: 5px; }
 .board.shooting .cell.slot.v25-house, .cell.slot.v25-house { cursor: pointer; }
 .cell.slot.v25-house.filled .tile { background: #2c2541; box-shadow: inset 0 0 0 1.5px #8d74bf; }
+.cell.slot.v25-house.v27-colored-house.filled .tile { background: color-mix(in srgb, var(--c) 22%, #16112a); box-shadow: inset 0 0 0 2px var(--c); }
 .cell.v25-locked:not(.v25-reveal-target) { visibility: hidden; }
 .cell.slot.v25-house.v25-locked.filled .tile { background: #171323; box-shadow: inset 0 0 0 1px #3e354f; }
 .cell.v25-house .val { color: #ffe5a0; }
@@ -1478,6 +1479,7 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 .press[data-tutorial-wait] { opacity: .48; cursor: default; }
 .desc .v24-house-desc img, .desc .v24-house-desc img.desc-tag { width:calc(33px * var(--ui)); height:calc(33px * var(--ui)); vertical-align:middle; object-fit:contain; }
 .desc .v24-house-desc .dn img { width:calc(34px * var(--ui)); height:calc(34px * var(--ui)); }
+.desc .v27-house-desc b { color:var(--ok); font-size:1.15em; font-weight:900; }
 </style>
 
 <div class="app" id="app">
@@ -1543,4 +1545,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=0f9ee76ab6"></script>
+<script type="module" src="app.js?v=83335a0fb8"></script>

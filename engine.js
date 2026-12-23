@@ -1,7 +1,7 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer } from './merge-v24-engine.js?v=0f9ee76ab6';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=0f9ee76ab6';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=0f9ee76ab6';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=0f9ee76ab6';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=83335a0fb8';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=83335a0fb8';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=83335a0fb8';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=83335a0fb8';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -640,6 +640,15 @@ export class Runner extends RObject {
     this.startLen = this.runLength; this.startDirSign = this.dir;
     this.passed = 0;
     this.inertia = false;
+    // Ограбление срабатывает на выстреле до запуска шара. Накопленная
+    // дальность относится ровно к ближайшей крутке.
+    for (const cell of r.cells.values()) {
+      const house = cell.mainItem;
+      if (cell.onRoad || !house?.pendingSpinDistance) continue;
+      this.runLength += house.pendingSpinDistance;
+      house.pendingSpinDistance = 0;
+      r.fx({ t: 'v25HousePulse', coord: cell.coord });
+    }
     r.pushEvent({ type: 'BallStart', cell: r.cells.get(this.startCoord), participants: [this] });
     r.log(`Шар должен пройти ${this.runLength.toFixed(1)} клеток`);
   }
@@ -771,6 +780,7 @@ export class Roulette {
   isRunnersAnyRunning() { return this.runners.some((r) => r.isRunning()); }
   pushShot(cell, item) {
     if (this.game.data.mergeV21?.directHouses) runDirectHouseEvent(this.game, { type: 'Shot', cell, item });
+    if (this.game.roundScore != null) this.pushEvent({ type: 'Shot', cell, item });
   }
   pushEvent(e) {
     this.game.onEventBeginning(e);
@@ -946,11 +956,23 @@ function conditionObject(e) {
   return o;
 }
 
+function richestRoadCharacter(game, cell) {
+  if (!game.v25RoadCharacter(cell)) return false;
+  const income = candidate => candidate.mainItem.moneyValue + v24Income(game, candidate);
+  const value = income(cell);
+  return [...game.roulette.cells.values()].every(candidate => !game.v25RoadCharacter(candidate) || income(candidate) <= value);
+}
+
 export function isResponding(m, e, item) {
   if (!m.activator_type || e.type !== m.activator_type) return false;
   if (m.v25EventOnly && e.repeatPass) return false;
   const r = item.roulette;
   const o = conditionObject(e);
+  if (item.settings.v27DraftHouse && m.activator_target_type === 'Card') {
+    const actor = o instanceof Cell ? o : o?.parent;
+    if (!item.game.v25RoadCharacter(actor)) return false;
+    if (m.activator_richest && !richestRoadCharacter(item.game, actor)) return false;
+  }
   if (item.game.data.meta.engine?.mergeV23 && m.use_activator_ids?.length &&
     !m.use_activator_ids.includes((o?.mainItem ?? o)?.id)) return false;
   // Мерж v20 (engine.noSelfActivation): персонаж не реагирует на свою же активацию (иначе «активация [тег]» у носителя тега
@@ -1033,6 +1055,7 @@ function simpleTargetCoords(m, item) {
       if (m.target_place) cs = intersects(cs, r.field.relative(ic, m.target_place));
       if (m.target_color) cs = filterColor(cs, item.tagColored, m.target_color, r);
       if (m.target_tag) cs = filterTag(cs, m.target_tag, r);
+      if (m.target_tags_any?.length) cs = cs.filter(c => m.target_tags_any.some(tag => r.cells.get(c)?.hasTag(tag)));
       if (m.activator_value_usage_type) cs = filterUsage(cs, m.activator_value_usage_type, r);
       // конкретный персонаж (любой ярус) — для AddValue (Арендодатель: «Аферист рядом теряет $»); у AddTag/AddItem — свой фильтр
       if (m.target_item_id && m.kind === 'AddValue') cs = cs.filter((c) => { const it = r.cells.get(c)?.mainItem; return it && r.game.upgradeRoot(it.id) === m.target_item_id; });
@@ -1101,13 +1124,16 @@ export function runMechanic(m, item, event = null, house = null) {
   }
   const apply = mechanicsByKind[m.kind];
   if (!apply) return;
-  if (!item.settings.v25House) return apply(m, item, house);
+  const host = house ?? item;
+  const effective = houseMechanicAtValue(m, host.mainValue, host.settings?.valueMin);
+  if (!item.settings.v25House) return apply(effective, item, house);
   const r = item.roulette, g = item.game;
   const sum = item.successAdd, activations = item.successActivations, tickets = g.tickets;
+  const loops = r?.loopCounter;
   const runner = r?.runners[0], distance = runner?.runLength;
-  const changed = apply(m, item, house);
+  const changed = apply(effective, item, house);
   if (r && (changed || sum !== item.successAdd || activations !== item.successActivations ||
-    tickets !== g.tickets || distance !== runner?.runLength)) {
+    tickets !== g.tickets || loops !== r.loopCounter || distance !== runner?.runLength)) {
     if (g.v29 && (g.state === STATE.Building || g.state === STATE.Running)) g.v29.spinHouses.add(item.id);
     r.fx({ t: 'v25HousePulse', coord: item.parent?.coord });
   } else {
@@ -1232,7 +1258,7 @@ function mechAddValue(m, item, house = null) {
   if (m.bonus_usage_type) mod = activateBonus(m, item, mod, sources);
   if (g.data.meta.engine?.mergeV23) {
     if (m.value_multiplier !== 1) mod = Math.round(mod * m.value_multiplier);
-    const upgrade = house ?? (item.type === 'House' && m.value && !m.v25Fixed ? item : null);
+    const upgrade = m.house_upgrade_fields ? null : house ?? (item.type === 'House' && m.value && !m.v25Fixed ? item : null);
     if (upgrade) mod += Math.sign(mod) * Math.max(0, upgrade.mainValue - upgrade.settings.valueMin);
     if (m.value_from_quota) mod = Math.round(mod);
   }
@@ -1321,6 +1347,12 @@ function mechAddValue(m, item, house = null) {
       break;
     }
     case 'RunRemained': case 'RunRemainedDir': {
+      if (m.pending_spin_distance && g.state === STATE.Building) {
+        item.pendingSpinDistance = (item.pendingSpinDistance ?? 0) + mod;
+        g.onMechStat?.(item, 'run', mod, m);
+        r.log(`«${g.name(item.id)}» +${mod} клеток хода на ближайшую крутку`, 'buff');
+        return true;
+      }
       const prop = m.target_type === 'RunRemained' ? 'runRemained' : 'runRemainedDir';
       for (const run of pickN(simpleTargetRunners(m, item), m.target_count, g.rng)) {
         const before = run[prop];
@@ -1377,7 +1409,7 @@ function mechActivate(m, item, house = null) {
   if (!r) return;
   if (g.rng.next() > m.chance) { r.log('Activate: не повезло (Chance)'); return; }
   if (m.my_position_req && !(item.parent && placeConditions(item.getCoord(), g.quirks).includes(m.my_position_req))) { r.log('Activate: не та позиция'); return; }
-  const targetCount = m.target_count + (house
+  const targetCount = m.target_count + (m.house_upgrade_fields ? 0 : house
     ? Math.max(0, house.mainValue - house.settings.valueMin)
     : g.data.meta.engine?.mergeV23 && item.type === 'House' ? Math.max(0, item.mainValue - item.settings.valueMin) : 0);
   const ids = targetIdsCoords(m, r);
@@ -1431,10 +1463,11 @@ function mechSetColored(m, item) {
   } else if (['Road', 'NotRoad', ''].includes(m.target_type)) {
     let targets = simpleTargetCoords(m, item);
     if (item.settings.v25House) {
-      if (g.restoreNextMonochrome && !g.palette.MONO[m.new_color]) return false;
+      const newColor = m.new_color === 'Same' ? item.tagColored?.id : m.new_color;
+      if (g.restoreNextMonochrome && !g.palette.MONO[newColor]) return false;
       targets = targets.filter(c => {
         const cell = r.cells.get(c);
-        return g.v25RoadCharacter(cell) && cell.tagColored?.id !== m.new_color;
+        return g.v25RoadCharacter(cell) && cell.tagColored?.id !== newColor;
       });
     }
     const cs = pickN(targets, m.target_count, g.rng);
@@ -4594,13 +4627,18 @@ export function houseFitTags(s) {
   for (const m of s.mechanics || []) {
     if (m.activator_place === 'Near' && m.activator_tag && !FIELD_TAGS_NAMES.has(m.activator_tag)) out.add(m.activator_tag);
     if (m.target_tag && !FIELD_TAGS_NAMES.has(m.target_tag)) out.add(m.target_tag);
+    for (const tag of m.target_tags_any ?? []) if (!FIELD_TAGS_NAMES.has(tag)) out.add(tag);
   }
   if (out.size) return [...out];
   return houseTags(s);
 }
 export function houseTags(s) {
   const out = new Set();
-  for (const m of s.mechanics || []) for (const f of ['activator_tag', 'target_tag', 'bonus_target_tag']) if (m[f] && !FIELD_TAGS_NAMES.has(m[f])) out.add(m[f]);
+  for (const m of s.mechanics || []) {
+    for (const tag of [m.activator_tag, m.target_tag, m.bonus_target_tag, ...(m.target_tags_any ?? [])]) {
+      if (tag && !FIELD_TAGS_NAMES.has(tag)) out.add(tag);
+    }
+  }
   return [...out];
 }
 
@@ -4642,10 +4680,11 @@ export function mechLinks(game, mechs, coord = null, item = null, placement = nu
       case 'SetColored': {
         const cells = simpleTargetCoords(m, probe);
         if (!placement?.v25House) return cells;
-        if (game.restoreNextMonochrome && !game.palette.MONO[m.new_color]) return [];
+        const newColor = m.new_color === 'Same' ? color?.id : m.new_color;
+        if (game.restoreNextMonochrome && !game.palette.MONO[newColor]) return [];
         return cells.filter(c => {
           const cell = r.cells.get(c);
-          return game.v25RoadCharacter(cell) && cell.tagColored?.id !== m.new_color;
+          return game.v25RoadCharacter(cell) && cell.tagColored?.id !== newColor;
         });
       }
       case 'AddItem': return addItemTargetCoords(m, probe, m.item_mech !== 'поставить');
@@ -4668,13 +4707,14 @@ export function mechLinks(game, mechs, coord = null, item = null, placement = nu
     if (placement && m.condition_tag) {
       for (const c of filled(byTag(f.relative(ic, m.condition_place || 'Road'), m.condition_tag))) sources.add(c);
     }
-    const narrowed = m.activator_tag || m.activator_item_id || m.use_activator_ids?.length ||
+    const narrowed = m.activator_richest || m.activator_tag || m.activator_item_id || m.use_activator_ids?.length ||
       m.activator_value_usage_type || m.activator_color || (m.activator_place && m.activator_place !== 'All');
-    if (['BallPass', 'ItemActivated', 'ItemRemoved', 'ItemPlaced'].includes(m.activator_type) && m.activator_place !== 'MyPosition' && narrowed) {
+    if (['BallPass', 'ItemActivated', 'ItemRemoved', 'ItemPlaced', 'Shot'].includes(m.activator_type) && m.activator_place !== 'MyPosition' && narrowed) {
       const t = m.activator_target_type && m.activator_target_type !== 'All' ? m.activator_target_type : 'All';
       const place = m.activator_place && m.activator_place !== 'All' ? m.activator_place : '';
       const candidates = filled(byColor(byUsage(byId(byTag(cellsOf(t, place), m.activator_tag), m.activator_item_id), m.activator_value_usage_type), m.activator_color));
       for (const c of candidates) {
+        if (m.activator_richest && !richestRoadCharacter(game, r.cells.get(c))) continue;
         if (!m.use_activator_ids?.length || m.use_activator_ids.includes(r.cells.get(c).mainItem.id)) sources.add(c);
       }
     }

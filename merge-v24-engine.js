@@ -2,6 +2,15 @@ export const newV24State = () => ({
   resting: [], distance: 0, ammoBought: false, extraAmmo: 0, spinBought: false,
 });
 
+export function houseMechanicAtValue(mechanic, value, baseValue) {
+  if (!mechanic.house_upgrade_fields?.length) return mechanic;
+  const growth = Math.max(0, value - baseValue);
+  if (!growth) return mechanic;
+  const result = { ...mechanic };
+  for (const field of mechanic.house_upgrade_fields) result[field] = mechanic[field] + growth;
+  return result;
+}
+
 function character(game, cell) {
   const it = cell?.mainItem;
   return it?.type === 'Card' && !it.settings.isBlocked && !game.isSilhouette(it.id) ? it : null;
@@ -43,6 +52,8 @@ export function v24HouseFit(game, settings, owned) {
   const rule = settings.v24House;
   const targets = settings.nativeGrantTargets ?? rule.targets;
   if (targets.length && !owned.some(it => targets.includes(it.id))) return false;
+  const anyTags = settings.mechanics.flatMap(mechanic => mechanic.target_tags_any ?? []);
+  if (anyTags.length && !owned.some(it => anyTags.some(tag => it.hasTag(tag)))) return false;
   return [rule.actorTag, rule.targetTag].every(tag => !tag || owned.some(it => it.hasTag(tag))) && owned.length > 0;
 }
 
@@ -55,13 +66,32 @@ export function v24OwnsFixedHouse(game, settings) {
 export function v24HouseValue(game, house, owned) {
   if (v24OwnsFixedHouse(game, house.settings) || !v24HouseFit(game, house.settings, owned)) return 0;
   const rule = house.settings.v24House;
-  const m = house.settings.mechanics[0] ?? game.data.nativeGrants[house.settings.nativeGrantTargets?.[0]]?.find(g => g.houseId === house.id)?.mechanic;
-  if (!m) return 0;
-  const count = owned.filter(it => !rule.targetTag || it.hasTag(rule.targetTag)).length;
+  const mechanic = house.settings.mechanics[0] ?? game.data.nativeGrants[house.settings.nativeGrantTargets?.[0]]?.find(g => g.houseId === house.id)?.mechanic;
+  if (!mechanic) return 0;
+  const m = houseMechanicAtValue(mechanic, house.mainValue, house.settings.valueMin);
+  const count = owned.filter(it => (!rule.targetTag || it.hasTag(rule.targetTag)) &&
+    (!m.target_tags_any?.length || m.target_tags_any.some(tag => it.hasTag(tag)))).length;
   const boardCount = Math.min(count, 8);
   const v = house.mainValue;
-  const timing = { BallPass: 2, LoopCompleted: 2, BallStart: 2, ItemPlaced: 0.8, ItemRemoved: 0.6, CellActivated: 2 }[rule.event] ?? 1;
+  const timing = { BallPass: 2, LoopCompleted: 2, BallStart: 2, ItemPlaced: 0.8, ItemRemoved: 0.6, Shot: 0.6, CellActivated: 2 }[rule.event] ?? 1;
   const place = ['Near', 'SameSide', 'OppositeSide', 'corner'].includes(m.target_place || m.activator_place || m.bonus_target_place) ? 0.6 : 1;
+  if (house.settings.v27DraftHouse) {
+    const targetCount = Math.min(m.target_count, count);
+    const income = owned.filter(it => (!m.target_tag || it.hasTag(m.target_tag)) &&
+      (!m.target_tags_any?.length || m.target_tags_any.some(tag => it.hasTag(tag))));
+    const average = income.length ? income.reduce((sum, it) => sum + it.moneyValue, 0) / income.length : 0;
+    const factor = m.bonus_counting_type ? Math.min(8, owned.filter(it => !m.bonus_target_tag || it.hasTag(m.bonus_target_tag)).length) : 1;
+    if (m.kind === 'Activate') return timing * place * targetCount * m.activation_count * Math.max(12, average);
+    if (m.kind === 'AddTag' || m.kind === 'SetColored') return timing * place * m.target_count * (game.roundNumber + 8);
+    if (m.target_type === 'RunRemained') return m.value * timing * 6;
+    if (m.target_type === 'LoopComplitedCounter') return timing * place * m.value * factor * 15;
+    if (m.target_type === 'Ticket') return timing * place * 28 * m.value;
+    if (m.target_type === 'Card') {
+      const gain = m.value_usage === 'multiplication' ? average * (m.value - 1) : m.value * factor;
+      return timing * place * targetCount * gain * (m.duration_type ? 2 : 5);
+    }
+    return timing * place * m.value * factor;
+  }
   if (m.kind === 'ComboGain') return v * timing * place * (game.roundNumber + 6) * (m.bonus_counting_type ? Math.min(boardCount, 3) : 1);
   if (rule.sheet === 'MechActivate') return timing * place * Math.min(v, count) * (game.roundNumber + 5) * 2;
   if (rule.sheet === 'MechChangeColor') return 15 * timing;

@@ -1,8 +1,9 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=0f9ee76ab6';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=0f9ee76ab6';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=0f9ee76ab6';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=0f9ee76ab6';
-import { strengthenV29House } from './merge-v29-data.js?v=0f9ee76ab6';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=83335a0fb8';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=83335a0fb8';
+import { nativeV27Houses } from './merge-v27-houses.js?v=83335a0fb8';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=83335a0fb8';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=83335a0fb8';
+import { strengthenV29House } from './merge-v29-data.js?v=83335a0fb8';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -13,8 +14,8 @@ const v26Quotas = [
 const tutorialQuotas = [120, 450, 560, 2450, 3500, 4100, 6000, 9000];
 
 const roundScoreQuotas = [
-  195, 600, 1060, 3100,
-  5050, 6400, 8700, 11300,
+  195, 550, 930, 2850,
+  4950, 6400, 8700, 11300,
   17350, 23500, 31900, 40800,
   55500, 72500, 96000, 130000,
 ];
@@ -67,6 +68,7 @@ const v26ArtifactText = {
 export function mergeV24Bundle(data) {
   const { mergeV25: fixedBoard, houseExperience, compactRoster, compoundCombo, mergeV29 } = data.meta.engine;
   const isV26 = data.meta.engine?.v26Rules;
+  const isDraftV27 = data.meta.engine?.v27RoundScore;
   const v26Balance = isV26 || mergeV29;
   if (fixedBoard) configureV25Rounds(data);
   const quotas = data.meta.engine.mergeTutorial ? [...tutorialQuotas]
@@ -132,7 +134,7 @@ export function mergeV24Bundle(data) {
   }).join('');
   const compile = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) =>
     [key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase(), value]));
-  const limitStartDistance = v26Balance || compoundCombo;
+  const limitStartDistance = !isDraftV27 && (v26Balance || compoundCombo);
   const buildMechanic = ([[event, trigger, activator], [sheet, value, effect, fields]], row, secondary = false) => {
     const once = limitStartDistance && event === 'BallStart' && fields.TargetType === 'RunRemained';
     const heatLimited = isV26 && (once || fields.Once);
@@ -156,7 +158,7 @@ export function mergeV24Bundle(data) {
     return { mechanic, grantTo, description, heatLimited };
   };
   const fixedHouses = (houseExperience || mergeV29) ? activeV25Houses({ rebalance: v26Balance, isV26 }) : nativeV25Houses;
-  const catalog = compoundCombo ? fixedHouses.map(compoundHouse) : mergeV29 ? fixedHouses.map(strengthenV29House) : fixedBoard ? fixedHouses : nativeV24Houses;
+  const catalog = isDraftV27 ? nativeV27Houses : compoundCombo ? fixedHouses.map(compoundHouse) : mergeV29 ? fixedHouses.map(strengthenV29House) : fixedBoard ? fixedHouses : nativeV24Houses;
   const givesPermanentIncome = m => m.kind === 'AddValue' && m.target_type === 'Card' && m.target_value_type === 'MoneyValue' && !m.duration_type;
   for (const [i, [key, name, trigger, effect, baseRarity, options]] of catalog.entries()) {
     const id = (fixedBoard ? 'h_v25_' : 'h_v24_') + key;
@@ -168,17 +170,18 @@ export function mergeV24Bundle(data) {
     const abilities = [primary, ...extra];
     const permanentIncome = abilities.map(entry => entry.mechanic).filter(givesPermanentIncome);
     const extendRun = abilities.some(entry => entry.mechanic.target_type === 'RunRemained');
-    const rarity = isV26 && (permanentIncome.length || extendRun) ? 'Rare' : baseRarity;
-    const overheat = options?.overheat ?? (abilities.some(entry => entry.heatLimited) ? abilities.length
+    const rarity = !isDraftV27 && isV26 && (permanentIncome.length || extendRun) ? 'Rare' : baseRarity;
+    const overheat = isDraftV27 ? 0 : options?.overheat ?? (abilities.some(entry => entry.heatLimited) ? abilities.length
       : isV26 && permanentIncome.some(m => !m.once_per_round) ? 2 : 0);
     const tier = tiers.indexOf(rarity);
-    const art = `card_home_v26_${key}_text.png`;
+    const art = `card_home_v26_${options?.artKey ?? key}_text.png`;
+    if (isDraftV27 && !data.assets[`res://roulette_interface/mini houses/${art}`]) throw new Error(`V27 house sprite missing: ${art}`);
     const fixed = !fixedBoard && (grantTo.length || fields.Value || fields.ValueFromQuota || fields.ValueMultiplier || sheet === 'MechChangeColor' || fields.TargetType === 'Ticket');
     for (const card of grantTo) {
       if (data.items[card]?.type !== 'Card') throw new Error('V24 house grant missing card: ' + card);
       (data.nativeGrants[card] ??= []).push({ houseId: id, mechanic });
     }
-    data.items[id] = { ...template, id, rarity, shopCost: (mergeV29 ? [4, 6, 8] : fixedBoard ? [2, 3, 4] : [3, 5, 8])[tier],
+    data.items[id] = { ...template, id, rarity, shopCost: options?.cost ?? (mergeV29 ? [4, 6, 8] : fixedBoard ? [2, 3, 4] : [3, 5, 8])[tier],
       mechanics: [...(grantTo.length ? [] : [mechanic]), ...extra.map(entry => entry.mechanic)], tags: [],
       ...(overheat ? { overheat, indestructible: true } : {}),
       directHouse: undefined, mainValueEnabled: true, valueMin: value, valueMax: value,
@@ -187,6 +190,8 @@ export function mergeV24Bundle(data) {
         ? art : 'card_home_' + (options?.sprite ?? sprites[i % sprites.length]) + '_text.png',
       nativeGrantTargets: grantTo.length ? grantTo : undefined,
       v25House: fixedBoard ? true : undefined,
+      ...(isDraftV27 ? { v27DraftHouse: true, overheat: 0,
+        ...(options?.colored ? { possibleColors: ['Red', 'Yellow', 'Blue', 'Green'] } : {}) } : {}),
       v24House: { event, sheet, fixed: !!fixed, targetTag: fields.TargetTag || fields.BonusTargetTag || '', actorTag: activator?.ActivatorTag || '',
         targets: fields.UseTargetIds ?? (sheet === 'MechCombo' ? activator?.UseActivatorIds ?? [] : []), count: fields.TargetCount ?? 0 },
     };
