@@ -65,7 +65,7 @@ export const nativeV27Houses = [
   ['news_kiosk', 'Газетный киоск', lap, temporary(70, `[b]+\${Value}[/b] к доходу всех ${oldman} на поле`, { TargetTag: 'Oldman', TargetCount: all }), 'Uncommon', { upgrade: 15 }],
   ['ghetto', 'Гетто', shotTag('Lawyer'), temporary(32, `[b]+\${Value}[/b] к доходу всех ${tag('Criminal')}`, { TargetTag: 'Criminal', TargetCount: all }), 'Uncommon', { upgrade: 8 }],
   ['pawn', 'Ломбард', shotSide, ticket(), 'Uncommon', { upgrade: 1, cost: 4 }],
-  ['sheriff', 'Бюро шерифа', passTag('Lawyer'), income(10, `[b]+\${Value}[/b] к доходу случайного ${tag('Lawyer')} навсегда`, { TargetTag: 'Lawyer' }), 'Uncommon', { upgrade: 2 }],
+  ['sheriff', 'Бюро шерифа', passTag('Lawyer'), income(10, `[b]+\${Value}[/b] к доходу случайного ${tag('Lawyer')} навсегда`, { TargetTag: 'Lawyer' }), 'Rare', { upgrade: 2 }],
   ['banquet', 'Банкетный зал', passTag('Food'), activate(2, 1, 'Активирует случайных персонажей на стороне домика (до [b]{TargetCount}[/b])', { TargetPlace: side }), 'Uncommon', { upgrade: 1, cost: 5 }],
   ['sports_bar', 'Спортбар', passTag('Sport', side), cash(100), 'Uncommon', { upgrade: 25 }],
   ['sponsor', 'Спонсорская ложа', start, temporary(2, `×2 к доходу случайных ${tag('Sport')} (до [b]{TargetCount}[/b])`, { TargetTag: 'Sport', ValueUsage: 'multiplication' }, targets), 'Uncommon', { upgrade: 1 }],

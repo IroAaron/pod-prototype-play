@@ -1480,6 +1480,36 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 .desc .v24-house-desc img, .desc .v24-house-desc img.desc-tag { width:calc(33px * var(--ui)); height:calc(33px * var(--ui)); vertical-align:middle; object-fit:contain; }
 .desc .v24-house-desc .dn img { width:calc(34px * var(--ui)); height:calc(34px * var(--ui)); }
 .desc .v27-house-desc b { color:var(--ok); font-size:1.15em; font-weight:900; }
+/* Русская рулетка */
+.screen:has(.rr-panel) { background: radial-gradient(ellipse at 50% 35%, #432243, #190f21 82%); border-color: #9c475c; }
+.screen:has(.rr-panel) .mid { align-content:safe center; overflow:auto; }
+.rr-panel { display:grid; justify-items:center; gap:calc(6px * var(--ui)); font-size:clamp(11px,calc(13px * var(--ui)),16px); line-height:1.18; }
+.rr-caption { color:var(--bulb); font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.rr-ammo, .rr-outcomes, .rr-actions { display:flex; gap:.45em; align-items:center; justify-content:center; flex-wrap:wrap; }
+.rr-bullet { font:800 1em var(--mono); display:grid; place-items:center; width:2.5em; height:2.5em; border-radius:50%;
+  color:#e4ffec; background:radial-gradient(#155949 46%,#238a68 50%,#182432 58%); border:2px solid #65efb5; box-shadow:0 2px 5px #09070e; }
+.rr-bullet.fatal { background:radial-gradient(#872631 46%,#da414d 50%,#321729 58%); border-color:#ff717c; }
+.rr-outcomes { color:#80ffc4; font-weight:700; gap:1em; }
+.rr-danger { color:#ff909c; }
+.rr-message { font-weight:600; overflow-wrap:anywhere; }
+.rr-fire, .rr-toggle { min-height:2.6em; padding:.45em .85em; font-weight:800; border-radius:10px; cursor:pointer; }
+.rr-fire { display:flex; align-items:center; gap:.6em; background:linear-gradient(#ffdd85,#ffaf3f); border:1px solid #ffe6b7; color:#2b1824; }
+.rr-toggle { background:#21182e; border:1px solid #796285; }
+.rr-fire:hover, .rr-toggle:hover { filter:brightness(1.16); }
+.rr-revolver { display:block; width:2.6em; height:1.6em; position:relative; }
+.rr-revolver::before { content:''; position:absolute; inset:0; background:currentColor;
+  clip-path:polygon(5% 0,10% 12%,85% 12%,87% 3%,96% 3%,96% 12%,100% 12%,100% 37%,60% 37%,49% 53%,30% 53%,22% 100%,0 100%,14% 42%); }
+.rr-revolver i { position:absolute; top:7%; left:23%; width:30%; height:50%; background:repeating-linear-gradient(90deg,#82748c 0 2px,#383044 2px 4px); border:1px solid currentColor; border-radius:30%; }
+.rr-revolver::after { content:''; position:absolute; left:26%; top:34%; width:25%; height:32%; border:2px solid; border-radius:50%; }
+.cell.rr-target { z-index:6; cursor:crosshair; }
+.cell.rr-target .tile { outline:3px solid #ffda61; outline-offset:-2px; box-shadow:0 0 13px #ffae24; }
+.cell.rr-target:hover .tile { outline-color:white; filter:brightness(1.25); }
+@media (prefers-reduced-motion:no-preference) {
+  .rr-panel.loading .rr-bullet { animation:rr-load .45s ease-in-out calc(var(--i) * 65ms); }
+  .rr-panel.loading .rr-revolver { animation:rr-table .7s ease-out; }
+  @keyframes rr-load { 55% { transform:translate(calc((2 - var(--i)) * 1.65em), 4.7em) scale(.22); opacity:.25; } }
+  @keyframes rr-table { from { transform:translate(-1em,-1em) rotate(-18deg); } 75% { transform:translateY(.12em); } }
+}
 </style>
 
 <div class="app" id="app">
@@ -1545,4 +1575,4 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
   </div>
 </div>
 
-<script type="module" src="app.js?v=83335a0fb8"></script>
+<script type="module" src="app.js?v=2514d7709b"></script>

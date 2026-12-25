@@ -1,7 +1,8 @@
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=83335a0fb8';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=83335a0fb8';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=83335a0fb8';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=83335a0fb8';
+import { rouletteGuns, nextGun } from './roulette-guns.js?v=2514d7709b';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=2514d7709b';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=2514d7709b';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=2514d7709b';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=2514d7709b';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -637,6 +638,7 @@ export class Runner extends RObject {
     const t = this.game.stopPreviewOn() ? this.game.takeRunPlan() : null;
     this.runLength = t == null ? rng.range(this.settings.runMin, this.settings.runMax) : this.settings.runMin + (this.settings.runMax - this.settings.runMin) * t;
     this.runLength *= this.game.bonusRunFactor?.() ?? 1;
+    this.runLength += this.extraDistance ?? 0;
     this.startLen = this.runLength; this.startDirSign = this.dir;
     this.passed = 0;
     this.inertia = false;
@@ -1871,7 +1873,8 @@ export class Game {
         const secondRules = this.sprintRounds[second].rules;
         const optionsAt = index => this.sprint.roundSettings[index].map(id => data.rounds[id]).filter(round => round?.rules.length);
         const remaining = optionsAt(third).find(round => !sameArr(round.rules, firstRules) && !sameArr(round.rules, secondRules));
-        const repeat = optionsAt(last).find(round => sameArr(round.rules, firstRules));
+        const repeat = this.sprintRounds[last].rules.includes('RussianRoulette')
+          ? this.sprintRounds[last] : optionsAt(last).find(round => sameArr(round.rules, firstRules));
         if (remaining && repeat) {
           this.sprintRounds[third] = remaining;
           this.sprintRounds[last] = repeat;
@@ -2369,7 +2372,7 @@ export class Game {
     const r = this.roulette;
     const preparingSpecial = this.v29 && !this.roundRules().length;
     const usesRoundScore = this.roundScore != null;
-    this.roundEndBonusActivate();
+    if (!this.rouletteBoss?.gun?.lost) this.roundEndBonusActivate();
     r.pushEvent({ type: 'RoundEnded' });
     if (this.roundIncome) {
       const [leader] = rankRoundIncome(this.roundIncome.items);
@@ -2437,6 +2440,7 @@ export class Game {
   }
 
   prepareNextSpin() {
+    if (this.rouletteBoss) this.rouletteBoss.gun = nextGun(this.rouletteBoss);
     if (this.landlord) this.needDeal = true;
     this.setState(STATE.Building);
     this.refillField();
@@ -2594,6 +2598,9 @@ export class Game {
     }
     this.currentStage = this.sprint.stage[this.roundNumber];
     this.roundSettings = this.sprintRounds[this.roundNumber];
+    this.rouletteBoss = this.roundRules().includes('RussianRoulette')
+      ? { draw: pickN(rouletteGuns, 3, this.rng), gun: null } : null;
+    if (this.rouletteBoss) this.rouletteBoss.gun = nextGun(this.rouletteBoss);
     if (this.v29) this.resetV29RoundObjectives();
     const ballsDeck = this.deckDef(this.rng.pick(this.roundSettings?.deckBalls || []));
     r.log(`Начат раунд №${this.roundNumber + 1}`, 'phase');
@@ -3143,15 +3150,64 @@ export class Game {
   }
 
   // --- переходы
+  rouletteTarget(cell) {
+    if (!cell || this.roulette.cells.get(cell.coord) !== cell) return false;
+    const gun = this.rouletteBoss?.gun;
+    if (gun?.id === 'card') return this.v25RoadCharacter(cell);
+    return gun?.id === 'house' && !cell.onRoad && !!cell.mainItem?.settings.v25House && !cell.mainItem.houseLocked;
+  }
+
+  fireRoulette(cell = null) {
+    const gun = this.rouletteBoss?.gun;
+    if (this.state !== STATE.Building || !gun?.ammo.length || !this.runnersDeck.length || this.upgradeChoice || this.v26.choices.length) return false;
+    if (gun.aim ? !this.rouletteTarget(cell) : cell != null) return false;
+    const [bonus] = gun.ammo.splice(this.rng.int(0, gun.ammo.length - 1), 1);
+    const item = cell?.mainItem;
+    const target = item ? this.name(item.id) : gun.title;
+    gun.bad = !bonus;
+    gun.result = target + ' · ' + (bonus ? gun.benefit(bonus) : gun.risk);
+    this.roulette.log(gun.result, 'phase');
+    switch (gun.id) {
+      case 'ball':
+        if (!bonus) {
+          gun.lost = true;
+          return this.stateBuildingToRunning();
+        }
+        this.runnersDeck[0].extraDistance = (this.runnersDeck[0].extraDistance ?? 0) + bonus;
+        break;
+      case 'card':
+        if (bonus) item.moneyValue *= bonus;
+        else this.removeItemFromCell(cell);
+        break;
+      case 'combo':
+        if (bonus) this.addCombo(bonus);
+        else this.comboMultiplier = 1;
+        break;
+      case 'house':
+        if (bonus) this.upgradeInstalledHouse(item, bonus);
+        else {
+          cell.setMainItem(null);
+          this.v25.houses.delete(item.id);
+          this.v26.slot ??= cell;
+          if (this.v25.lastUnlocked === item) this.v25.lastUnlocked = null;
+        }
+        break;
+    }
+    if (cell) this.roulette.fx({ t: bonus ? 'v25HousePulse' : 'shot', coord: cell.coord });
+    this.flush();
+    return true;
+  }
+
   stateBuildingToRunning() {
-    if (this.v29HouseReward || this.state !== STATE.Building || !this.allowedToRun) return false;
+    const lost = this.rouletteBoss?.gun?.lost;
+    if (this.v29HouseReward || this.state !== STATE.Building || (!this.allowedToRun && !lost)) return false;
     this.spinSerial++;
     if (this.v26) {
       this.v26.spinMoney = 0;
       this.v26.spinPayout = null;
     }
     const r = this.roulette;
-    r.log('Начало крутки', 'phase');
+    r.log(lost ? 'Шар уничтожен' : 'Начало крутки', 'phase');
     this.emptyShots = false;
     this.returnQueue(true);
     if (this.v24) this.v24.extraAmmo = 0;
@@ -3177,11 +3233,18 @@ export class Game {
     for (const run of [...r.runners]) { r.runners.splice(r.runners.indexOf(run), 1); run.roulette = null; }
     if (this.runnersDeck.length) {
       const run = this.runnersDeck.shift();
-      run.roulette = r;
-      r.runners.push(run);
-      run.placeAt(pos.seg, pos.frac);
+      if (!lost) {
+        run.roulette = r;
+        r.runners.push(run);
+        run.placeAt(pos.seg, pos.frac);
+      }
     }
     this.setState(STATE.Running);
+    if (lost) {
+      this.runPlanT = null;
+      this.afterBall();
+      return true;
+    }
     for (const run of r.runners) run.startRunning(this.ballRng);
     this.react('ball_start');
     this.flush();
@@ -3195,7 +3258,7 @@ export class Game {
     const r = this.roulette, road = r.field.road, N = road.length;
     if (this.runPlanT == null) this.runPlanT = this.planRng.next();
     const run = this.runnersDeck[0], cur = r.runners[0];
-    const len = (run.settings.runMin + (run.settings.runMax - run.settings.runMin) * this.runPlanT) * (this.bonusRunFactor?.() ?? 1);
+    const len = (run.settings.runMin + (run.settings.runMax - run.settings.runMin) * this.runPlanT) * (this.bonusRunFactor?.() ?? 1) + (run.extraDistance ?? 0);
     const p = (cur ? cur.seg + cur.frac : 0) + (run.dir >= 0 ? 1 : -1) * len;
     const i = ((Math.round(p) % N) + N) % N;
     return { cell: r.cells.get(road[i]), len };
@@ -4079,10 +4142,7 @@ export class Game {
       }
     }
     if (installed) {
-      installed.houseLevel = (installed.houseLevel ?? 1) + 1;
-      if (installed.mainValueEnabled) installed.parent.mainValue += nextValue - installed.mainValue;
-      installed.mainValue = nextValue;
-      this.stats.houseUpgrades = (this.stats.houseUpgrades ?? 0) + 1;
+      this.upgradeInstalledHouse(installed);
       this.roulette.log(`«${this.name(item.id)}» улучшено до ур. ${installed.houseLevel} за ${cost} бил.`, 'shop');
     } else {
       const d = got.duplicate();
@@ -4096,6 +4156,13 @@ export class Game {
     this.react('shop_item_bought');
     this.flush();
     return true;
+  }
+  upgradeInstalledHouse(house, levels = 1) {
+    const increase = levels * house.settings.houseUpgradeValue;
+    house.houseLevel = (house.houseLevel ?? 1) + levels;
+    if (house.mainValueEnabled) house.parent.mainValue += increase;
+    house.mainValue += increase;
+    this.stats.houseUpgrades = (this.stats.houseUpgrades ?? 0) + levels;
   }
   houseOffer(item) {
     const base = this.shopPackHouses.itemCost(item);

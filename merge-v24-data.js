@@ -1,9 +1,9 @@
-import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=83335a0fb8';
-import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=83335a0fb8';
-import { nativeV27Houses } from './merge-v27-houses.js?v=83335a0fb8';
-import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=83335a0fb8';
-import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=83335a0fb8';
-import { strengthenV29House } from './merge-v29-data.js?v=83335a0fb8';
+import { nativeV24Houses, talentPortrait } from './merge-v24-extra-houses.js?v=2514d7709b';
+import { activeV25Houses, nativeV25Houses } from './merge-v25-houses.js?v=2514d7709b';
+import { nativeV27Houses } from './merge-v27-houses.js?v=2514d7709b';
+import { configureV25Rounds, v25Quotas } from './merge-v25-rounds.js?v=2514d7709b';
+import { compactMergeRoster, compoundCharacterIncome, compoundHouse } from './merge-balance-experiments.js?v=2514d7709b';
+import { strengthenV29House } from './merge-v29-data.js?v=2514d7709b';
 
 const v26Quotas = [
   170, 455, 735, 2810,
@@ -218,6 +218,17 @@ export function mergeV24Bundle(data) {
     if (Array.isArray(v) && v.length >= quotas.length) sprint[key] = v.slice(0, quotas.length);
   }
   sprint.quota = quotas;
+  if (isDraftV27) {
+    const id = 'round_russian_roulette';
+    const balls = 'roulette_final_balls';
+    data.ballGroups[balls] = { id: balls, settings: ['standart_ball', 'standart_ball_2', 'standart_ball'], weights: {}, costs: {} };
+    data.rounds[id] = {
+      id, rules: ['RussianRoulette'], deckBalls: [balls], invisibleArtefacts: [], tempDeck: null,
+      displayRule: 'Три крутки. Перед каждой можно рискнуть и выстрелить из второго пистолета.',
+    };
+    data.text.names[id] = 'РУССКАЯ РУЛЕТКА';
+    sprint.roundSettings[quotas.length - 1] = [id];
+  }
   const latePack = structuredClone(data.packs.shop_houses_uncommon_rare);
   latePack.id = 'shop_houses_v24_mixed';
   latePack.fillSources.unshift('shop_deck_houses_common');

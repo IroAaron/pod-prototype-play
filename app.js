@@ -1,24 +1,25 @@
-import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=83335a0fb8';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=2514d7709b';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=83335a0fb8';
-import { playRun, botAct } from './bot.js?v=83335a0fb8';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=83335a0fb8';
-import { PokerGame } from './poker-engine.js?v=83335a0fb8';
-import { PokerV2Game } from './poker-v2-engine.js?v=83335a0fb8';
-import { PokerPresentation } from './poker-presentation.js?v=83335a0fb8';
-import { GptEffects } from './audience-effects.js?v=83335a0fb8';
-import { MONEY_TIERS } from './audience-money.js?v=83335a0fb8';
-import { poweredValue } from './poker-data.js?v=83335a0fb8';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=83335a0fb8';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=83335a0fb8';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=83335a0fb8';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=83335a0fb8';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=83335a0fb8';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=2514d7709b';
+import { playRun, botAct } from './bot.js?v=2514d7709b';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2514d7709b';
+import { PokerGame } from './poker-engine.js?v=2514d7709b';
+import { PokerV2Game } from './poker-v2-engine.js?v=2514d7709b';
+import { PokerPresentation } from './poker-presentation.js?v=2514d7709b';
+import { GptEffects } from './audience-effects.js?v=2514d7709b';
+import { MONEY_TIERS } from './audience-money.js?v=2514d7709b';
+import { poweredValue } from './poker-data.js?v=2514d7709b';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2514d7709b';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2514d7709b';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=2514d7709b';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=2514d7709b';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=2514d7709b';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
 const COLOR_RU = { Red: 'красный', Yellow: 'жёлтый', Blue: 'синий', Green: 'зелёный', Gray: 'бесцветный', Dark: 'тёмный', NoColor: 'бесцветный', Purple: 'фиолетовый' };
 const RULES_RU = {
+  RussianRoulette: 'Русская рулетка',
   Monochrome: 'Монохром: всё перекрашено в серый/тёмный',
   TechnicalFailure: 'Техсбой: нажатие разворачивает шар',
   TrafficLight: 'Светофор: шар меняет цвет каждый круг',
@@ -389,7 +390,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=83335a0fb8');
+      const { mountAudience } = await import('./audience-app.js?v=2514d7709b');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -816,6 +817,14 @@ function onCellClick(cell, e) {
   if (ui.packOpening || ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
+  if (rouletteAiming()) {
+    if (g.fireRoulette(cell)) {
+      ui.rouletteAim = null;
+      clearHover();
+      ui.screenSig = '';
+    }
+    return;
+  }
   const guided = tutorial?.openingStep(g);
   if (tutorial?.fieldNote(g)) return;
   if (guided && cell.onRoad && guided.coord !== cell.coord) return;
@@ -1001,6 +1010,11 @@ function mainAction() {
   if (tutorial?.openingStep(g)?.coord != null || tutorial?.fieldNote(g) || tutorial?.guidedPack(g) || tutorial?.deletionLesson(g)) return;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
   if (g.poker && g.state === STATE.Building && g.canPlay()) { ui.hand = null; g.stateBuildingToRunning(); ui.screenSig = ''; return; }
+  if (rouletteAiming()) {
+    ui.rouletteAim = null;
+    ui.screenSig = '';
+    return;
+  }
   if (g.upgradeChoice) return; // сначала выбор варианта прокачки
   if (g.awaitingQuotaClick) { g.continueAfterQuota(); return; }
   switch (g.state) {
@@ -1548,7 +1562,7 @@ function renderCells() {
   // Пока целишься в клетку, показываем только итог ЭТОГО выстрела: на прицеле — одно число (замена, а если встанущий сразу
   // превратится или это прокачка — с учётом превращения), на соседях — фиолетовые числа только тех, кто превратится от
   // этого выстрела. Без прицела — фиолетовые числа всех возможных превращений (лучшее на персонажа).
-  const aim = ui.hoverCell && swapDelta(ui.hoverCell) != null ? ui.hoverCell : null;
+  const aim = !rouletteAiming() && ui.hoverCell && swapDelta(ui.hoverCell) != null ? ui.hoverCell : null;
   const gainAt = new Map();
   const lists = game.poker ? [] : aim ? [hints?.get(aim.coord) || []] : hints?.values() || [];
   for (const list of lists) for (const x of list) if (!(aim && x.at === aim.coord) && (!gainAt.has(x.at) || x.gain > gainAt.get(x.at).gain)) gainAt.set(x.at, x);
@@ -1563,6 +1577,7 @@ function renderCells() {
     if (!d) continue;
     const it = cell.mainItem;
     d.el.classList.toggle('round-income-target', it?.uid === incomeUid);
+    d.el.classList.toggle('rr-target', rouletteAiming() && game.rouletteTarget(cell));
     if (cell.onRoad) {
       const partner = cell !== hoveredCell && it?.type === 'Card' && !it.settings.isBlocked && partners?.has(it.id);
       d.el.classList.toggle('combo-partner', !!partner);
@@ -2733,6 +2748,46 @@ function drainFx() {
 }
 
 // ---- экран в центре ----
+function rouletteAiming() {
+  return game.state === STATE.Building && !!ui.rouletteAim && ui.rouletteAim === game.rouletteBoss?.gun;
+}
+
+function roulettePanel(gun) {
+  const aim = rouletteAiming();
+  const ready = ui.loadedGun === gun;
+  const left = gun.ammo.length;
+  const valid = !gun.aim || [...game.roulette.cells.values()].some(cell => game.rouletteTarget(cell));
+  const spin = game.ballsTotal - game.runnersDeck.length + 1;
+  const rounds = [...gun.ammo].sort((a, b) => b - a).map((value, i) =>
+    el('span', { class: 'rr-bullet' + (value ? '' : ' fatal'), style: '--i:' + i,
+      title: value ? gun.benefit(value) : gun.risk }, value ? (gun.id === 'card' ? '×' : '+') + value : '×'));
+  function useGun() {
+    if (v26IntroPending() || ui.shotMerge || game.rouletteBoss?.gun !== gun) return;
+    if (!ready) ui.loadedGun = gun;
+    else if (gun.aim) ui.rouletteAim = aim ? null : gun;
+    else game.fireRoulette();
+    ui.screenSig = '';
+  }
+  const hint = aim ? gun.aim : gun.result || (!valid ? 'Нет подходящей цели' : 'Стреляй по желанию или жми «Пуск»');
+  const loading = ready && !aim && left === gun.capacity;
+  return el('section', { class: 'rr-panel' + (loading ? ' loading' : '') },
+    el('div', { class: 'rr-caption' }, 'Крутка ' + spin + ' / ' + game.ballsTotal + '  ·  ' + gun.title),
+    el('div', { class: 'rr-ammo', 'aria-label': 'Осталось патронов: ' + left }, rounds),
+    el('div', { class: 'rr-outcomes' },
+      el('span', {}, gun.legend),
+      el('span', { class: 'rr-danger' }, '× ' + gun.risk)),
+    el('div', { class: 'rr-message' + (gun.bad && !aim ? ' rr-danger' : ''), role: 'status' }, hint),
+    el('div', { class: 'rr-actions' },
+      left && valid ? el('button', { type: 'button', class: 'rr-fire', onclick: useGun, 'aria-pressed': String(aim) },
+        el('span', { class: 'rr-revolver', 'aria-hidden': 'true' }, el('i')),
+        !ready ? 'Зарядить' : aim ? 'Отмена' : gun.aim ? 'Прицелиться' : 'Выстрелить') : null,
+      el('button', { type: 'button', class: 'rr-toggle', onclick: () => {
+        ui.rouletteAim = null;
+        ui.stowedGun = gun;
+        ui.screenSig = '';
+      } }, 'К очереди')));
+}
+
 function renderScreen() {
   if (ui.v26RoundIntro || ui.shotMerge) return;
   if (mergeCopiesPending) { document.getElementById('screen').replaceChildren(); ui.screenSig = ''; return; }
@@ -2747,7 +2802,8 @@ function renderScreen() {
   const banner = ui.bonusBanner && ui.bonusBanner.until > performance.now() ? ui.bonusBanner : null;
   const settlementPhase = ui.v26Settlement?.phase;
   const settlementView = ['celebrate', 'refill', 'transfer', 'impact'].includes(settlementPhase) ? 'payment' : settlementPhase;
-  const sig = [banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin, g.v29HouseReward?.uid, houseReward?.uid].join('|');
+  const gun = g.state === STATE.Building ? g.rouletteBoss?.gun : null;
+  const sig = [gun && !v26IntroPending() && gun.id, gun?.ammo.length, gun?.result, banner?.text, g.state, g.roundNumber, g.nextItems.length, run ? Math.floor((run.runLength - run.passed) * 4) : 0, g.allowedToRun, g.canStartInertia(), g.awaitingQuotaClick, g.nextItem?.uid, g.nextItems.length, line?.at, g.requiredToKill, g.bullets, g.upgradeChoice?.from.uid, g.enemy?.killed, g.enemy?.penalized, g.emptyShots, g.v26?.earned, g.v26 ? r.moneyQuota : '', settlementView, ui.v26HouseFlight?.coord, !!pendingSpin, g.v29HouseReward?.uid, houseReward?.uid].join('|');
   if (sig === ui.screenSig || (pendingSpin && ui.v26SpinFlight === pendingSpin)) {
     if (!pendingSpin && g.state === STATE.Running && g.v26) {
       const money = document.getElementById('v26-spin-money');
@@ -2781,7 +2837,7 @@ function renderScreen() {
   const v26RoundName = g.v26 && !g.v29 ? `Раунд ${g.roundNumber + 1} из ${g.playtestRoundLimit()}. ${roundName}` : null;
   const roundHead = () => {
     const rules = [
-      special ? roundInfo(true, false) : null,
+      special && (!gun || v26IntroPending()) ? roundInfo(true, false) : null,
       enemyLine(g),
       g.location ? el('div', { class: 'roundinfo loc-desc' }, g.location.desc) : null,
     ].filter(Boolean);
@@ -2856,6 +2912,16 @@ function renderScreen() {
       bottom = el('button', { class: 'btn primary danger', onclick: mainAction }, 'Новый забег');
       break;
     default: break;
+  }
+  if (gun && !v26IntroPending()) {
+    if (ui.stowedGun === gun) {
+      bottom.prepend(el('button', { class: 'btn', onclick: () => {
+        ui.stowedGun = null;
+        ui.screenSig = '';
+      } }, 'Рулетка · ' + gun.ammo.length));
+    } else {
+      mid.replaceChildren(roulettePanel(gun));
+    }
   }
   kids.push(mid, bottom || el('div'));
   // прокачка с выбором (Мерж v11): игра на паузе, на экране — три варианта яруса
