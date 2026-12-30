@@ -1,8 +1,8 @@
-import { rouletteGuns, nextGun } from './roulette-guns.js?v=2514d7709b';
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=2514d7709b';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=2514d7709b';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=2514d7709b';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=2514d7709b';
+import { rouletteGuns, nextGun } from './roulette-guns.js?v=fe575bf597';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=fe575bf597';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=fe575bf597';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=fe575bf597';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=fe575bf597';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -3150,6 +3150,52 @@ export class Game {
   }
 
   // --- переходы
+  startRouletteBuild() {
+    if (this.state !== STATE.Starting || !this.data.meta.engine.v27RoundScore) return false;
+    this.roundNumber = this.sprint.quota.length - 2;
+    const make = settings => {
+      const item = new Item(this, settings);
+      item.initializeMainValue(this.rng);
+      this.initializeTagColored(item);
+      return item;
+    };
+    const pool = [...new Set(this.stagePool())];
+    const roster = pickN(pool, 12, this.rng);
+    this.deckPacks.clear();
+    for (const id of roster) this.deckAdd(this.deckPacks, make(this.data.items[id]), 2);
+    for (const id of pickN(this.data.decks.artefact_deck_v21.settings, 3, this.rng)) {
+      this.artefactsDeck.append(make(this.data.items[id]));
+    }
+    this.updateArtefacts();
+    this.newRound();
+    this.setState(STATE.Building);
+    const slots = this.v25FreeHouseSlots();
+    const houses = pickN([...this.v25.houses.values()], this.rng.int(11, 15), this.rng);
+    for (const house of houses) {
+      const slot = this.rng.pick(slots);
+      slots.splice(slots.indexOf(slot), 1);
+      house.houseLocked = false;
+      slot.setMainItem(house);
+      const levels = this.rng.int(0, 3);
+      if (levels) this.upgradeInstalledHouse(house, levels);
+    }
+    this.v26.slot = this.rng.pick(slots);
+    this.v26.earned = houses.length;
+    for (const coord of this.roulette.field.road) {
+      const cell = this.roulette.cells.get(coord);
+      if (!cell?.onRoad || !cell.isValid()) continue;
+      let id = this.rng.pick(roster);
+      const tier = this.rng.int(0, 2);
+      for (let n = 0; n < tier; n++) id = this.upgradeNext(id) ?? id;
+      const item = make(this.data.items[id]);
+      item.moneyValue += this.rng.int(0, 10) * 10;
+      cell.setMainItem(item);
+      this.roulette.pushEvent({ type: 'ItemPlaced', item });
+    }
+    this.flush();
+    return true;
+  }
+
   rouletteTarget(cell) {
     if (!cell || this.roulette.cells.get(cell.coord) !== cell) return false;
     const gun = this.rouletteBoss?.gun;
@@ -3160,7 +3206,7 @@ export class Game {
   fireRoulette(cell = null) {
     const gun = this.rouletteBoss?.gun;
     if (this.state !== STATE.Building || !gun?.ammo.length || !this.runnersDeck.length || this.upgradeChoice || this.v26.choices.length) return false;
-    if (gun.aim ? !this.rouletteTarget(cell) : cell != null) return false;
+    if (gun.aim ? !this.rouletteTarget(cell) : cell !== gun.id) return false;
     const [bonus] = gun.ammo.splice(this.rng.int(0, gun.ammo.length - 1), 1);
     const item = cell?.mainItem;
     const target = item ? this.name(item.id) : gun.title;
@@ -3193,7 +3239,7 @@ export class Game {
         }
         break;
     }
-    if (cell) this.roulette.fx({ t: bonus ? 'v25HousePulse' : 'shot', coord: cell.coord });
+    if (item) this.roulette.fx({ t: bonus ? 'v25HousePulse' : 'shot', coord: cell.coord });
     this.flush();
     return true;
   }

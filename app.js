@@ -1,19 +1,20 @@
-import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=2514d7709b';
+import { createRouletteTable } from './roulette-table.js?v=fe575bf597';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=fe575bf597';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=2514d7709b';
-import { playRun, botAct } from './bot.js?v=2514d7709b';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=2514d7709b';
-import { PokerGame } from './poker-engine.js?v=2514d7709b';
-import { PokerV2Game } from './poker-v2-engine.js?v=2514d7709b';
-import { PokerPresentation } from './poker-presentation.js?v=2514d7709b';
-import { GptEffects } from './audience-effects.js?v=2514d7709b';
-import { MONEY_TIERS } from './audience-money.js?v=2514d7709b';
-import { poweredValue } from './poker-data.js?v=2514d7709b';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=2514d7709b';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=2514d7709b';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=2514d7709b';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=2514d7709b';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=2514d7709b';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=fe575bf597';
+import { playRun, botAct } from './bot.js?v=fe575bf597';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=fe575bf597';
+import { PokerGame } from './poker-engine.js?v=fe575bf597';
+import { PokerV2Game } from './poker-v2-engine.js?v=fe575bf597';
+import { PokerPresentation } from './poker-presentation.js?v=fe575bf597';
+import { GptEffects } from './audience-effects.js?v=fe575bf597';
+import { MONEY_TIERS } from './audience-money.js?v=fe575bf597';
+import { poweredValue } from './poker-data.js?v=fe575bf597';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=fe575bf597';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=fe575bf597';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=fe575bf597';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=fe575bf597';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=fe575bf597';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -390,7 +391,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=2514d7709b');
+      const { mountAudience } = await import('./audience-app.js?v=fe575bf597');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -402,8 +403,10 @@ async function boot() {
   buildUiScale();
   // подсказка закреплена — правый клик в любом месте страницы открепляет её (без меню браузера); перехват до обработчиков
   // предметов, чтобы тот же клик не закрепил новый предмет
+  document.addEventListener('contextmenu', rouletteClick, true);
+  document.addEventListener('click', rouletteClick, true);
   document.addEventListener('contextmenu', (e) => { if (ui.pinned) { e.preventDefault(); e.stopPropagation(); pin(null); } }, true);
-  newGame();
+  newGame(undefined, !!data.meta.engine?.v27RoundScore && new URLSearchParams(location.search).get('round') === '16');
   requestAnimationFrame(frame);
 }
 
@@ -415,14 +418,16 @@ window.pod = {
   until(cond, seconds = 600) { for (let i = 0; i < seconds / PHYSICS_DT && !cond(); i++) { game.step(PHYSICS_DT, 4); if (!cond() && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward)) botAct(game); } render(); return game.state; },
   run(seconds = 1, bot = false) { for (let i = 0; i < seconds / PHYSICS_DT; i++) { game.step(PHYSICS_DT, 4); if (bot && (game.state !== STATE.Running || game.roulette.isRunnersAnyRunning() || game.upgradeChoice || game.v29HouseReward)) botAct(game); } render(); return game.state; },
 };
-function newGame(seed) {
+function newGame(seed, finale = false) {
   const GameClass = data.meta.engine?.poker?.version === 2 ? PokerV2Game : data.meta.engine?.poker ? PokerGame : Game;
   const requestedSeed = new URLSearchParams(location.search).get('seed');
   tutorial = data.meta.engine?.mergeTutorial ? new MergeTutorial() : null;
   const runSeed = tutorial ? TUTORIAL_SEED : seed ?? (data.meta.engine?.poker && requestedSeed ? Number(requestedSeed) : undefined);
   sessionStartedAt = performance.now();
   sessionTimer.textContent = '00:00';
-  mountGame(new GameClass(data.__base || data, { seed: runSeed, quirks: prefs.quirks, quotaMult: tutorial ? 1 : prefs.quotaMult }));
+  const run = new GameClass(data.__base || data, { seed: runSeed, quirks: prefs.quirks, quotaMult: tutorial ? 1 : prefs.quotaMult });
+  if (finale) run.startRouletteBuild();
+  mountGame(run);
 }
 
 function mountGame(nextGame) {
@@ -443,6 +448,8 @@ function mountGame(nextGame) {
   ui.v26ShotPreview = null;
   ui.v26ComboRoll = null;
   ui.v26IntroRound = null;
+  rouletteTable.reset();
+  if (nextGame.rouletteBoss) ui.gun = true;
   dismissTutorialRoundRule();
   ui.v26RoundIntro?.remove();
   ui.v26RoundIntro = null;
@@ -497,6 +504,13 @@ function buildTopbar() {
   const sp = document.getElementById('speedSel');
   sp.value = String(prefs.speed);
   sp.onchange = () => { prefs.speed = +sp.value; savePrefs(); };
+  const bossStart = document.getElementById('rouletteStart');
+  bossStart.hidden = !data.meta.engine?.v27RoundScore;
+  bossStart.onclick = () => {
+    ui.bot = false;
+    document.getElementById('botBtn').setAttribute('aria-pressed', 'false');
+    newGame(undefined, true);
+  };
   document.getElementById('restartBtn').onclick = () => newGame();
   const colBtn = document.getElementById('collectionBtn');
   colBtn.hidden = !data.meta.engine?.collection;
@@ -817,14 +831,7 @@ function onCellClick(cell, e) {
   if (ui.packOpening || ui.v25Reveal || v26SpinPending() || v26IntroPending() || ui.shotMerge) return;
   if (e.shiftKey || e.altKey) { pin(cell.mainItem, cell); return; }
   const g = game;
-  if (rouletteAiming()) {
-    if (g.fireRoulette(cell)) {
-      ui.rouletteAim = null;
-      clearHover();
-      ui.screenSig = '';
-    }
-    return;
-  }
+  if (rouletteTable.blocked || rouletteAiming()) return;
   const guided = tutorial?.openingStep(g);
   if (tutorial?.fieldNote(g)) return;
   if (guided && cell.onRoad && guided.coord !== cell.coord) return;
@@ -851,6 +858,7 @@ function onCellClick(cell, e) {
     const staged = incoming && !absorb && usesV26Visuals() && !reducedMotion();
     const previousFx = staged ? new Set(g.roulette.fxQueue) : null;
     if (g.shootField(cell)) {
+      if (g.rouletteBoss) rouletteTable.blast('left', ui.cells.get(cell.coord).el);
       ui.deskSig = '';
       if (!absorb && !(staged && animateShotMerge(from, cell, incoming, previousFx))) shotFly(from, cell);
     }
@@ -859,7 +867,8 @@ function onCellClick(cell, e) {
   pin(cell.mainItem, cell);
 }
 
-const shotOrigin = () => document.querySelector('.qb.first img, #screen .queue .q.first img')?.getBoundingClientRect();
+const shotOrigin = () => (document.querySelector('#screen .rr-gun.left .rr-body') ||
+  document.querySelector('.qb.first img, #screen .queue .q.first img'))?.getBoundingClientRect();
 const usesV26Visuals = () => game.v29 || data.meta.engine?.v26Rules || data.meta.engine?.compoundCombo;
 
 // выстрел: портрет первого из очереди на центральном экране улетает в клетку выстрела; пока летит, новый персонаж в
@@ -1010,11 +1019,7 @@ function mainAction() {
   if (tutorial?.openingStep(g)?.coord != null || tutorial?.fieldNote(g) || tutorial?.guidedPack(g) || tutorial?.deletionLesson(g)) return;
   if (g.poker?.phase === 'placement' && g.state === STATE.Building) { g.placeSpectators(); ui.screenSig = ''; return; }
   if (g.poker && g.state === STATE.Building && g.canPlay()) { ui.hand = null; g.stateBuildingToRunning(); ui.screenSig = ''; return; }
-  if (rouletteAiming()) {
-    ui.rouletteAim = null;
-    ui.screenSig = '';
-    return;
-  }
+  if (rouletteTable.blocked) return;
   if (g.upgradeChoice) return; // сначала выбор варианта прокачки
   if (g.awaitingQuotaClick) { g.continueAfterQuota(); return; }
   switch (g.state) {
@@ -1039,14 +1044,14 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
-  if (roundBoard.open || ui.packOpening || mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
+  if (rouletteTable.blocked || roundBoard.open || ui.packOpening || mergeCopiesPending || ui.shotMerge || v26SpinPending() || ui.v26RoundIntro) acc = 0;
   let n = 0;
   while (acc >= PHYSICS_DT && n < 10) {
     if (game.poker) game.pokerRate = prefs.speed;
     game.step(PHYSICS_DT, prefs.speed);
     if (v26SpinPending() || v26IntroPending() || v26Settling() || game.roulette.fxQueue.some(e => e.t === 'mergeStopCopy')) { acc = 0; break; }
     tutorial?.observe(game);
-    if (ui.bot && !tutorial?.openingStep(game) && !tutorial?.fieldNote(game) && !tutorial?.guidedPack(game) && !tutorial?.deletionLesson(game)
+    if (!rouletteTable.blocked && ui.bot && !tutorial?.openingStep(game) && !tutorial?.fieldNote(game) && !tutorial?.guidedPack(game) && !tutorial?.deletionLesson(game)
       && !ui.v25Reveal && (!game.v29HouseReward || visibleV29HouseReward())) {
       ui.botCooldown -= PHYSICS_DT;
       const running = game.state === STATE.Running;
@@ -1256,6 +1261,11 @@ function render() {
   renderStage();
   renderV26HouseChoice();
   renderV26RoundIntro();
+  if (game.rouletteBoss || ui.wasRoulette) {
+    const active = game.state === STATE.Building && !v26IntroPending() && !v26SpinPending() && !game.v26.choices.length && !game.upgradeChoice;
+    rouletteTable.sync(game, active && game.rouletteBoss?.gun, ui.cells);
+    ui.wasRoulette = !!game.rouletteBoss;
+  }
   if (tutorial || tutorialCoach.isConnected || skipTutorial.isConnected) renderMergeTutorial();
   if (ui.drawer) renderDesk();
   renderHoverCard();
@@ -1577,7 +1587,6 @@ function renderCells() {
     if (!d) continue;
     const it = cell.mainItem;
     d.el.classList.toggle('round-income-target', it?.uid === incomeUid);
-    d.el.classList.toggle('rr-target', rouletteAiming() && game.rouletteTarget(cell));
     if (cell.onRoad) {
       const partner = cell !== hoveredCell && it?.type === 'Card' && !it.settings.isBlocked && partners?.has(it.id);
       d.el.classList.toggle('combo-partner', !!partner);
@@ -1742,6 +1751,13 @@ function renderBall() {
   for (const d of ui.cells.values()) d.el.classList.toggle('stopnext', d === stopD);
   const ball = document.getElementById('ball');
   const run = game.roulette.runners[0];
+  if (!run && game.rouletteBoss?.gun?.id === 'ball' && game.state === STATE.Building) {
+    const [x,y] = cellCenter(game.roulette.field.road[0]);
+    ball.hidden = false;
+    ball.style.left = x + 'px';
+    ball.style.top = y + 'px';
+    return;
+  }
   if (!run) { ball.hidden = true; return; }
   ball.hidden = false;
   const [x, y] = cellCenter(run.pos());
@@ -2748,44 +2764,15 @@ function drainFx() {
 }
 
 // ---- экран в центре ----
-function rouletteAiming() {
-  return game.state === STATE.Building && !!ui.rouletteAim && ui.rouletteAim === game.rouletteBoss?.gun;
-}
-
-function roulettePanel(gun) {
-  const aim = rouletteAiming();
-  const ready = ui.loadedGun === gun;
-  const left = gun.ammo.length;
-  const valid = !gun.aim || [...game.roulette.cells.values()].some(cell => game.rouletteTarget(cell));
-  const spin = game.ballsTotal - game.runnersDeck.length + 1;
-  const rounds = [...gun.ammo].sort((a, b) => b - a).map((value, i) =>
-    el('span', { class: 'rr-bullet' + (value ? '' : ' fatal'), style: '--i:' + i,
-      title: value ? gun.benefit(value) : gun.risk }, value ? (gun.id === 'card' ? '×' : '+') + value : '×'));
-  function useGun() {
-    if (v26IntroPending() || ui.shotMerge || game.rouletteBoss?.gun !== gun) return;
-    if (!ready) ui.loadedGun = gun;
-    else if (gun.aim) ui.rouletteAim = aim ? null : gun;
-    else game.fireRoulette();
-    ui.screenSig = '';
-  }
-  const hint = aim ? gun.aim : gun.result || (!valid ? 'Нет подходящей цели' : 'Стреляй по желанию или жми «Пуск»');
-  const loading = ready && !aim && left === gun.capacity;
-  return el('section', { class: 'rr-panel' + (loading ? ' loading' : '') },
-    el('div', { class: 'rr-caption' }, 'Крутка ' + spin + ' / ' + game.ballsTotal + '  ·  ' + gun.title),
-    el('div', { class: 'rr-ammo', 'aria-label': 'Осталось патронов: ' + left }, rounds),
-    el('div', { class: 'rr-outcomes' },
-      el('span', {}, gun.legend),
-      el('span', { class: 'rr-danger' }, '× ' + gun.risk)),
-    el('div', { class: 'rr-message' + (gun.bad && !aim ? ' rr-danger' : ''), role: 'status' }, hint),
-    el('div', { class: 'rr-actions' },
-      left && valid ? el('button', { type: 'button', class: 'rr-fire', onclick: useGun, 'aria-pressed': String(aim) },
-        el('span', { class: 'rr-revolver', 'aria-hidden': 'true' }, el('i')),
-        !ready ? 'Зарядить' : aim ? 'Отмена' : gun.aim ? 'Прицелиться' : 'Выстрелить') : null,
-      el('button', { type: 'button', class: 'rr-toggle', onclick: () => {
-        ui.rouletteAim = null;
-        ui.stowedGun = gun;
-        ui.screenSig = '';
-      } }, 'К очереди')));
+const rouletteTable = createRouletteTable(el, reducedMotion, () => {
+  ui.screenSig = '';
+  clearHover();
+  pin(null);
+});
+function rouletteAiming() { return rouletteTable.aiming; }
+function rouletteClick(e) {
+  if (!game?.rouletteBoss || game.state !== STATE.Building || v26IntroPending() || v26SpinPending() || ui.shotMerge || ui.packOpening) return;
+  rouletteTable.shoot(game,e,ui.cells);
 }
 
 function renderScreen() {
@@ -2914,14 +2901,10 @@ function renderScreen() {
     default: break;
   }
   if (gun && !v26IntroPending()) {
-    if (ui.stowedGun === gun) {
-      bottom.prepend(el('button', { class: 'btn', onclick: () => {
-        ui.stowedGun = null;
-        ui.screenSig = '';
-      } }, 'Рулетка · ' + gun.ammo.length));
-    } else {
-      mid.replaceChildren(roulettePanel(gun));
-    }
+    mid.replaceChildren(rouletteTable.table(g, gun, bottom.lastChild, item => el('img', {
+      src: spriteOf(item.settings), alt: nm(item.id), ...hov(item, null, {queue:1}),
+    })));
+    bottom = null;
   }
   kids.push(mid, bottom || el('div'));
   // прокачка с выбором (Мерж v11): игра на паузе, на экране — три варианта яруса
