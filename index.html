@@ -1502,7 +1502,6 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 .rr-round.fatal b { color:#fff1cf; background:radial-gradient(circle,#9c122a 44%,#450819 46%,#f44354 54%,#730b20 65%,#230c21 69%); }
 .rr-cards { display:grid; width:100%; min-width:0; max-height:100%; min-height:0; align-self:stretch;
   grid-template-rows:minmax(0,1fr); align-items:center; justify-items:center; }
-.rr-cards > [hidden], .rr-preview[hidden], .rr-preview [hidden] { display:none; }
 .rr-cards .center-card { padding:1.5cqw 2cqw; gap:1cqw; width:min(100%,400px); min-height:0;
   grid-auto-rows:max-content; grid-template-columns:minmax(0,1fr) auto; scrollbar-width:thin; }
 .rr-cards .center-card > * { grid-column:1 / -1; }
@@ -1519,17 +1518,15 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 .rr-cards .combo img { width:clamp(22px,9cqw,45px); height:clamp(22px,9cqw,45px); }
 .rr-cards .v23-recipe-money, .rr-cards .v23-recipe-portrait .own i { font-size:clamp(9px,3cqw,13px); line-height:1; }
 .rr-cards .label { font-size:clamp(9px,3cqw,12px); }
-.rr-preview { position:relative; border-color:#daa358; }
 .rr-cards .hc-desc, .rr-cards .hc-stats { font-size:clamp(11px,3.8cqw,16px); line-height:1.22; }
 .rr-cards .hc-portrait { width:13cqw; height:13cqw; }
 .rr-cards .hc-tags img { width:5.7cqw; height:5.7cqw; }
-.rr-performance { border-top:1px solid var(--rim); padding-top:3px; text-align:left; }
 .rr-controls { display:grid; justify-items:center; width:100%; }
 .rr-controls .press { font-size:4cqw; padding:2cqw 3cqw; min-width:30cqw; }
 /* Нижний край окна с привязкой к оси поля. Оба ствола направлены вверх и в глубину. */
-.rr-rack { position:fixed; z-index:39; bottom:0; translate:-50% 0; width:min(62vw,49dvh,495px);
-  display:flex; pointer-events:none; }
-.rr-gun { position:relative; width:50%; aspect-ratio:340/355; border:0; padding:0; background:none;
+.rr-rack { position:fixed; z-index:39; bottom:0; translate:-50% 0; width:min(96vw,var(--rr-width));
+  display:flex; justify-content:space-between; pointer-events:none; }
+.rr-gun { position:relative; width:min(45%,24.5dvh,248px); aspect-ratio:340/355; border:0; padding:0; background:none;
   color:#93e5ff; font:850 clamp(10px,1vw,16px) var(--mono); filter:drop-shadow(0 10px 6px #050211bb); }
 .rr-gun.rr-boss { color:#ffca66; }
 .rr-gun:disabled { filter:grayscale(1); opacity:.5; }
@@ -1565,7 +1562,7 @@ body:has(.rr-rack) .layout { padding-bottom:min(17dvh,156px); }
 .balls .rr-ball.off { color:#b3a5bd; }
 .rr-ball b { position:absolute; top:88%; padding:0 3px; font-size:11px; background:#24152f; color:var(--good); border-radius:4px; white-space:nowrap; }
 @media (max-width:1080px) {
-  .rr-rack { width:min(60vw,43dvh); }
+  .rr-gun { width:min(35%,21.5dvh); }
   body:has(.rr-rack) .board-wrap { width:min(100%,max(300px,calc(100dvh - var(--rr-top) - min(14dvh,20vw)))); }
   .rr-gun b { font-size:clamp(8px,2.25vw,13px); padding:3px; }
   .rr-gun img { width:1.4em; }
@@ -1672,4 +1669,4 @@ body:has(.rr-rack) .layout { padding-bottom:min(17dvh,156px); }
   </div>
 </div>
 
-<script type="module" src="app.js?v=7782bac22a"></script>
+<script type="module" src="app.js?v=a3b3c7834a"></script>

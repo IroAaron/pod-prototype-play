@@ -1,5 +1,5 @@
-import { STATE } from './engine.js?v=7782bac22a';
-import { mountRevolvers } from './roulette-revolvers.js?v=7782bac22a';
+import { STATE } from './engine.js?v=a3b3c7834a';
+import { mountRevolvers } from './roulette-revolvers.js?v=a3b3c7834a';
 
 // До зарядки показываем состав. Порядок патронов выбирает движок при выстреле.
 const glyph = (gun, n) => n ? (gun.id === 'card' ? '×' : '+') + n : '☠';
@@ -47,6 +47,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       dialog = null;
       charging = null;
       panel.classList.add('ready');
+      rig.ready();
       onChange();
     } }, 'Продолжить');
     dialog = el('dialog', { class:'rr-intro', 'aria-label':'Зарядка револьвера', oncancel:e=>e.preventDefault() },
@@ -60,7 +61,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       reset();
       charging = current = gun;
       panel = el('section', { class:'rr-table' },
-        el('div', { class:'rr-hint' }), el('div', { class:'rr-cards' }, el('div', {class:'center-card rr-preview', hidden:true})),
+        el('div', { class:'rr-hint' }), el('div', { class:'rr-cards' }),
         el('div', { class:'rr-result', role:'status' }),
         el('div', { class:'rr-controls' }));
     }
@@ -71,8 +72,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     });
     const cards = panel.querySelector('.rr-cards');
     queueCard.classList.add('rr-next');
-    cards.querySelector('.rr-next')?.remove();
-    cards.prepend(queueCard);
+    cards.replaceChildren(queueCard);
     const controls = panel.querySelector('.rr-controls');
     if (key !== signature) {
       signature = key;

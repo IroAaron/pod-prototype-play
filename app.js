@@ -1,20 +1,20 @@
-import { createRouletteTable } from './roulette-table.js?v=7782bac22a';
-import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=7782bac22a';
+import { createRouletteTable } from './roulette-table.js?v=a3b3c7834a';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=a3b3c7834a';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=7782bac22a';
-import { playRun, botAct } from './bot.js?v=7782bac22a';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=7782bac22a';
-import { PokerGame } from './poker-engine.js?v=7782bac22a';
-import { PokerV2Game } from './poker-v2-engine.js?v=7782bac22a';
-import { PokerPresentation } from './poker-presentation.js?v=7782bac22a';
-import { GptEffects } from './audience-effects.js?v=7782bac22a';
-import { MONEY_TIERS } from './audience-money.js?v=7782bac22a';
-import { poweredValue } from './poker-data.js?v=7782bac22a';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=7782bac22a';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=7782bac22a';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=7782bac22a';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=7782bac22a';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=7782bac22a';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=a3b3c7834a';
+import { playRun, botAct } from './bot.js?v=a3b3c7834a';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a3b3c7834a';
+import { PokerGame } from './poker-engine.js?v=a3b3c7834a';
+import { PokerV2Game } from './poker-v2-engine.js?v=a3b3c7834a';
+import { PokerPresentation } from './poker-presentation.js?v=a3b3c7834a';
+import { GptEffects } from './audience-effects.js?v=a3b3c7834a';
+import { MONEY_TIERS } from './audience-money.js?v=a3b3c7834a';
+import { poweredValue } from './poker-data.js?v=a3b3c7834a';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a3b3c7834a';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a3b3c7834a';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=a3b3c7834a';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a3b3c7834a';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a3b3c7834a';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -391,7 +391,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=7782bac22a');
+      const { mountAudience } = await import('./audience-app.js?v=a3b3c7834a');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -2883,7 +2883,6 @@ function renderScreen() {
       break;
     }
     case STATE.Running:
-      if (g.rouletteBoss) mid.append(el('div', { class:'center-card rr-preview', hidden:true }));
       if (g.v26 && g.roundScore == null) mid.append(spinMoney());
       if (run) mid.append(el('div', { class: 'mono muted' }, `осталось ${Math.ceil(Math.max(0, run.runLength - run.passed))} кл.`));
       if (g.allowManualBallStop) {
@@ -4304,19 +4303,6 @@ function renderHoverCard() {
   let cell = ui.hoverCell;
   let it = cell ? cell.mainItem : ui.hover;
   let extra = it === ui.hover ? (ui.hoverExtra || {}) : {};
-  // В финале наведение временно подменяет карточку очереди в центре поля.
-  const preview = game.rouletteBoss && document.querySelector('#screen .rr-preview');
-  if (preview) {
-    const queue = preview.parentNode.querySelector('.rr-next');
-    const card = !!it && ['Card','House'].includes(settingsOf(it).type) && !houseCovered(it);
-    if (preview.hidden === card) preview.hidden = !card;
-    if (queue && queue.hidden !== card) queue.hidden = card;
-    if (card || !it) {
-      box.hidden = spinBox.hidden = true;
-      hoverHint(null);
-      if (!card) return;
-    }
-  }
   if (!ui.pinned && !it && data.meta.engine?.v26Rules && ui.hoverEl?.classList.contains('v26-house-slot')) {
     spinBox.hidden = true;
     if (ui.hoverSig !== 'next-house-slot' || box.hidden) {
@@ -4346,9 +4332,9 @@ function renderHoverCard() {
     hoverHint(null);
     return;
   }
-  if (ui.pinned && !preview) { it = ui.pinned; cell = ui.pinnedCell && ui.pinnedCell.mainItem === it ? ui.pinnedCell : (it.parent instanceof Object && it.parent?.coord ? it.parent : null); extra = ui.pinnedExtra || {}; }
+  if (ui.pinned) { it = ui.pinned; cell = ui.pinnedCell && ui.pinnedCell.mainItem === it ? ui.pinnedCell : (it.parent instanceof Object && it.parent?.coord ? it.parent : null); extra = ui.pinnedExtra || {}; }
   // правило queueTooltip (Мерж v13, v14): ни на кого не навелись — подсказка того, кем будем стрелять (первый в очереди)
-  else if (!it && data.meta.engine?.queueTooltip && game.state === STATE.Building && game.nextItem && game.bullets > 0) { it = game.nextItem; cell = null; extra = { queue: 1 }; }
+  else if (!it && !game.rouletteBoss && data.meta.engine?.queueTooltip && game.state === STATE.Building && game.nextItem && game.bullets > 0) { it = game.nextItem; cell = null; extra = { queue: 1 }; }
   box.classList.toggle('pinned', !!ui.pinned && it === ui.pinned);
   if (!it || houseCovered(it)) {
     if (!box.hidden) { box.hidden = spinBox.hidden = true; ui.hoverSig = ''; }
@@ -4359,15 +4345,6 @@ function renderHoverCard() {
   const contribution = cell && inst && cell.mainItem === inst && game.lastSpinContributions.get(inst.uid);
   const sig = [it.uid ?? it.id, game.pokerCardPayout&&cell?.onRoad?pokerCellIncome(game,cell):'',inst && [inst.moneyValue, inst.mainValue, inst.houseLocked, inst.houseLevel, inst.heat, inst.heatLimit, inst.activateCount, inst.successAdd, inst.tags.length, colorOf(inst)].join(), cell && [cell.activateCount, cell.durations.length, cell.mainValue].join(), JSON.stringify(extra), ui.pinned === it, ui.descOpen, ui.hintKey, ui.pairKey, game.deckPacks.total(), game.deckPacks.items.length, game.handDeck.total(),
     data.meta.engine?.mergeV23 ? mergeOwnershipKey() : '', contribution && Object.values(contribution).join(), queueHasSpecialAbility(it, cell, extra)].join('|');
-  if (preview && !preview.hidden) {
-    if (preview.dataset.signature !== sig) {
-      preview.dataset.signature = sig;
-      const stats = el('div', { class:'rr-performance' });
-      renderHoverSpinCard(stats, contribution);
-      preview.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean), stats);
-    }
-    return;
-  }
   if (sig === ui.hoverSig && !box.hidden) return;
   ui.hoverSig = sig;
   box.replaceChildren(...hoverCardContent(it, cell, extra).filter(Boolean));
