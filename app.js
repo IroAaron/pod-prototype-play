@@ -1,20 +1,20 @@
-import { createRouletteTable } from './roulette-table.js?v=fe575bf597';
-import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=fe575bf597';
+import { createRouletteTable } from './roulette-table.js?v=5613124ccf';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=5613124ccf';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=fe575bf597';
-import { playRun, botAct } from './bot.js?v=fe575bf597';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=fe575bf597';
-import { PokerGame } from './poker-engine.js?v=fe575bf597';
-import { PokerV2Game } from './poker-v2-engine.js?v=fe575bf597';
-import { PokerPresentation } from './poker-presentation.js?v=fe575bf597';
-import { GptEffects } from './audience-effects.js?v=fe575bf597';
-import { MONEY_TIERS } from './audience-money.js?v=fe575bf597';
-import { poweredValue } from './poker-data.js?v=fe575bf597';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=fe575bf597';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=fe575bf597';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=fe575bf597';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=fe575bf597';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=fe575bf597';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=5613124ccf';
+import { playRun, botAct } from './bot.js?v=5613124ccf';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=5613124ccf';
+import { PokerGame } from './poker-engine.js?v=5613124ccf';
+import { PokerV2Game } from './poker-v2-engine.js?v=5613124ccf';
+import { PokerPresentation } from './poker-presentation.js?v=5613124ccf';
+import { GptEffects } from './audience-effects.js?v=5613124ccf';
+import { MONEY_TIERS } from './audience-money.js?v=5613124ccf';
+import { poweredValue } from './poker-data.js?v=5613124ccf';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=5613124ccf';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=5613124ccf';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=5613124ccf';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=5613124ccf';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=5613124ccf';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -391,7 +391,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=fe575bf597');
+      const { mountAudience } = await import('./audience-app.js?v=5613124ccf');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -777,6 +777,12 @@ function buildLayout() {
   const ball = el('div', { class: 'ball', id: 'ball', hidden: true });
   // Мерж v17: призрак шара — клетка, где встанет следующий шар (до крутки)
   const ghost = el('div', { class: 'ball-ghost', id: 'ballGhost', hidden: true, title: 'Здесь встанет шар, если не нажимать и механики не изменят ход' });
+  // ЛКМ сквозь шар сохраняет обычный выстрел по клетке под ним.
+  for (const overlay of [ball, ghost]) overlay.addEventListener('click', e => {
+    if (!overlay.classList.contains('rr-mark')) return;
+    const target = document.elementsFromPoint(e.clientX, e.clientY).find(node => node.classList.contains('cell'));
+    target?.click();
+  });
   const floaters = el('div', { class: 'floaters', id: 'floaters' });
   ui.beamSig = '';
   const beams = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -853,12 +859,15 @@ function onCellClick(cell, e) {
   if (g.state === STATE.Building && ui.gun && cell.mainItem) {
     if (g.poker) { if (g.shootField(cell)) ui.screenSig = ''; return; }
     const absorb = g.v24 && g.canAbsorbNextItem(cell);
-    const from = absorb ? null : shotOrigin();
+    let from = absorb ? null : shotOrigin();
     const incoming = g.nextItem?.settings;
     const staged = incoming && !absorb && usesV26Visuals() && !reducedMotion();
     const previousFx = staged ? new Set(g.roulette.fxQueue) : null;
     if (g.shootField(cell)) {
-      if (g.rouletteBoss) rouletteTable.blast('left', ui.cells.get(cell.coord).el);
+      if (g.rouletteBoss) {
+        const muzzle = rouletteTable.blast('left', ui.cells.get(cell.coord).el);
+        if (!absorb && muzzle) from = muzzle;
+      }
       ui.deskSig = '';
       if (!absorb && !(staged && animateShotMerge(from, cell, incoming, previousFx))) shotFly(from, cell);
     }
@@ -867,8 +876,7 @@ function onCellClick(cell, e) {
   pin(cell.mainItem, cell);
 }
 
-const shotOrigin = () => (document.querySelector('#screen .rr-gun.left .rr-body') ||
-  document.querySelector('.qb.first img, #screen .queue .q.first img'))?.getBoundingClientRect();
+const shotOrigin = () => document.querySelector('.qb.first img, #screen .queue .q.first img')?.getBoundingClientRect();
 const usesV26Visuals = () => game.v29 || data.meta.engine?.v26Rules || data.meta.engine?.compoundCombo;
 
 // выстрел: портрет первого из очереди на центральном экране улетает в клетку выстрела; пока летит, новый персонаж в
@@ -2902,7 +2910,7 @@ function renderScreen() {
   }
   if (gun && !v26IntroPending()) {
     mid.replaceChildren(rouletteTable.table(g, gun, bottom.lastChild, item => el('img', {
-      src: spriteOf(item.settings), alt: nm(item.id), ...hov(item, null, {queue:1}),
+      src: spriteOf(item.settings), alt: nm(item.id),
     })));
     bottom = null;
   }
@@ -3274,7 +3282,11 @@ function renderSide() {
     renderV26Quota(g, score);
     renderV26Combo(comboShown, pendingCombo);
   }
-  const sig = [g.state, g.roundNumber, g.v26 ? '' : score, r.moneyQuota, g.v26 ? '' : comboShown, g.bullets, ballsLeft, g.enemy?.killed, g.enemy?.penalized, g.nextItem?.uid, g.nextItems.map((i) => i.uid).join(), deckSig(), g.artefactsDeck.items.length, g.artefactsDeck2.items.map((a) => a.id).join(), ui.hand?.uid, g.poker?.serial].join('|');
+  const bossBalls = g.rouletteBoss ? g.state === STATE.Running
+    ? [...r.runners.filter(ball => ball.isRunning()), ...g.runnersDeck]
+    : g.runnersDeck : null;
+  const ballSig = bossBalls?.map(ball => [ball.bossSlot, ball.extraDistance].join(':')).join(',');
+  const sig = [g.state, g.roundNumber, ballSig, g.v26 ? '' : score, r.moneyQuota, g.v26 ? '' : comboShown, g.bullets, ballsLeft, g.enemy?.killed, g.enemy?.penalized, g.nextItem?.uid, g.nextItems.map((i) => i.uid).join(), deckSig(), g.artefactsDeck.items.length, g.artefactsDeck2.items.map((a) => a.id).join(), ui.hand?.uid, g.poker?.serial].join('|');
   if (sig === ui.sideSig) return;
   ui.sideSig = sig;
   const side = document.getElementById(g.v26 ? 'v26-side-content' : 'side');
@@ -3284,7 +3296,15 @@ function renderSide() {
     g.v24 && !g.v26 ? el('div', { class: 'panel v24-combo' },
       el('span', { class: 'label' }, 'Комбо'),
       el('strong', { id: 'v24-combo-value', class: 'mono', 'aria-label': 'Множитель дохода' }, comboText(comboShown))) : null,
-    el('div', { class: 'panel res-block', title: `Шары: осталось ${ballsLeft}` }, el('div', { class: 'balls' }, Array.from({ length: Math.max(ballsLeft, g.ballsTotal || 0, 1) }, (_, i) => el('i', { class: `ballico${i < ballsLeft ? '' : ' off'}` })))),
+    el('div', { class: 'panel res-block', title: `Шары: осталось ${ballsLeft}` }, el('div', { class: 'balls' }, Array.from({ length: Math.max(ballsLeft, g.ballsTotal || 0, 1) }, (_, i) => {
+        if (!bossBalls) return el('i', { class: `ballico${i < ballsLeft ? '' : ' off'}` });
+        const runner = bossBalls.find(ball => ball.bossSlot === i + 1);
+        const bonus = runner?.extraDistance;
+        const title = 'Шар №' + (i + 1) + (runner ? (runner === bossBalls[0] ? ' · текущий' : '') : ' · недоступен');
+        return el('i', { class:'ballico rr-ball' + (runner ? '' : ' off') + (runner === bossBalls[0] ? ' current' : ''),
+          'data-ball-slot':i + 1, title: title + (bonus ? ' · +' + bonus + ' кл.' : '') }, String(i+1),
+          bonus ? el('b', {}, '+' + bonus) : null);
+      }))),
     data.meta.engine?.queueLayout && g.state === STATE.Building ? queueBullets(g) : el('div', { class: 'panel res-block', title: `Патроны: ${g.bullets} из ${g.maxBullets} (золотые — обязательные: ${g.maxBullets - g.minToRunBullets}, серебряные — нет: ${g.minToRunBullets})` },
       el('div', { class: 'bullets' }, Array.from({ length: g.maxBullets }, (_, i) => bullet(`${i >= g.maxBullets - g.minToRunBullets ? 'opt' : 'req'}${i < g.maxBullets - g.bullets ? ' spent' : ''}`)))),
     deckPanel(),

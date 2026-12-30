@@ -1,39 +1,17 @@
+import { STATE } from './engine.js?v=5613124ccf';
+import { mountRevolvers } from './roulette-revolvers.js?v=5613124ccf';
+
 // Состав заряда виден всегда. Место очередного патрона выбирает движок при выстреле.
 const glyph = (gun, n) => n ? (gun.id === 'card' ? '×' : '+') + n : '☠';
-const instruction = { card: 'по челу', house: 'по домику', combo: 'по комбо', ball: 'по шару' };
-
-function revolver(key) {
-  const metal = 'url(#steel-' + key + ')';
-  const trim = key === 'left' ? '#78eaff' : '#ffc661';
-  return `<svg viewBox="0 0 210 128" aria-hidden="true">
-    <defs>
-      <linearGradient id="steel-${key}" x2="0" y2="1">
-        <stop stop-color="#f6efff"/><stop offset=".18" stop-color="#a9adc6"/><stop offset=".42" stop-color="#575871"/>
-        <stop offset=".55" stop-color="#252136"/><stop offset="1" stop-color="#747387"/>
-      </linearGradient>
-      <linearGradient id="wood-${key}" x2="1" y2=".3">
-        <stop stop-color="#311724"/><stop offset=".5" stop-color="#ac5341"/><stop offset="1" stop-color="#472133"/>
-      </linearGradient>
-    </defs>
-    <g stroke="#100c1e" stroke-width="4" stroke-linejoin="round" fill="${metal}">
-      <path d="M37 45Q14 32 19 13L36 24 48 25 85 17 177 17 182 8 191 8 192 17 204 17 204 43 112 43 92 66 64 66 48 59 42 79 25 64Z"/>
-      <path d="M52 56H93C98 95 39 85 52 56Z" fill="none" stroke="#afa7b0" stroke-width="6"/>
-      <path d="M70 53Q63 70 80 74Q57 76 59 53Z" fill="${trim}" stroke-width="2"/>
-      <path d="M28 42Q3 64 7 110L3 118Q12 126 43 122L48 108Q42 91 61 63L49 46Z"/>
-      <path fill="url(#wood-${key})" d="M28 52Q14 66 13 111L37 114Q37 84 54 62Z"/>
-      <path d="M48 20H100V55H48Z" rx="6" fill="${metal}"/>
-      <path d="M56 31H92M56 44H92" stroke-linecap="round" stroke-width="7"/>
-      <path d="M106 27H204M118 39H192" stroke-width="3"/>
-      <path d="M44 21L104 16 107 21H44Z" fill="${trim}" stroke="none"/>
-      <circle cx="32" cy="82" r="8" fill="${trim}"/><circle cx="32" cy="82" r="3" fill="#302030"/>
-      <path d="M112 20H173" stroke="${trim}" stroke-width="3"/>
-    </g></svg>`;
-}
+const instruction = { card: 'по челу', house: 'по домику', combo: 'по комбо', ball: 'по любому шару' };
 
 export function createRouletteTable(el, reducedMotion, onChange) {
   let current, dialog, panel, selected, charging, busy, signature;
+  let rig;
   const targets = new Set();
   function reset() {
+    rig?.remove();
+    rig = null;
     dialog?.remove();
     dialog = panel = current = selected = charging = busy = null;
     signature = '';
@@ -89,20 +67,23 @@ export function createRouletteTable(el, reducedMotion, onChange) {
         el('div', { class:'rr-controls' }));
     }
     const key = [gun.result,gun.ammo.length,game.bullets,game.nextItem?.uid,game.allowedToRun,selected === gun].join('|');
+    if (!rig) rig = mountRevolvers(el, reducedMotion, risk => {
+      selected = risk && selected !== gun ? gun : null;
+      onChange();
+    });
     const controls = panel.querySelector('.rr-controls');
     if (key !== signature) {
       signature = key;
       const left = gun.ammo.length;
       const tag = gun.bad ? ' bad' : '';
-      const normal = el('button',{class:'rr-gun left',title:'Обычные выстрелы из очереди',onclick:()=>{ selected=null;onChange(); }},
-        el('b',{}, 'ЛКМ · ' + game.bullets),el('span',{class:'rr-body',html:revolver('left')}),
-        game.nextItem ? portrait(game.nextItem) : null);
-      const risk = el('button',{class:'rr-gun rr-boss',disabled:!left,title:'Выбрать револьвер рулетки',onclick:()=>{
-        selected = selected === gun ? null : gun;
-        onChange();
-      },'aria-pressed':String(selected===gun)},el('b',{}, 'ПКМ · ' + left + ' / 6'),el('span',{class:'rr-body',html:revolver('right')}));
-      controls.replaceChildren(normal, launch, risk);
-      panel.querySelector('.rr-hint').textContent = 'Крутка ' + (game.ballsTotal-game.runnersDeck.length+1) + '/3  ·  ' +
+      const {normal, risk} = rig;
+      normal.querySelector('b').textContent = 'ЛКМ · ' + game.bullets;
+      if (game.nextItem) normal.querySelector('b').prepend(portrait(game.nextItem));
+      risk.disabled = !left;
+      risk.setAttribute('aria-pressed',String(selected===gun));
+      risk.querySelector('b').textContent = 'ПКМ · ' + left + ' / 6';
+      controls.replaceChildren(launch);
+      panel.querySelector('.rr-hint').textContent = 'Крутка ' + game.runnersDeck[0].bossSlot + '/3  ·  ' +
         (left ? (selected===gun ? 'Нажми ' : 'ПКМ ') + instruction[gun.id] : 'Барабан пуст');
       panel.querySelector('.rr-result').className = 'rr-result' + tag;
       const message = panel.querySelector('.rr-result');
@@ -120,6 +101,19 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     return panel;
   }
   function sync(game,gun,cells) {
+    if (!gun && current && game.rouletteBoss?.gun === current && game.state === STATE.Running) {
+      // На время движения шара руки опускаются, стрелять и подсвечивать цели уже нельзя.
+      if (!rig.normal.classList.contains('lowered')) {
+        for (const tile of targets) tile.classList.remove('rr-mark');
+        targets.clear();
+        selected = null;
+        for (const button of [rig.normal,rig.risk]) {
+          button.classList.add('lowered');
+          button.disabled = true;
+        }
+      }
+      return;
+    }
     if (!gun) {
       if (current) reset();
       return;
@@ -130,7 +124,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     if (!charging && !busy && gun.ammo.length) {
       if (gun.id === 'combo') next.add(document.querySelector('.v26-combo'));
       else if (gun.id === 'ball') {
-        next.add(document.querySelector('.balls .ballico:not(.off)'));
+        for (const tile of document.querySelectorAll('.balls .rr-ball:not(.off)')) next.add(tile);
         for (const id of ['ball','ballGhost']) {
           const node = document.getElementById(id);
           if (!node.hidden) next.add(node);
@@ -148,19 +142,12 @@ export function createRouletteTable(el, reducedMotion, onChange) {
   }
   function blast(side, target) {
     if (reducedMotion()) return;
-    const pistol = panel?.querySelector((side === 'right' ? '.rr-boss' : '.rr-gun.left') + ' .rr-body');
-    if (!pistol) return;
-    const box = pistol.getBoundingClientRect();
+    if (!rig) return;
+    const {x,y,breechX,breechY} = rig.fire(side,target);
     const to = target.getBoundingClientRect();
-    const cx = box.left + box.width / 2, cy = box.top + box.height * .25;
-    const bearing = Math.atan2(to.top + to.height/2 - cy, to.left + to.width/2 - cx);
-    const x = cx + box.width * .47 * Math.cos(bearing);
-    const y = cy + box.width * .47 * Math.sin(bearing);
     const dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
-    const angle = bearing;
-    const turn = angle*180/Math.PI + (side === 'right' ? (angle < 0 ? 180 : -180) : 0);
+    const angle = Math.atan2(dy,dx);
     const kick = side==='left' ? -1 : 1;
-    pistol.animate([{rotate:'0deg'}, {rotate:turn+'deg',offset:.27},{rotate:(turn+kick*14)+'deg',translate: kick*9+'px 4px',offset:.38},{rotate:'0deg'}],{duration:380});
     const flash = el('div',{class:'rr-flash'});
     const line = el('div',{class:'rr-tracer'});
     const shell = el('div',{class:'rr-shell'});
@@ -168,6 +155,8 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       obj.style.left = x+'px'; obj.style.top = y+'px';
       document.body.append(obj);
     }
+    shell.style.left = breechX + 'px';
+    shell.style.top = breechY + 'px';
     line.style.width = Math.hypot(dx,dy)+'px';
     line.style.rotate = angle+'rad';
     const animate = (obj,frames,duration,delay=90) => obj.animate(frames,{duration,delay,fill:'both'}).finished.finally(()=>obj.remove());
@@ -176,7 +165,9 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     animate(shell,[{transform:'translate(0,0)'},{transform:'translate('+kick*27+'px,-42px) rotate(150deg)',offset:.38},
       {transform:'translate('+kick*55+'px,65px) rotate(470deg)',opacity:0}],480);
     target.animate([{filter:'brightness(3)'},{filter:'brightness(1)'}],{duration:300,delay:175});
-    panel.querySelector('.rr-cylinder').animate([{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:310,easing:'ease-out'});
+    if (side === 'left') return {left:x-17,top:y-17,width:34,height:34};
+    panel.querySelector('.rr-cylinder').animate(
+      [{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:310,easing:'ease-out'});
   }
   function shoot(game,e,cells) {
     if (!current || game.rouletteBoss?.gun !== current || (!selected && e.type !== 'contextmenu')) return false;
@@ -187,14 +178,18 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     e.stopPropagation();
     if (!tile || busy || charging || !targets.has(tile)) return true;
     const gun = current;
-    const dest = gun.aim ? [...game.roulette.cells.values()].find(c=>cells.get(c.coord)?.el===tile) : gun.id;
+    const dest = gun.aim ? [...game.roulette.cells.values()].find(c => cells.get(c.coord)?.el === tile) : gun.id;
+    const ball = tile.dataset.ballSlot
+      ? game.runnersDeck.find(run => run.bossSlot === Number(tile.dataset.ballSlot))
+      : game.runnersDeck[0];
+    if (!ball) return true;
     const rect = tile.getBoundingClientRect();
     busy = gun;
     selected = null;
     blast('right',tile);
     setTimeout(()=>{
       if (current !== gun) return;
-      if (game.fireRoulette(dest) && !reducedMotion()) {
+      if (game.fireRoulette(dest, ball) && !reducedMotion()) {
         const label = el('div', {class:'rr-impact' + (gun.bad ? ' bad' : '')}, gun.result.split(' · ').at(-1));
         label.style.left = Math.max(90,Math.min(innerWidth - 90,rect.left + rect.width/2)) + 'px';
         label.style.top = Math.max(65,rect.top) + 'px';

@@ -1,8 +1,8 @@
-import { rouletteGuns, nextGun } from './roulette-guns.js?v=fe575bf597';
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=fe575bf597';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=fe575bf597';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=fe575bf597';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=fe575bf597';
+import { rouletteGuns, nextGun } from './roulette-guns.js?v=5613124ccf';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=5613124ccf';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=5613124ccf';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=5613124ccf';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=5613124ccf';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -2630,6 +2630,8 @@ export class Game {
       run.initializeMainValue(this.rng);
       this.runnersDeck.push(run);
     }
+    // Номер крутки сохраняется, даже если в барабане уничтожили шар из середины очереди.
+    if (this.rouletteBoss) this.runnersDeck.forEach((runner, i) => { runner.bossSlot = i + 1; });
     this.ballsTotal = this.runnersDeck.length; // интерфейс: сколько шаров было в раунде (потраченные — пунктиром)
     // невидимые артефакты правил раунда
     const toAppend = [];
@@ -3203,23 +3205,28 @@ export class Game {
     return gun?.id === 'house' && !cell.onRoad && !!cell.mainItem?.settings.v25House && !cell.mainItem.houseLocked;
   }
 
-  fireRoulette(cell = null) {
+  fireRoulette(cell = null, ball = this.runnersDeck[0]) {
     const gun = this.rouletteBoss?.gun;
     if (this.state !== STATE.Building || !gun?.ammo.length || !this.runnersDeck.length || this.upgradeChoice || this.v26.choices.length) return false;
     if (gun.aim ? !this.rouletteTarget(cell) : cell !== gun.id) return false;
+    const ballIndex = gun.id === 'ball' ? this.runnersDeck.indexOf(ball) : -1;
+    if (gun.id === 'ball' && ballIndex < 0) return false;
     const [bonus] = gun.ammo.splice(this.rng.int(0, gun.ammo.length - 1), 1);
     const item = cell?.mainItem;
-    const target = item ? this.name(item.id) : gun.title;
+    const target = gun.id === 'ball' ? 'Шар №' + ball.bossSlot : item ? this.name(item.id) : gun.title;
     gun.bad = !bonus;
     gun.result = target + ' · ' + (bonus ? gun.benefit(bonus) : gun.risk);
     this.roulette.log(gun.result, 'phase');
     switch (gun.id) {
       case 'ball':
-        if (!bonus) {
+        if (bonus) ball.extraDistance = (ball.extraDistance ?? 0) + bonus;
+        else if (ballIndex === 0) {
           gun.lost = true;
           return this.stateBuildingToRunning();
+        } else {
+          this.runnersDeck.splice(ballIndex, 1);
+          gun.result = target + ' · Шар уничтожен';
         }
-        this.runnersDeck[0].extraDistance = (this.runnersDeck[0].extraDistance ?? 0) + bonus;
         break;
       case 'card':
         if (bonus) item.moneyValue *= bonus;
