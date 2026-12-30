@@ -1,7 +1,7 @@
-import { STATE } from './engine.js?v=5613124ccf';
-import { mountRevolvers } from './roulette-revolvers.js?v=5613124ccf';
+import { STATE } from './engine.js?v=7782bac22a';
+import { mountRevolvers } from './roulette-revolvers.js?v=7782bac22a';
 
-// Состав заряда виден всегда. Место очередного патрона выбирает движок при выстреле.
+// До зарядки показываем состав. Порядок патронов выбирает движок при выстреле.
 const glyph = (gun, n) => n ? (gun.id === 'card' ? '×' : '+') + n : '☠';
 const instruction = { card: 'по челу', house: 'по домику', combo: 'по комбо', ball: 'по любому шару' };
 
@@ -25,29 +25,27 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     const button = el('button', { type:'button', class:'btn primary', onclick: async () => {
       button.disabled = true;
       const overlay = dialog;
-      const holes = panel.querySelectorAll('.rr-hole');
       if (!reducedMotion()) {
+        const holes = rig.chambers();
         const flights = bullets.map((bullet, i) => {
           const start = bullet.firstChild.getBoundingClientRect();
-          const end = holes[i].getBoundingClientRect();
-          const dx = end.x + end.width / 2 - start.x - start.width / 2;
-          const dy = end.y + end.height / 2 - start.y - start.height / 2;
+          const dx = holes[i].x - start.x - start.width / 2;
+          const dy = holes[i].y - start.y - start.height / 2;
           return bullet.animate([{ transform:'translate(0,0)' }, { transform:'translate(' + dx + 'px,' + dy + 'px) scale(.38)', opacity:0 }],
-            { duration:380, delay:i*100, easing:'ease-in', fill:'forwards' }).finished;
+            { duration:380, delay:i*100, easing:'ease-in', fill:'forwards' }).finished.then(() => {
+              if (dialog === overlay) rig.seat(i + 1);
+            });
         });
         overlay.classList.add('loading');
-        holes.forEach((hole,i)=>hole.style.animationDelay = (320 + i*100) + 'ms');
-        panel.classList.add('charging');
         await Promise.allSettled(flights);
         if (dialog !== overlay) return;
-        panel.querySelector('.rr-cylinder').animate([{transform:'rotate(0deg)'},{transform:'rotate(720deg)'}], {duration:540,easing:'ease-out'});
-        await new Promise(done=>setTimeout(done,540));
-      }
+        rig.turn();
+        await new Promise(done=>setTimeout(done,380));
+      } else rig.seat(bullets.length);
       if (dialog !== overlay) return;
       overlay.remove();
       dialog = null;
       charging = null;
-      panel.classList.remove('charging','empty');
       panel.classList.add('ready');
       onChange();
     } }, 'Продолжить');
@@ -57,12 +55,12 @@ export function createRouletteTable(el, reducedMotion, onChange) {
     document.body.append(dialog);
     dialog.showModal();
   }
-  function table(game, gun, launch, portrait) {
+  function table(game, gun, launch, queueCard, portrait) {
     if (gun !== current) {
       reset();
       charging = current = gun;
-      panel = el('section', { class:'rr-table empty' },
-        el('div', { class:'rr-hint' }), el('div', { class:'rr-cylinder' }),
+      panel = el('section', { class:'rr-table' },
+        el('div', { class:'rr-hint' }), el('div', { class:'rr-cards' }, el('div', {class:'center-card rr-preview', hidden:true})),
         el('div', { class:'rr-result', role:'status' }),
         el('div', { class:'rr-controls' }));
     }
@@ -71,6 +69,10 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       selected = risk && selected !== gun ? gun : null;
       onChange();
     });
+    const cards = panel.querySelector('.rr-cards');
+    queueCard.classList.add('rr-next');
+    cards.querySelector('.rr-next')?.remove();
+    cards.prepend(queueCard);
     const controls = panel.querySelector('.rr-controls');
     if (key !== signature) {
       signature = key;
@@ -81,7 +83,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       if (game.nextItem) normal.querySelector('b').prepend(portrait(game.nextItem));
       risk.disabled = !left;
       risk.setAttribute('aria-pressed',String(selected===gun));
-      risk.querySelector('b').textContent = 'ПКМ · ' + left + ' / 6';
+      risk.querySelector('b').textContent = left ? 'ПКМ · ' + gun.title : 'Пусто';
       controls.replaceChildren(launch);
       panel.querySelector('.rr-hint').textContent = 'Крутка ' + game.runnersDeck[0].bossSlot + '/3  ·  ' +
         (left ? (selected===gun ? 'Нажми ' : 'ПКМ ') + instruction[gun.id] : 'Барабан пуст');
@@ -89,14 +91,6 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       const message = panel.querySelector('.rr-result');
       if (gun.result) message.textContent = gun.result;
       else message.replaceChildren(gun.legend, el('span',{class:'rr-bad'}, ' / ' + gun.risk));
-      const inventory = [...gun.ammo].sort((a,b)=>b-a);
-      panel.querySelector('.rr-cylinder').replaceChildren(
-        ...Array.from({length:6},(_,i)=>{
-          const value = inventory[i];
-          const title = value == null ? 'Пусто' : value ? gun.benefit(value) : gun.risk;
-          return el('span', {class:'rr-hole',style:'--a:'+i*60+'deg',title},
-            value == null ? null : el('b',{class:value?'':'fatal'},glyph(gun,value)));
-        }));
     }
     return panel;
   }
@@ -166,8 +160,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       {transform:'translate('+kick*55+'px,65px) rotate(470deg)',opacity:0}],480);
     target.animate([{filter:'brightness(3)'},{filter:'brightness(1)'}],{duration:300,delay:175});
     if (side === 'left') return {left:x-17,top:y-17,width:34,height:34};
-    panel.querySelector('.rr-cylinder').animate(
-      [{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:310,easing:'ease-out'});
+
   }
   function shoot(game,e,cells) {
     if (!current || game.rouletteBoss?.gun !== current || (!selected && e.type !== 'contextmenu')) return false;

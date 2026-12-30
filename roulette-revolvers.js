@@ -1,21 +1,21 @@
 // Локальная ось X направлена вдоль ствола. Детали отрисованы от дальнего края к ближнему.
-function drawGun(canvas, risk, angle, recoil, rotation) {
+function drawGun(canvas, risk, recoil, rotation, loaded) {
   const c = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
   c.clearRect(0,0,w,h);
   c.save();
-  c.translate(w * (risk ? .67 : .33), h * .55);
+  c.translate(w * (risk ? .38 : .62), h * .855);
   c.scale((risk ? -1 : 1)*w/340,w/340);
-  c.rotate(-angle - recoil * (risk ? .31 : .14));
+  c.rotate(-.79 - recoil * (risk ? .22 : .12));
   c.translate(-recoil * (risk ? 23 : 15), 0);
   const gold = risk ? '#ffba47' : '#6de9ff';
   const bevel = risk ? '#a77132' : '#578aa6';
   const edge = '#0a0814';
-  const tilt = .25 + angle * .17 + recoil*.23;
+  const tilt = .49 + recoil*.23;
   const project = ([x,y,z]) => {
-    const k = 560 / (560 + x * .49 - z * .86);
-    return [(x*.87 + .49*z)*k, (y + tilt*(z - x*.46))*k];
+    const k = 500 / (500 + x * .7 - z * .71);
+    return [(x*.71 + .7*z)*k, (y + tilt*(z - x*.5))*k];
   };
   function face(points, paint, outline = edge, line = 1.3) {
     c.beginPath();
@@ -104,25 +104,41 @@ function drawGun(canvas, risk, angle, recoil, rotation) {
   const circle = (y,z,r,paint) => face(Array.from({length:24},(_,i)=>{
     const a=i*Math.PI/12;return [-16,-18+y+r*Math.sin(a),z+r*Math.cos(a)];
   }),paint,edge);
+  const pixel = xyz => c.getTransform().transformPoint(new DOMPoint(...project(xyz)));
+  const holes = [];
   circle(0,0,radius,steel);
   for(let i=0;i<6;i++) {
     const a=rotation + i*Math.PI/3;
     const y=Math.sin(a)*radius*.67, z=Math.cos(a)*radius*.67;
-    circle(y,z,radius*.246,bevel);
-    circle(y,z,radius*.137,gold);
+    holes.push(pixel([-16,-18+y,z]));
+    circle(y,z,radius*.246, i < loaded ? bevel : edge);
+    if (i < loaded) circle(y,z,radius*.137,gold);
   }
   circle(0,0,6,edge);
   circle(0,0,3,gold);
   part([[-53,-35],[-47,-43],[-24,-37],[-20,-2],[-29,13],[-50,3]],16,steel);
   pin(-35,-16,17,5,gold);
-  const muzzle = c.getTransform().transformPoint(new DOMPoint(...project([length,-34,0])));
+  const muzzle = pixel([length,-34,0]);
+  const breech = pixel([25,-18,0]);
   c.restore();
-  return muzzle;
+  return { muzzle, breech, holes };
 }
 
 export function mountRevolvers(el, reducedMotion, change) {
-  const scope = new AbortController();
   const guns = {};
+  const rack = el('div', {class:'rr-rack'});
+  document.body.append(rack);
+  const field = document.querySelector('.board-wrap');
+  const align = () => {
+    const rect = field.getBoundingClientRect();
+    rack.style.left = rect.left + rect.width / 2 + 'px';
+    field.style.setProperty('--rr-top', Math.round(rect.top + window.scrollY) + 'px');
+  };
+  const observer = new ResizeObserver(align);
+  observer.observe(field);
+  observer.observe(document.querySelector('.layout'));
+  observer.observe(document.querySelector('.topbar'));
+  align();
   let frame;
   function makeGun(side) {
     const risk = side === 'right';
@@ -130,8 +146,8 @@ export function mountRevolvers(el, reducedMotion, change) {
     const button = el('button',{class:'rr-gun '+(risk?'rr-boss':'rr-queue'),type:'button',
       title:risk?'Револьвер рулетки':'Обычные выстрелы из очереди', onclick:()=>change(risk)},
       el('b'),canvas);
-    document.body.append(button);
-    const gun = {canvas,button,risk,angle:.59,goal:.59,spin:0,start:-Infinity};
+    rack.append(button);
+    const gun = {canvas,button,risk,spin:0,start:-Infinity,loaded:risk ? 0 : 6};
     guns[side] = gun;
     return button;
   }
@@ -140,47 +156,57 @@ export function mountRevolvers(el, reducedMotion, change) {
     let repeat = false;
     for(const gun of Object.values(guns)){
       const elapsed = now-gun.start;
-      gun.angle += (gun.goal-gun.angle)*.26;
       // Короткий двойной толчок у очереди, тяжёлая отдача с медленным возвратом у рулетки.
       const length = gun.risk ? 490 : 315;
       const t = Math.min(1,elapsed/length);
-      const kick = gun.risk
+      const kick = gun.turn > Math.PI ? 0 : gun.risk
         ? Math.sin(Math.min(1,t*3.4)*Math.PI)*.9 + .2*Math.sin(t*Math.PI)
         : Math.exp(-6*t)*Math.sin(t*13);
-      const spin = gun.spin - Math.pow(1-t,3)*Math.PI/3;
-      gun.muzzle = drawGun(gun.canvas,gun.risk,gun.angle,kick,spin);
-      if (t<1 || Math.abs(gun.goal-gun.angle)>.002) repeat=true;
+      const spin = gun.spin - Math.pow(1-t,3)*(gun.turn ?? Math.PI/3);
+      gun.points = drawGun(gun.canvas,gun.risk,kick,spin,gun.loaded);
+      if (t < 1) repeat = true;
     }
     frame = repeat ? requestAnimationFrame(draw) : null;
   }
-  function schedule() { if (!frame) frame=requestAnimationFrame(draw); }
-  function aim(gun,x,y) {
+  function screenPoint(gun, point) {
     const box = gun.canvas.getBoundingClientRect();
-    const cx=box.left + box.width*(gun.risk ? .67 : .33), cy=box.top + box.height*.55;
-    const dx = (x-cx)*(gun.risk ? -1 : 1);
-    gun.goal=Math.max(.08,Math.min(1.28,Math.atan2(cy-y,Math.max(1,dx))));
+    return {x:box.left + point.x * box.width / gun.canvas.width, y:box.top + point.y * box.height / gun.canvas.height};
   }
-  if (!reducedMotion()) window.addEventListener('pointermove', e => {
-    for (const gun of Object.values(guns)) aim(gun,e.clientX,e.clientY);
-    schedule();
-  },{signal:scope.signal});
-  schedule();
-  function fire(side,target) {
-    const gun = guns[side], to = target.getBoundingClientRect();
-    aim(gun,to.left+to.width/2,to.top+to.height/2);
-    gun.angle = gun.goal;
+  function redraw() {
+    cancelAnimationFrame(frame);
+    draw(performance.now());
+  }
+  function fire(side) {
+    const gun = guns[side];
     gun.start=performance.now();
-    gun.spin += Math.PI/3;
+    gun.turn = Math.PI/3;
+    gun.spin += gun.turn;
     if (frame) cancelAnimationFrame(frame);
     draw(gun.start);
-    const box=gun.canvas.getBoundingClientRect();
-    const x = box.x + gun.muzzle.x * box.width / gun.canvas.width;
-    const y = box.y + gun.muzzle.y * box.height / gun.canvas.height;
-    return {x,y, breechX:box.left + box.width*(gun.risk ? .67 : .33), breechY:box.top + box.height*.55};
+    const muzzle = screenPoint(gun,gun.points.muzzle);
+    const breech = screenPoint(gun,gun.points.breech);
+    return {...muzzle, breechX:breech.x, breechY:breech.y};
   }
-  return {normal,risk,fire,remove(){
-    scope.abort();
-    cancelAnimationFrame(frame);
-    normal.remove();risk.remove();
-  }};
+  redraw();
+  return {
+    normal, risk, fire,
+    chambers() { return guns.right.points.holes.map(point => screenPoint(guns.right,point)); },
+    seat(n) {
+      guns.right.loaded = n;
+      redraw();
+    },
+    turn() {
+      if (reducedMotion()) return;
+      guns.right.turn = Math.PI * 2;
+      guns.right.spin += guns.right.turn;
+      guns.right.start = performance.now();
+      redraw();
+    },
+    remove() {
+      observer.disconnect();
+      field.style.removeProperty('--rr-top');
+      cancelAnimationFrame(frame);
+      rack.remove();
+    },
+  };
 }
