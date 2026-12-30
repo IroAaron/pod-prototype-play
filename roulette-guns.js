@@ -8,5 +8,5 @@ export const rouletteGuns = [
 
 export function nextGun(boss) {
   const spec = boss.draw.pop();
-  return { ...spec, capacity: spec.ammo.length, ammo: [...spec.ammo], result: boss.gun?.lost ? 'Шар уничтожен. Крутка пропущена.' : '' };
+  return { ...spec, capacity: spec.ammo.length, ammo: [...spec.ammo], spent: [], result: boss.gun?.lost ? 'Шар уничтожен. Крутка пропущена.' : '' };
 }

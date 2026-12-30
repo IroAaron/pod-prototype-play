@@ -1,5 +1,5 @@
-import { STATE } from './engine.js?v=a3b3c7834a';
-import { mountRevolvers } from './roulette-revolvers.js?v=a3b3c7834a';
+import { STATE } from './engine.js?v=c555465288';
+import { mountRevolvers } from './roulette-revolvers.js?v=c555465288';
 
 // До зарядки показываем состав. Порядок патронов выбирает движок при выстреле.
 const glyph = (gun, n) => n ? (gun.id === 'card' ? '×' : '+') + n : '☠';
@@ -47,6 +47,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       dialog = null;
       charging = null;
       panel.classList.add('ready');
+      rig.cylinder.hidden = false;
       rig.ready();
       onChange();
     } }, 'Продолжить');
@@ -55,6 +56,24 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       el('p', {}, 'Порядок случайный. Можно пропустить выстрел.'), button);
     document.body.append(dialog);
     dialog.showModal();
+  }
+  // Раскрываем только результаты состоявшихся выстрелов, по часовой стрелке.
+  function showChambers(gun) {
+    const drum = rig.cylinder;
+    if (drum.dataset.shots === String(gun.spent.length)) return;
+    drum.dataset.shots = gun.spent.length;
+    drum.replaceChildren(...Array.from({ length: gun.capacity }, (_, i) => {
+      const shot = gun.spent[i];
+      const used = shot !== undefined;
+      const effect = !used ? 'Неизвестен' : shot ? gun.benefit(shot) : gun.risk;
+      const title = 'Патрон ' + (i + 1) + ' · ' + effect;
+      return el('span', { class:'rr-chamber' + (used ? ' spent' : ''), style:'--angle:' + i*360/gun.capacity + 'deg',
+        title, role:'img', 'aria-label':title }, el('b', {}, used ? glyph(gun,shot) : '?'));
+    }));
+    if (gun.spent.length && !reducedMotion()) {
+      drum.children[gun.spent.length-1].firstChild.animate(
+        [{scale:1.35,filter:'brightness(2)'},{scale:1,filter:'brightness(1)'}], {duration:230});
+    }
   }
   function table(game, gun, launch, queueCard, portrait) {
     if (gun !== current) {
@@ -78,6 +97,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
       signature = key;
       const left = gun.ammo.length;
       const tag = gun.bad ? ' bad' : '';
+      showChambers(gun);
       const {normal, risk} = rig;
       normal.querySelector('b').textContent = 'ЛКМ · ' + game.bullets;
       if (game.nextItem) normal.querySelector('b').prepend(portrait(game.nextItem));
@@ -101,6 +121,7 @@ export function createRouletteTable(el, reducedMotion, onChange) {
         for (const tile of targets) tile.classList.remove('rr-mark');
         targets.clear();
         selected = null;
+        rig.cylinder.hidden = true;
         for (const button of [rig.normal,rig.risk]) {
           button.classList.add('lowered');
           button.disabled = true;

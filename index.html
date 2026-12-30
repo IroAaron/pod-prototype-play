@@ -1526,6 +1526,28 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 /* Нижний край окна с привязкой к оси поля. Оба ствола направлены вверх и в глубину. */
 .rr-rack { position:fixed; z-index:39; bottom:0; translate:-50% 0; width:min(96vw,var(--rr-width));
   display:flex; justify-content:space-between; pointer-events:none; }
+.rr-cylinder:not([hidden]) {
+  position:absolute; bottom:max(6px,1.1dvh); left:50%; translate:-50% 0;
+  width:min(30%,14dvh,142px); aspect-ratio:1; container-type:inline-size;
+  border-radius:50%; pointer-events:auto;
+  background:radial-gradient(circle,#1b1525 0 16%,transparent 17% 43%,#110f1c 44%,#938396 45%,#221e2c 46% 48%,#cd9d62 49%,#1a1323 50%),
+    conic-gradient(from -.08turn,#302d43,#9a98ad,#322f42,#6d6177,#211b2b,#b6a48e,#302d43);
+  box-shadow:inset 0 0 0 2px #d4ae6e,inset 0 0 0 4px #211827,0 3px 0 #070511,0 6px 12px #080715;
+}
+.rr-cylinder::before { content:''; position:absolute; inset:39%; border-radius:50%;
+  background:radial-gradient(circle,#100c16 18%,#efd9a8 20%,#826337 40%,#ffdb85 45%,#231725 54%,#766372 65%,#130e20 67%); }
+.rr-chamber { position:absolute; left:35.5%; top:4.5%; width:29%; aspect-ratio:1; border-radius:50%;
+  transform-origin:50% 157%; transform:rotate(var(--angle)); background:#0b0810;
+  box-shadow:0 1px 2px #cec9d3,0 -1px 2px #090617; }
+.rr-chamber b { position:absolute; inset:5%; display:grid; place-items:center; border-radius:50%;
+  transform:rotate(calc(-1 * var(--angle))); color:#401f08; font:900 16cqw/1 var(--mono);
+  background:radial-gradient(circle,#ffda7e 0 46%,#9f5d17 48%,#ffe4a0 52%,#b86a18 58%,#ffe497 66%,#54290f 70%);
+  box-shadow:inset 0 -2px 3px #37120480; }
+.rr-chamber.spent b { color:#f6f5fc; text-shadow:0 1px 2px #13101e; font-size:11.5cqw;
+  background:radial-gradient(circle,#555266 0 46%,#282432 48%,#a6a4b8 53%,#676379 58%,#afabbd 65%,#302b3e 70%); }
+@media (max-width:620px) {
+  .rr-cylinder:not([hidden]) { width:min(35%,14dvh); }
+}
 .rr-gun { position:relative; width:min(45%,24.5dvh,248px); aspect-ratio:340/355; border:0; padding:0; background:none;
   color:#93e5ff; font:850 clamp(10px,1vw,16px) var(--mono); filter:drop-shadow(0 10px 6px #050211bb); }
 .rr-gun.rr-boss { color:#ffca66; }
@@ -1541,7 +1563,10 @@ body:has(.tutorial-skip) .hovercard-stack { bottom: calc(56px + env(safe-area-in
 .rr-gun b { position:absolute; bottom:6%; left:5%; cursor:pointer; padding:.35em .6em; color:inherit;
   border:1px solid currentColor; border-radius:.6em; background:#0f0b1c; pointer-events:auto; box-shadow:0 3px 12px #080313; }
 .rr-gun.rr-boss b { right:5%; left:auto; }
-.rr-body { display:block; width:100%; height:100%; }
+.rr-body { display:block; width:100%; height:100%; transform-origin:62% 85.5%; }
+.rr-boss .rr-body { transform-origin:38% 85.5%; }
+/* Размер поля задан сеткой. Изменения подсветки не требуют пересчёта размеров содержимого. */
+body:has(.rr-rack) .board { contain:size; }
 .rr-gun.rr-queue b { display:flex; align-items:center; gap:5px; padding:2px 6px; }
 .rr-gun img { width:1.75em; aspect-ratio:1; object-fit:contain; }
 .rr-gun:hover .rr-body, .rr-gun[aria-pressed=true] .rr-body { filter:brightness(1.2) drop-shadow(0 0 6px currentColor); }
@@ -1669,4 +1694,4 @@ body:has(.rr-rack) .layout { padding-bottom:min(17dvh,156px); }
   </div>
 </div>
 
-<script type="module" src="app.js?v=a3b3c7834a"></script>
+<script type="module" src="app.js?v=c555465288"></script>

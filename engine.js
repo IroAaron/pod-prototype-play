@@ -1,8 +1,8 @@
-import { rouletteGuns, nextGun } from './roulette-guns.js?v=a3b3c7834a';
-import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=a3b3c7834a';
-import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=a3b3c7834a';
-import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=a3b3c7834a';
-import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=a3b3c7834a';
+import { rouletteGuns, nextGun } from './roulette-guns.js?v=c555465288';
+import { newV24State, v24Income, v24PermanentMoney, v24ArtifactEvent, v24HouseFit, v24OwnsFixedHouse, v24ShopOffer, houseMechanicAtValue } from './merge-v24-engine.js?v=c555465288';
+import { awakeningCost, awakeningCandidates, canAwaken, beginAwakening, chooseAwakening, inheritAwakening } from './merge-v22-engine.js?v=c555465288';
+import { directHouseSuggests, runDirectHouseEvent } from './merge-v22-houses.js?v=c555465288';
+import { V29_DRAFT_PACKS, V29_HOUSE_OBJECTIVES, V29_OBJECTIVE_POOLS, newV29Objective } from './merge-v29-data.js?v=c555465288';
 // Движок прототипа PoD — построчный порт игровой логики из preess-or-die (ветка gun2):
 //   roulette/roulette.gd, roulette_cell_instance.gd, roulette_item_instance.gd, roulette_runner_instance.gd,
 //   roulette/mechanics/*.gd, roulette_data/field/roulette_field_settings(.gd/.tres), tag_colored.gd,
@@ -3212,6 +3212,7 @@ export class Game {
     const ballIndex = gun.id === 'ball' ? this.runnersDeck.indexOf(ball) : -1;
     if (gun.id === 'ball' && ballIndex < 0) return false;
     const [bonus] = gun.ammo.splice(this.rng.int(0, gun.ammo.length - 1), 1);
+    gun.spent.push(bonus);
     const item = cell?.mainItem;
     const target = gun.id === 'ball' ? 'Шар №' + ball.bossSlot : item ? this.name(item.id) : gun.title;
     gun.bad = !bonus;

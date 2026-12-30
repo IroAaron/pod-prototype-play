@@ -1,20 +1,20 @@
-import { createRouletteTable } from './roulette-table.js?v=a3b3c7834a';
-import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=a3b3c7834a';
+import { createRouletteTable } from './roulette-table.js?v=c555465288';
+import { v24Income, v24PermanentMoney, houseMechanicAtValue } from './merge-v24-engine.js?v=c555465288';
 // Интерфейс прототипа: сцена, пульт забега, режиссёрский планшет (ход, лог, инспектор, симуляция, движок).
-import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=a3b3c7834a';
-import { playRun, botAct } from './bot.js?v=a3b3c7834a';
-import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=a3b3c7834a';
-import { PokerGame } from './poker-engine.js?v=a3b3c7834a';
-import { PokerV2Game } from './poker-v2-engine.js?v=a3b3c7834a';
-import { PokerPresentation } from './poker-presentation.js?v=a3b3c7834a';
-import { GptEffects } from './audience-effects.js?v=a3b3c7834a';
-import { MONEY_TIERS } from './audience-money.js?v=a3b3c7834a';
-import { poweredValue } from './poker-data.js?v=a3b3c7834a';
-import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=a3b3c7834a';
-import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=a3b3c7834a';
-import { pokerBonusIcon } from './poker-bonus-icons.js?v=a3b3c7834a';
-import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=a3b3c7834a';
-import { createTutorialSpotlight } from './tutorial-spotlight.js?v=a3b3c7834a';
+import { Game, STATE, PHYSICS_DT, KX, KY, QUIRKS_INFO, defaultQuirks, Item, comboPreview, comboFakePreview, previewV26ShotCombo, colorPairs, inheritedMoney, recipeCarryMoney, houseFitTags, houseNeighborTags, houseTransforms, mechLinks, BONUS_CELLS, BONUS_TAGS, bonusText, rankRoundIncome } from './engine.js?v=c555465288';
+import { playRun, botAct } from './bot.js?v=c555465288';
+import { availableComboResults, characterTooltipStatus, linkedComboPartners } from './merge-availability.js?v=c555465288';
+import { PokerGame } from './poker-engine.js?v=c555465288';
+import { PokerV2Game } from './poker-v2-engine.js?v=c555465288';
+import { PokerPresentation } from './poker-presentation.js?v=c555465288';
+import { GptEffects } from './audience-effects.js?v=c555465288';
+import { MONEY_TIERS } from './audience-money.js?v=c555465288';
+import { poweredValue } from './poker-data.js?v=c555465288';
+import { pokerCellIncome, pokerComboHints, pokerForecastKey, previewPokerShot } from './poker-preview.js?v=c555465288';
+import { pokerLinkSource, pokerVisibleBeams } from './poker-links.js?v=c555465288';
+import { pokerBonusIcon } from './poker-bonus-icons.js?v=c555465288';
+import { MergeTutorial, TUTORIAL_SEED } from './merge-tutorial.js?v=c555465288';
+import { createTutorialSpotlight } from './tutorial-spotlight.js?v=c555465288';
 
 const COLOR_CSS = { Red: 'var(--red)', Yellow: 'var(--yellow)', Blue: 'var(--blue)', Green: 'var(--green)', Gray: 'var(--gray)', Dark: 'var(--dark)', Purple: 'var(--purple)', NoColor: 'var(--gray)' };
 const COLOR_HEX = { Red: '#ff5a5a', Yellow: '#ffd23f', Blue: '#4f86ff', Green: '#35d07f', Gray: '#8e8a9c', Dark: '#5c566b', Purple: '#a45cff' };
@@ -391,7 +391,7 @@ async function boot() {
     prefs.variant = selected.id;
     data = await loadBundle(prefs.variant);
     if (data.meta.engine?.audience) {
-      const { mountAudience } = await import('./audience-app.js?v=a3b3c7834a');
+      const { mountAudience } = await import('./audience-app.js?v=c555465288');
       await mountAudience({ data, variantsIndex, prefs, savePrefs });
       return;
     }
@@ -1103,7 +1103,7 @@ function renderBeams() {
   const on = !!data.meta.engine?.mechFx;
   const focus = game.poker ? pokerLinkSource(game, ui) : null;
   const list = on && (!game.poker || focus) ? (game.poker ? pokerVisibleBeams(skillBeams(), focus) : skillBeams()) : [];
-  const sig = `${list.map((p) => p.join('>')).join()}|${document.getElementById('board')?.clientWidth}`;
+  const sig = list.length ? `${list.map((p) => p.join('>')).join()}|${document.getElementById('board')?.clientWidth}` : '';
   if (sig === ui.beamSig) return;
   ui.beamSig = sig;
   const NS = 'http://www.w3.org/2000/svg';
